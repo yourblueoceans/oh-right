@@ -762,6 +762,8 @@ export function subscribeGroup(
           last_change: toPlanChange(m.data({ serverTimestamps: 'estimate' }).last_change),
         };
       });
+      // A steady order (by name) so cards don't swap places between phones or visits.
+      state.medications.sort((a, b) => a.name.localeCompare(b.name));
       emit();
     }, onErr),
   );

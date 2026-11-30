@@ -60,8 +60,8 @@ export function EditMedicine({ ctx, med, onDone }: { ctx: AppCtx; med: Medicatio
           </>
         ) : (
           <>
-            <h2 className="sheet-title">Check the change</h2>
-            <ul className="diff-list" data-testid="plan-diff">
+            <h2 className="sheet-title sheet-step">Check the change</h2>
+            <ul className="diff-list sheet-step" data-testid="plan-diff">
               {diffs.map((d) => (
                 <li key={d.what}>
                   <span className="diff-what">{d.what}</span>

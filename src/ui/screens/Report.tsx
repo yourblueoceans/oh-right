@@ -133,7 +133,7 @@ export function Report({ ctx }: { ctx: AppCtx }) {
             ))}
           </div>
         )}
-        <div className="chips" role="radiogroup" aria-label="Time range">
+        <div className="chips chips-range" role="radiogroup" aria-label="Time range">
           {RANGES.map((x) => (
             <button
               key={x.key}
@@ -181,7 +181,7 @@ export function Report({ ctx }: { ctx: AppCtx }) {
                   <th scope="col">Time</th>
                   <th scope="col">Medicine</th>
                   <th scope="col">Dose</th>
-                  <th scope="col">Given by</th>
+                  <th scope="col">By</th>
                   <th scope="col">How</th>
                 </tr>
               </thead>
@@ -223,6 +223,99 @@ function mergeLive(fetched: DoseEvent[], live: DoseEvent[]): DoseEvent[] {
   const byId = new Map(fetched.map((e) => [e.id, e]));
   for (const e of dedupeEvents(live)) byId.set(e.id, e);
   return [...byId.values()].sort((a, b) => b.givenAtMs - a.givenAtMs);
+}
+
+const hourTicks = [
+  [0, '12a'],
+  [6, '6a'],
+  [12, 'Noon'],
+  [18, '6p'],
+  [24, '12a'],
+] as const;
+
+/**
+ * When in the day each dose was given, one row per day, coloured by who gave it (the "Given by"
+ * chips are the legend). A pharmacist reads spacing and night doses at a glance.
+ */
+function DoseTimes({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
+  const rows = [...rep.days].reverse(); // newest first, like the records below
+  return (
+    <figure className="chart" data-testid="chart-times">
+      <figcaption className="chart-title">Dose times</figcaption>
+      <div className="times" role="img" aria-label={`Dose times for ${rep.med.name}, by day. Listed in All records below.`}>
+        {rows.map((d) => {
+          const doses = rep.given.filter((e) => startOfLocalDay(e.givenAtMs) === d.dayMs);
+          return (
+            <div key={d.dayMs} className="times-row">
+              <span className="times-day">{shortDay(d.dayMs)}</span>
+              <span className="times-track">
+                {[6, 12, 18].map((h) => (
+                  <span key={h} className="times-grid" style={{ left: `${(h / 24) * 100}%` }} />
+                ))}
+                {doses.map((e) => {
+                  const h = (e.givenAtMs - d.dayMs) / 3_600_000;
+                  return (
+                    <span
+                      key={e.id}
+                      className={`times-dot chip-${personIndex(ctx.snap.members, e.caregiver_id)}`}
+                      style={{ left: `${(h / 24) * 100}%` }}
+                      title={`${formatClock(e.givenAtMs)} · ${e.dose_amount} ${e.dose_unit} · ${e.caregiver_name}`}
+                    />
+                  );
+                })}
+              </span>
+            </div>
+          );
+        })}
+        <div className="times-row times-axis" aria-hidden>
+          <span className="times-day" />
+          <span className="times-track">
+            {hourTicks.map(([h, l]) => (
+              <span key={h} className="times-tick" style={{ left: `${(h / 24) * 100}%` }}>
+                {l}
+              </span>
+            ))}
+          </span>
+        </div>
+      </div>
+    </figure>
+  );
+}
+
+/** Hours between one dose and the next, against the plan interval (dashed). Last 30 gaps. */
+function GapChart({ rep }: { rep: MedReport }) {
+  const plan = rep.med.interval_hours!;
+  const gaps = rep.given.slice(1).map((e, i) => ({ id: e.id, at: e.givenAtMs, from: rep.given[i].givenAtMs, h: (e.givenAtMs - rep.given[i].givenAtMs) / 3_600_000 }));
+  const shown = gaps.slice(-30);
+  const top = Math.max(plan * 1.5, ...shown.map((g) => g.h));
+  const longest = shown.reduce((a, b) => (b.h > a.h ? b : a));
+  return (
+    <figure className="chart" data-testid="chart-gaps">
+      <figcaption className="chart-title">Hours between doses</figcaption>
+      <div className="gaps" role="img" aria-label={`Hours between doses: ${shown.map((g) => hours(g.h)).join(', ')}. Plan: every ${plan} h.`}>
+        <div className="gaps-bars" style={{ ['--n' as string]: shown.length }}>
+          {shown.map((g) => (
+            <div key={g.id} className="gaps-col" title={`${dayFmt(g.from)} ${formatClock(g.from)} to ${formatClock(g.at)}: ${hours(g.h)}`}>
+              {g === longest && (
+                <span className="gaps-label" style={{ bottom: `calc(${(g.h / top) * 100}% + 2px)` }}>
+                  {hours(g.h)}
+                </span>
+              )}
+              <div className={`gaps-bar ${g.h * 3_600_000 > plan * 3_600_000 + 3_600_000 ? 'long' : ''}`} style={{ height: `${(g.h / top) * 100}%` }} />
+            </div>
+          ))}
+          <div className="gaps-plan" style={{ bottom: `${(plan / top) * 100}%` }} />
+        </div>
+        <div className="daychart-axis" aria-hidden>
+          <span>Earlier</span>
+          <span>Latest</span>
+        </div>
+        <p className="chart-legend">
+          <span className="lg-dash" aria-hidden /> Your plan, {plan} h <span className="lg-amber" aria-hidden /> More than 1 h past plan
+        </p>
+      </div>
+    </figure>
+  );
 }
 
 function groupByDay(events: DoseEvent[]): Array<[number, DoseEvent[]]> {
@@ -289,7 +382,10 @@ function MedSummary({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
           )}
         </div>
 
-        {showChart && (
+        {rep.given.length > 0 && rep.days.length <= 14 && <DoseTimes ctx={ctx} rep={rep} />}
+        {rep.med.schedule === 'scheduled' && rep.med.interval_hours != null && rep.given.length > 1 && <GapChart rep={rep} />}
+
+        {showChart && rep.med.schedule !== 'scheduled' && (
           <div className="daychart" role="img" aria-label={`Doses per day: ${rep.days.map((d) => `${shortDay(d.dayMs)} ${d.count}`).join(', ')}`}>
             <div className="daychart-bars" style={{ ['--n' as string]: rep.days.length }}>
               {rep.days.map((d) => (

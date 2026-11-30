@@ -20,6 +20,18 @@ export function Home({ ctx }: { ctx: AppCtx }) {
   const [editing, setEditing] = useState<Medication | null>(null);
   const { snap } = ctx;
   const look = useLook(snap.group!.id);
+  const [sweep] = useState(() => {
+    const ok = Date.now() - lastSweepAt > AWAY_MS;
+    if (ok) lastSweepAt = Date.now();
+    return ok;
+  });
+  const [sweepKey, setSweepKey] = useState(look.key);
+  if (sweepKey !== look.key) {
+    // A new look (back after a while): always sweep.
+    lastSweepAt = Date.now();
+    setSweepKey(look.key);
+  }
+  const playSweep = sweep || sweepKey !== 1;
   const doses = dedupeEvents(snap.doses);
   const meds = snap.medications.filter((m) => !m.archived);
   const withMeds = snap.patients.filter((p) => meds.some((m) => m.patient_id === p.id));
@@ -72,6 +84,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
                 doses={doses}
                 now={now}
                 look={look}
+                sweep={playSweep}
                 index={meds.indexOf(m)}
                 onLog={() => setConfirming(m)}
                 onEdit={() => setEditing(m)}
@@ -129,6 +142,8 @@ interface Look {
 }
 
 const AWAY_MS = 60_000;
+/** When the sweep last played: coming back from Settings or the report doesn't replay it. */
+let lastSweepAt = 0;
 
 function useLook(gid: string): Look {
   const storeKey = `ohr.seen.${gid}`;
@@ -196,6 +211,7 @@ function MedCard({
   doses,
   now,
   look,
+  sweep,
   index,
   onLog,
   onEdit,
@@ -205,6 +221,7 @@ function MedCard({
   doses: DoseEvent[];
   now: number;
   look: Look;
+  sweep: boolean;
   index: number;
   onLog: () => void;
   onEdit: () => void;
@@ -221,7 +238,7 @@ function MedCard({
   return (
     <article className={`label ${isNew ? 'label-new' : ''}`} data-testid={`med-card-${med.name}`} data-new={isNew || undefined}>
       {/* Keyed by the look, so the sweep plays once per look. */}
-      <div className="label-head label-intro" key={look.key} style={{ ['--i' as string]: index }}>
+      <div className={`label-head ${sweep ? 'label-intro' : ''}`} key={look.key} style={{ ['--i' as string]: index }}>
         <h3 className="label-name">{med.name}</h3>
         <span className="label-dose">
           {med.dose_amount} {med.dose_unit}
@@ -276,14 +293,18 @@ function MedCard({
                   : `Your plan: up to ${med.max_doses_per_day} a day`}
             </span>
             {/* "Only when needed" medicines get the earliest time, never a time to give it. */}
-            {next && <span>{asNeeded ? `Not before ${formatClock(next)}` : `Plan time ${formatClock(next)}`}</span>}
+            {next && (!asNeeded || next > now) && (
+              <span>
+                {asNeeded ? 'Not before' : 'Plan time'} {clockWithDay(next, now)}
+              </span>
+            )}
             {!next && med.max_doses_per_day != null && <span>Today: {dosesToday(doses, med.id, now)}</span>}
           </div>
         </div>
         {med.schedule === 'scheduled' && last && next && next > now && (
           <button className="remind" onClick={() => addReminder(ctx, med, last, next)} data-testid="remind-me">
             <BellIcon />
-            Remind me at {formatClock(next)}
+            Remind me at {clockWithDay(next, now)}
           </button>
         )}
         {together && (
@@ -297,6 +318,14 @@ function MedCard({
       </div>
     </article>
   );
+}
+
+/** "6:18 PM", or "Yesterday 6:18 PM" / "Tue 6:18 PM" when it isn't today. */
+function clockWithDay(ms: number, now: number): string {
+  if (isSameLocalDay(ms, now)) return formatClock(ms);
+  if (isSameLocalDay(ms, now - 86_400_000)) return `Yesterday ${formatClock(ms)}`;
+  if (isSameLocalDay(ms, now + 86_400_000)) return `Tomorrow ${formatClock(ms)}`;
+  return `${new Date(ms).toLocaleDateString('en-US', { weekday: 'short' })} ${formatClock(ms)}`;
 }
 
 function BellIcon() {

@@ -222,6 +222,8 @@ input:focus, select:focus { border-color: var(--brand); outline: none; }
 /* ---------- history & report ---------- */
 .report-controls { display: grid; gap: 8px; margin: 4px 0 14px; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips-range { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.chips-range .chip-btn { padding: 6px 4px; }
 .chip-btn {
   min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface);
   color: var(--text); font: inherit; font-weight: 700; cursor: pointer;
@@ -231,11 +233,11 @@ input:focus, select:focus { border-color: var(--brand); outline: none; }
 .report-range { font-weight: 800; margin: 0 0 4px; }
 .report-head { margin-bottom: 14px; }
 .report-plan { margin: 0 0 10px; font-weight: 700; }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
 .stat { background: var(--bg); border-radius: 10px; padding: 8px 10px; display: grid; }
-.stat-n { font-size: 1.8rem; font-weight: 800; line-height: 1.1; }
+.stat-n { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
 .stat-n small { font-size: 1rem; color: var(--muted); }
-.stat-l { font-size: 0.82rem; color: var(--muted); }
+.stat-l { font-size: 0.78rem; color: var(--muted); line-height: 1.25; }
 .daychart { margin: 4px 0 10px; }
 .daychart-bars { position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; height: 72px; align-items: end; border-bottom: 1px solid var(--line); }
 .daychart-col { height: 100%; display: flex; align-items: flex-end; }
@@ -244,7 +246,7 @@ input:focus, select:focus { border-color: var(--brand); outline: none; }
 .daychart-bar.over { background: var(--notice-bar); }
 .daychart-limit { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--muted); }
 .daychart-limit span { position: absolute; right: 0; top: -1.3em; font-size: 0.72rem; color: var(--muted); background: var(--surface); padding: 0 2px; }
-.daychart-axis { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+.daychart-axis { display: flex; justify-content: space-between; gap: 8px; text-align: center; font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
 .report-people { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 6px; color: var(--muted); }
 .report-person { display: inline-flex; align-items: center; gap: 5px; color: var(--text); font-weight: 700; }
 .report-gap { margin: 0 0 6px; font-size: 0.92rem; }
@@ -261,6 +263,33 @@ input:focus, select:focus { border-color: var(--brand); outline: none; }
 .mar-undone { display: block; font-size: 0.8rem; }
 .report-actions { display: grid; gap: 8px; margin: 20px 0 8px; }
 
+/* report charts */
+.chart { margin: 12px 0 14px; }
+.chart-title { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.times-row { display: grid; grid-template-columns: 3.6em 1fr; align-items: center; gap: 8px; height: 22px; }
+.times-day { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+.times-track { position: relative; height: 100%; border-bottom: 1px solid var(--line); }
+.times-grid { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--line); }
+.times-dot {
+  position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.times-axis { height: 18px; }
+.times-axis .times-track { border: 0; }
+.times-tick { position: absolute; top: 2px; transform: translateX(-50%); font-size: 0.68rem; color: var(--muted); white-space: nowrap; }
+.times-tick:first-child { transform: none; }
+.times-tick:last-child { transform: translateX(-100%); }
+.gaps-bars { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; height: 96px; align-items: end; border-bottom: 1px solid var(--line); margin-top: 16px; }
+.gaps-col { position: relative; height: 100%; display: flex; align-items: flex-end; }
+.gaps-bar { width: 100%; max-width: 28px; margin: 0 auto; background: var(--brand); border-radius: 4px 4px 0 0; }
+.gaps-bar.long { background: var(--notice-bar); }
+.gaps-label { position: absolute; left: 50%; transform: translateX(-50%); font-size: 0.7rem; font-weight: 800; white-space: nowrap; }
+.gaps-plan { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--text); pointer-events: none; }
+
+.chart-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; font-size: 0.75rem; color: var(--muted); margin: 4px 0 0; }
+.lg-dash { display: inline-block; width: 16px; border-top: 1.5px dashed var(--text); }
+.lg-amber { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--notice-bar); margin-left: 8px; }
+
 /* "How does the label say to give it?" */
 .seg-field { border: 0; padding: 0; margin: 0 0 14px; }
 .seg-field legend { font-weight: 700; margin-bottom: 6px; padding: 0; }
@@ -269,10 +298,10 @@ input:focus, select:focus { border-color: var(--brand); outline: none; }
   display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: start; cursor: pointer;
   padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface);
 }
-.seg-opt input { margin: 3px 0 0; accent-color: var(--brand); width: 18px; height: 18px; }
+.seg-opt input { grid-row: 1 / span 2; grid-column: 1; margin: 3px 0 0; accent-color: var(--brand); width: 18px; height: 18px; }
 .seg-opt.on { border-color: var(--brand); background: var(--brand-soft); }
-.seg-label { font-weight: 800; }
-.seg-eg { grid-column: 2; font-size: 0.82rem; color: var(--muted); }
+.seg-label { grid-row: 1; grid-column: 2; font-weight: 800; line-height: 1.25; }
+.seg-eg { grid-row: 2; grid-column: 2; margin-top: 2px; font-size: 0.82rem; color: var(--muted); }
 /* "Check the change" */
 .diff-list { list-style: none; padding: 0; margin: 8px 0 14px; border-top: 1px solid var(--line); }
 .diff-list li { display: grid; grid-template-columns: 6.5em auto auto 1fr; gap: 10px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--line); }
@@ -281,6 +310,10 @@ input:focus, select:focus { border-color: var(--brand); outline: none; }
 .diff-to { font-weight: 800; font-size: 1.2rem; }
 .sheet-foot { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 8px; text-align: center; }
 .danger-text { color: var(--danger); }
+/* While a sheet is open, the toast moves to the top so it never covers the sheet's buttons. */
+body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); bottom: auto; }
+/* More than one child: "For Mia" is the first thing on the confirm sheet (right patient). */
+.sheet-for { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 2px; padding: 3px 12px; border-radius: 999px; background: var(--text); color: var(--bg); font-weight: 800; font-size: 0.95rem; }
 .label-body { padding: 12px 16px 16px; }
 .last-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin: 2px 0 12px; }
 .ago { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
@@ -308,8 +341,8 @@ input:focus, select:focus { border-color: var(--brand); outline: none; }
   padding: 11px 0; border-bottom: 1px solid var(--line);
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: default;
 }
-.tl-main { display: grid; grid-template-columns: 76px 1fr auto; gap: 10px; align-items: center; }
-.tl-time { font-weight: 800; }
+.tl-main { display: grid; grid-template-columns: 5.4em 1fr auto; gap: 10px; align-items: center; }
+.tl-time { font-weight: 800; white-space: nowrap; font-size: 0.94rem; }
 .tl-what { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tl-text { overflow-wrap: anywhere; }
 .tl-src { font-size: 0.8rem; color: var(--muted); text-align: right; }
@@ -443,9 +476,11 @@ input:focus, select:focus { border-color: var(--brand); outline: none; }
     content: ''; position: absolute; inset: 0; pointer-events: none;
     background: linear-gradient(100deg, transparent 20%, var(--sweep) 50%, transparent 80%);
     transform: translateX(-110%);
-    animation: sweep 1100ms calc(250ms + var(--i, 0) * 140ms) var(--ease-out) forwards;
+    animation: sweep 1100ms calc(250ms + min(var(--i, 0), 4) * 140ms) var(--ease-out) forwards;
   }
   .label-new { animation: new-ring 1400ms var(--ease-out) 2; }
+  /* Edit sheet: the "Check the change" step settles in, so you notice the screen changed. */
+  .sheet-step { animation: settle 280ms var(--ease-out); }
 
   .btn:not(:disabled):active, .icon-btn:active { transform: scale(0.97); }
   .btn, .icon-btn { transition: transform 120ms var(--ease-out), background-color 160ms; }

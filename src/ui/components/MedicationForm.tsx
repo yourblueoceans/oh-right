@@ -53,7 +53,7 @@ export function MedicationForm({
     if (!unit) return setError('Choose a unit.');
     if (!schedule) return setError('Choose how the label says to give it.');
     if (iv === 'bad') return setError('"Every __ hours" must be a number, or leave it empty.');
-    if (mx === 'bad' || (mx != null && !Number.isInteger(mx))) return setError('"Up to __ times a day" must be a whole number, or leave it empty.');
+    if (mx === 'bad' || (mx != null && !Number.isInteger(mx))) return setError('"Most a day" must be a whole number, or leave it empty.');
     setBusy(true);
     try {
       await onSubmit({
@@ -136,7 +136,7 @@ export function MedicationForm({
         <Field label="Every __ hours" hint="Optional">
           <input inputMode="decimal" value={interval} onChange={(e) => setInterval(e.target.value)} data-testid="med-interval" />
         </Field>
-        <Field label="Up to __ times a day" hint="Optional">
+        <Field label="Most a day" hint="Optional">
           <input inputMode="numeric" value={maxDay} onChange={(e) => setMaxDay(e.target.value)} data-testid="med-max" />
         </Field>
       </div>

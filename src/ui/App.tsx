@@ -82,6 +82,7 @@ export function App() {
   }, [caregiver, conn]);
 
   const showToast = useCallback((t: ToastState) => setToast(t), []);
+  const closeToast = useCallback(() => setToast(null), []);
 
   return (
     <>
@@ -152,7 +153,7 @@ export function App() {
   return (
     <>
       {screen}
-      {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
+      {toast && <Toast toast={toast} onClose={closeToast} />}
     </>
   );
   }

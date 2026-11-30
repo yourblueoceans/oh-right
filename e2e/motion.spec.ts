@@ -51,3 +51,15 @@ test('with Reduce Motion on, nothing animates', async ({ browser }) => {
     expect(running).toBe(0);
   }
 });
+
+test('Undo lasts 10 seconds even when records keep arriving', async ({ browser }) => {
+  const { mom, dad } = await setUp(browser, 'no-preference');
+  await give(mom);
+  const t0 = Date.now();
+  await expect(mom.getByTestId('toast')).toBeVisible();
+  await mom.waitForTimeout(6000);
+  await give(dad); // arrives on Mom's phone and re-renders it
+  await expect(mom.getByTestId('timeline-item')).toHaveCount(2, { timeout: 3000 });
+  await expect(mom.getByTestId('toast').getByRole('button', { name: 'Undo' })).toHaveCount(0, { timeout: 11_000 - (Date.now() - t0) });
+  expect(Date.now() - t0).toBeLessThan(11_000);
+});

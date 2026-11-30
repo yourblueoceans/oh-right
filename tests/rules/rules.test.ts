@@ -426,3 +426,87 @@ describe('switching groups (review fix)', () => {
     await assertSucceeds(joinBatch('aunt', 'Aunt', MCODE, 'manager').commit());
   });
 });
+
+describe('moving to another browser (transfer link)', () => {
+  const TCODE = 'transfer2345678923456';
+
+  async function makeTransfer(uid = 'mom', name = 'Mom', role = 'manager', created = serverTimestamp() as unknown) {
+    const d = db(uid);
+    return setDoc(doc(d, 'transfers', TCODE), {
+      group_id: GID, group_name: "Mia's care team", from_uid: uid, role, display_name: name, created_at: created,
+    });
+  }
+
+  function redeem(newUid: string, opts: { fromUid?: string; role?: string; deleteOld?: boolean; useUp?: boolean } = {}) {
+    const { fromUid = 'mom', role = 'manager', deleteOld = true, useUp = true } = opts;
+    const d = db(newUid);
+    const b = writeBatch(d);
+    b.set(doc(d, 'caregivers', newUid), caregiver('Mom', GID));
+    b.set(doc(d, 'groups', GID, 'joins', newUid), { transfer_code: TCODE });
+    b.set(doc(d, 'groups', GID, 'members', newUid), { caregiver_id: newUid, display_name: 'Mom', role, joined_at: serverTimestamp() });
+    if (deleteOld) b.delete(doc(d, 'groups', GID, 'members', fromUid));
+    if (useUp) b.delete(doc(d, 'transfers', TCODE));
+    return b.commit();
+  }
+
+  it('a member makes a link for their own place only', async () => {
+    await createGroup();
+    await assertSucceeds(makeTransfer());
+    // Not for someone else, and not with a different role.
+    await assertFails(setDoc(doc(db('dad'), 'transfers', 'x'.repeat(20)), {
+      group_id: GID, group_name: 'x', from_uid: 'mom', role: 'manager', display_name: 'Mom', created_at: serverTimestamp(),
+    }));
+    await env.clearFirestore();
+    await createGroup();
+    await enableHelpers();
+    await joinBatch('gma', 'Grandma', HCODE, 'helper').commit();
+    await assertFails(makeTransfer('gma', 'Grandma', 'manager'));
+    await assertSucceeds(makeTransfer('gma', 'Grandma', 'helper'));
+  });
+
+  it('the new browser takes over the same place; counter unchanged; old place gone', async () => {
+    await createGroup();
+    await makeTransfer();
+    await assertSucceeds(redeem('mom2'));
+    const g = await getDoc(doc(db('mom2'), 'groups', GID));
+    if (g.data()?.manager_count !== 1) throw new Error(`manager_count ${g.data()?.manager_count}`);
+    // The new sign-in is a manager now: it can read the invite codes.
+    await assertSucceeds(getDoc(doc(db('mom2'), 'groups', GID, 'private', 'invites')));
+    // The old browser is out.
+    await assertFails(getDoc(doc(db('mom'), 'groups', GID)));
+  });
+
+  it('must remove the old place and use up the link in the same batch', async () => {
+    await createGroup();
+    await makeTransfer();
+    await assertFails(redeem('mom2', { deleteOld: false }));
+    await assertFails(redeem('mom2', { useUp: false }));
+    await assertFails(redeem('mom2', { role: 'helper' }));
+  });
+
+  it('works once', async () => {
+    await createGroup();
+    await makeTransfer();
+    await assertSucceeds(redeem('mom2'));
+    await assertFails(redeem('mom3', { fromUid: 'mom2' }));
+  });
+
+  it('expires after 15 minutes', async () => {
+    await createGroup();
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore() as unknown as Firestore, 'transfers', TCODE), {
+        group_id: GID, group_name: 'x', from_uid: 'mom', role: 'manager', display_name: 'Mom',
+        created_at: Timestamp.fromMillis(Date.now() - 16 * 60_000),
+      });
+    });
+    await assertFails(redeem('mom2'));
+  });
+
+  it('a link cannot be used to remove someone else', async () => {
+    await createGroup();
+    await joinBatch('dad', 'Dad', MCODE, 'manager').commit();
+    await makeTransfer();
+    // Using Mom's link but deleting Dad's place instead.
+    await assertFails(redeem('mom2', { fromUid: 'dad' }));
+  });
+});

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 export type Route =
   | { name: 'root' }
   | { name: 'join'; code: string }
+  | { name: 'move'; code: string }
   | { name: 'setup' }
   | { name: 'home' }
   | { name: 'sticker'; id: string }
@@ -11,6 +12,7 @@ export type Route =
 export function parseRoute(pathname: string): Route {
   const parts = pathname.split('/').filter(Boolean);
   if (parts[0] === 'join' && parts[1]) return { name: 'join', code: decodeURIComponent(parts[1]) };
+  if (parts[0] === 'move' && parts[1]) return { name: 'move', code: decodeURIComponent(parts[1]) };
   if (parts[0] === 't' && parts[1]) return { name: 'sticker', id: decodeURIComponent(parts[1]) };
   if (parts[0] === 'setup') return { name: 'setup' };
   if (parts[0] === 'home') return { name: 'home' };

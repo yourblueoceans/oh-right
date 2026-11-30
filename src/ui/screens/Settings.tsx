@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   addPatient,
+  createTransfer,
+  TRANSFER_MINUTES,
   createSticker,
   deleteSticker,
   leaveGroup,
@@ -43,7 +45,7 @@ function CopyRow({ value, testId }: { value: string; testId?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="copy-row">
-      <input readOnly value={value} onFocus={(e) => e.target.select()} data-testid={testId} />
+      <input readOnly value={value} onFocus={(e) => e.target.select()} data-testid={testId} aria-label="Link" />
       <button
         className="btn btn-secondary btn-sm"
         onClick={async () => {
@@ -85,6 +87,7 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
       {error && <p className="error">{error}</p>}
 
       <MyName ctx={ctx} />
+      <MoveDevice ctx={ctx} />
 
       <section className="section">
         <h2>Members</h2>
@@ -181,6 +184,59 @@ function confirmLeave(): boolean {
   return window.confirm('Leave this care group? You will need a new invite to come back.');
 }
 
+/** Each browser is its own sign-in. This carries my place to another browser or phone. */
+function MoveDevice({ ctx }: { ctx: AppCtx }) {
+  const [link, setLink] = useState<string | null>(null);
+  const [qr, setQr] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!link) return;
+    QRCode.toDataURL(link, { margin: 1, width: 360, errorCorrectionLevel: 'M' }).then(setQr, console.error);
+  }, [link]);
+  return (
+    <section className="section">
+      <h2>Use Oh Right! on another phone or browser</h2>
+      <p className="muted small">
+        Each browser keeps its own sign-in. Safari and the home-screen app count as different browsers. To keep your place
+        as {ctx.me.display_name}, open a move link there instead of a new invite.
+      </p>
+      {!link ? (
+        <button
+          className="btn btn-secondary"
+          disabled={busy}
+          data-testid="make-move-link"
+          onClick={async () => {
+            setBusy(true);
+            setError(null);
+            try {
+              const code = await createTransfer(ctx.snap.group!, ctx.me);
+              setLink(`${location.origin}/move/${code}`);
+            } catch (e) {
+              console.error(e);
+              setError("Couldn't make the link. Check your connection and try again.");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          Make a move link
+        </button>
+      ) : (
+        <>
+          <p className="small">
+            Open this on the new phone or browser within {TRANSFER_MINUTES} minutes. It works once. After that, this browser
+            is signed out of the group. Don't send it to anyone else.
+          </p>
+          {qr && <img className="qr" src={qr} alt="QR code for the move link" />}
+          <CopyRow value={link} testId="move-link" />
+        </>
+      )}
+      {error && <p className="error">{error}</p>}
+    </section>
+  );
+}
+
 function MyName({ ctx }: { ctx: AppCtx }) {
   const [name, setName] = useState(ctx.me.display_name);
   const [saved, setSaved] = useState(false);
@@ -189,7 +245,7 @@ function MyName({ ctx }: { ctx: AppCtx }) {
     <section className="section">
       <h2>Your name</h2>
       <div className="copy-row">
-        <input value={name} maxLength={20} onChange={(e) => setName(e.target.value)} />
+        <input value={name} maxLength={20} onChange={(e) => setName(e.target.value)} aria-label="Your name" />
         <button
           className="btn btn-secondary btn-sm"
           disabled={!t || t === ctx.me.display_name}
@@ -391,9 +447,15 @@ function StickerSheet({ sticker, medName, onClose }: { sticker: Sticker; medName
   }, [qrUrl]);
   return (
     <div className="sheet-backdrop" role="dialog" aria-modal="true">
-      <div className="sheet print-area" data-testid="sticker-sheet">
+      <div className="sheet" data-testid="sticker-sheet">
+        <p className="sheet-kicker">Sticker{sticker.label ? ` · ${sticker.label}` : ''}</p>
         <h2 className="sheet-title">{medName}</h2>
-        {qr && <img className="qr" src={qr} alt={`QR code for ${medName}`} />}
+        {qr && (
+          <div className="sticker-preview">
+            <StickerLabel qr={qr} medName={medName} />
+          </div>
+        )}
+        <p className="muted small">Prints 12 copies at 30 mm (about 1.2 in). Cut one out and stick it on the bottle.</p>
         <Field label="QR link (printed)">
           <CopyRow value={qrUrl} testId="sticker-qr-url" />
         </Field>
@@ -409,6 +471,23 @@ function StickerSheet({ sticker, medName, onClose }: { sticker: Sticker; medName
           </button>
         </div>
       </div>
+      {qr && (
+        <div className="print-area print-only" aria-hidden>
+          {Array.from({ length: 12 }, (_, i) => (
+            <StickerLabel key={i} qr={qr} medName={medName} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StickerLabel({ qr, medName }: { qr: string; medName: string }) {
+  return (
+    <div className="sticker-label">
+      <img src={qr} alt={`QR code for ${medName}`} />
+      <span className="sticker-name">{medName}</span>
+      <span className="sticker-hint">Scan or tap to log</span>
     </div>
   );
 }

@@ -14,6 +14,7 @@ rules_version = '2';
 //   groups/{gid}/medications/{id}
 //   groups/{gid}/doses/{id}          append-only log; undo = status change
 //   stickers/{sid}                   top-level so /t/<sid> can be resolved; members only
+//   transfers/{code}                 one-time "move me to this browser" link, 15 minutes
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -61,6 +62,33 @@ service cloud.firestore {
       allow delete: if isManager(resource.data.group_id);
     }
 
+    // ---------- moving to another browser or phone ----------
+    // Each browser has its own anonymous sign-in. A transfer link lets the same person carry
+    // their place (and role) to a new browser: the new sign-in replaces the old membership in
+    // one batch, so the 2-manager cap and counter stay the same.
+    function transferPath(code) { return /databases/$(database)/documents/transfers/$(code); }
+    function transferValid(t, gid) {
+      return t.data.group_id == gid && request.time < t.data.created_at + duration.value(15, 'm');
+    }
+
+    match /transfers/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && code.size() >= 16
+        && data().keys().hasOnly(['group_id', 'group_name', 'from_uid', 'role', 'display_name', 'created_at'])
+        && data().group_name is string && data().group_name.size() <= 60
+        && data().from_uid == me()
+        && data().created_at == request.time
+        && data().group_id is string
+        && exists(memberPath(data().group_id, me()))
+        && get(memberPath(data().group_id, me())).data.role == data().role
+        && get(memberPath(data().group_id, me())).data.display_name == data().display_name;
+      // The person who made it can cancel it; using it deletes it (one time only).
+      allow delete: if signedIn() && (resource.data.from_uid == me()
+        || (!exists(memberPath(resource.data.group_id, me()))
+            && existsAfter(memberPath(resource.data.group_id, me()))
+            && !existsAfter(memberPath(resource.data.group_id, resource.data.from_uid))));
+    }
+
     // ---------- groups ----------
     match /groups/{gid} {
       allow read: if isMember(gid);
@@ -106,7 +134,8 @@ service cloud.firestore {
       // Written only in the same batch that creates your membership.
       allow create, update: if signedIn() && uid == me()
         && !exists(memberPath(gid, me())) && existsAfter(memberPath(gid, me()))
-        && data().keys().hasOnly(['invite_code']) && data().invite_code is string;
+        && data().keys().hasOnly(['invite_code', 'transfer_code'])
+        && (data().get('invite_code', null) is string || data().get('transfer_code', null) is string);
       allow delete: if signedIn() && (uid == me() || isManager(gid));
     }
 
@@ -114,8 +143,12 @@ service cloud.firestore {
     match /groups/{gid}/members/{mid} {
       allow read: if isMember(gid);
 
+      function joinReceipt() {
+        return getAfter(/databases/$(database)/documents/groups/$(gid)/joins/$(me())).data;
+      }
+
       function inviteOk() {
-        let code = getAfter(/databases/$(database)/documents/groups/$(gid)/joins/$(me())).data.invite_code;
+        let code = joinReceipt().get('invite_code', 'none');
         let inv = get(/databases/$(database)/documents/invites/$(code));
         return inv.data.group_id == gid && inv.data.role == data().role;
       }
@@ -136,7 +169,18 @@ service cloud.firestore {
           // Joining with a helper invite: only while helper invites are switched on.
           || (data().role == 'helper' && inviteOk()
              && get(groupPath(gid)).data.helper_invites_enabled == true)
+          // Moving to a new browser: same role, the link is used up and the old place removed.
+          || movingIn(data().role)
         );
+
+      // A valid, unused-after-this-batch transfer link for this group, taking over `fromRole`.
+      function movingIn(role) {
+        let code = joinReceipt().get('transfer_code', 'none');
+        let t = get(transferPath(code));
+        return transferValid(t, gid) && t.data.role == role && t.data.from_uid != me()
+          && !existsAfter(transferPath(code))
+          && !existsAfter(memberPath(gid, t.data.from_uid));
+      }
 
       // You can change your own display name, nothing else.
       allow update: if signedIn() && mid == me()
@@ -148,7 +192,18 @@ service cloud.firestore {
           || getAfter(groupPath(gid)).data.manager_count == get(groupPath(gid)).data.manager_count - 1))
         // Managers can remove helpers, but never another manager (Q14).
         || (isManager(gid) && resource.data.role == 'helper')
+        // The old place of someone who just moved to this browser with a transfer link.
+        || (mid != me() && !exists(memberPath(gid, me())) && movedFrom(mid))
       );
+
+      function movedFrom(oldUid) {
+        let code = joinReceipt().get('transfer_code', 'none');
+        let t = get(transferPath(code));
+        return transferValid(t, gid) && t.data.from_uid == oldUid
+          && existsAfter(memberPath(gid, me()))
+          && getAfter(memberPath(gid, me())).data.role == resource.data.role
+          && !existsAfter(transferPath(code));
+      }
     }
 
     // ---------- patients ----------

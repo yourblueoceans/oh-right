@@ -25,7 +25,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import { DISCLAIMER_VERSION } from '../config';
-import { newDoseId, newInviteCode, newStickerId } from '../domain/ids';
+import { newDoseId, newInviteCode, newStickerId, newTransferCode } from '../domain/ids';
 import { clock } from './clock';
 import type {
   CareGroup,
@@ -244,6 +244,93 @@ export async function joinGroup(args: {
     // Rules refuse a manager join once 2 managers exist, or when the invite was replaced.
     const still = await lookupInvite(invite.code);
     return still && invite.role === 'manager' ? 'full' : 'invalid';
+  }
+}
+
+// ---------- moving to another browser or phone ----------
+
+export const TRANSFER_MINUTES = 15;
+const transferRef = (code: string) => doc(db, 'transfers', code);
+
+export interface TransferInfo {
+  code: string;
+  group_id: string;
+  group_name: string;
+  from_uid: string;
+  role: Role;
+  display_name: string;
+  expiresAtMs: number;
+}
+
+/** Make a one-time link that moves my place in the group to another browser. */
+export async function createTransfer(group: CareGroup, me: Member): Promise<string> {
+  const code = newTransferCode();
+  await setDoc(transferRef(code), {
+    group_id: group.id,
+    group_name: group.name,
+    from_uid: myUid(),
+    role: me.role,
+    display_name: me.display_name,
+    created_at: serverTimestamp(),
+  });
+  return code;
+}
+
+export async function lookupTransfer(code: string): Promise<TransferInfo | null> {
+  try {
+    const s = await getDoc(transferRef(code));
+    if (!s.exists()) return null;
+    const d = s.data();
+    const created = tsMs(d.created_at) ?? clock.now();
+    return {
+      code,
+      group_id: d.group_id,
+      group_name: d.group_name,
+      from_uid: d.from_uid,
+      role: d.role,
+      display_name: d.display_name,
+      expiresAtMs: created + TRANSFER_MINUTES * 60_000,
+    };
+  } catch (e) {
+    if (isPermissionDenied(e)) return null;
+    throw e;
+  }
+}
+
+/**
+ * Take over the place in the link: in one batch my new membership is created with the same
+ * name and role, the old one is removed and the link is used up. The manager count is unchanged.
+ */
+export async function redeemTransfer(args: {
+  transfer: TransferInfo;
+  caregiverExists: boolean;
+  previous?: { gid: string; role: Role } | null;
+}): Promise<'ok' | 'invalid'> {
+  const uid = myUid();
+  const { transfer: t, previous } = args;
+  const b = writeBatch(db);
+  if (previous && previous.gid !== t.group_id) addLeave(b, previous.gid, uid, previous.role);
+  b.set(caregiverRef(uid), caregiverWrite(t.display_name, !args.caregiverExists, t.group_id), { merge: true });
+  b.set(joinRef(t.group_id, uid), { transfer_code: t.code });
+  b.set(memberRef(t.group_id, uid), {
+    caregiver_id: uid,
+    display_name: t.display_name,
+    role: t.role,
+    joined_at: serverTimestamp(),
+  });
+  b.delete(memberRef(t.group_id, t.from_uid));
+  b.delete(transferRef(t.code));
+  try {
+    await b.commit();
+    return 'ok';
+  } catch (e) {
+    if (!isPermissionDenied(e)) throw e;
+    if (await isMemberOf(t.group_id, uid)) {
+      // An earlier try went through but its reply was lost.
+      await setDoc(caregiverRef(uid), caregiverWrite(t.display_name, !args.caregiverExists, t.group_id), { merge: true });
+      return 'ok';
+    }
+    return 'invalid';
   }
 }
 

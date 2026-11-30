@@ -38,18 +38,20 @@ export function Setup({ ctx }: { ctx: AppCtx }) {
       <Header title="Set up" conn={ctx.conn} />
       {!patientId ? (
         <section className="form">
-          <h2>Who are you caring for?</h2>
+          <p className="kicker">Step 1 of 2</p>
+          <h1>Who are you caring for?</h1>
           <Field label="Child's name" hint="A first name or nickname is enough. No full names or birthdays.">
             <input value={childName} maxLength={30} onChange={(e) => setChildName(e.target.value)} placeholder="Name" data-testid="child-name" />
           </Field>
           {error && <p className="error">{error}</p>}
-          <button className="btn btn-primary" onClick={saveChild} data-testid="child-save">
+          <button className="btn btn-primary btn-lg" onClick={saveChild} data-testid="child-save">
             Next
           </button>
         </section>
       ) : (
         <section>
-          <h2>Add a medicine</h2>
+          <p className="kicker">Step 2 of 2</p>
+          <h1>Add a medicine</h1>
           <MedicationForm
             fixedPatientId={patientId}
             submitLabel="Save"

@@ -17,3 +17,5 @@ export function parseSource(search: string): 'nfc' | 'qr' {
   const via = new URLSearchParams(search).get('via');
   return via === 'nfc' ? 'nfc' : 'qr';
 }
+/** One-time "move to this browser" code: 20 chars ≈ 99 bits. */
+export const newTransferCode = customAlphabet(alphabet, 20);

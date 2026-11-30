@@ -14,6 +14,13 @@ describe('planDiffs', () => {
       { what: 'Daily limit', from: 'not set', to: 'up to 3 a day' },
     ]);
   });
+  it('changing how it is given is a plan change', () => {
+    expect(planDiffs({ ...base, schedule: 'scheduled' }, { ...base, schedule: 'as_needed' })).toEqual([
+      { what: 'How to give', from: 'at set times', to: 'only when needed' },
+    ]);
+    // An older saved change without a schedule doesn't count as one.
+    expect(planDiffs(base, { ...base, schedule: 'as_needed' })).toEqual([]);
+  });
   it('a unit change is a dose change', () => {
     expect(planDiffs(base, { ...base, dose_unit: 'mg' })).toEqual([{ what: 'Dose', from: '5 mL', to: '5 mg' }]);
   });

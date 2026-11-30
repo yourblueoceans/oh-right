@@ -102,3 +102,29 @@ test('the report counts doses per medicine and lists every record', async ({ bro
   await expect(mom.getByTestId('report-row')).toHaveCount(2);
   await expect(mom.getByTestId('report')).toContainText('Not a medical record');
 });
+
+test('changing only "how to give" is read back and shown to the other phone', async ({ browser }) => {
+  const { mom, dad } = await setUp(browser);
+  await card(mom).getByTestId('edit-med').click();
+  await mom.getByTestId('med-schedule-as_needed').check();
+  await mom.getByTestId('med-save').click();
+  await expect(mom.getByTestId('plan-diff')).toContainText('only when needed');
+  await mom.getByTestId('confirm-plan-change').click();
+  await expect(card(dad).getByTestId('plan-changed')).toContainText('at set times', { timeout: 3000 });
+});
+
+test('the report follows live changes and survives a refresh', async ({ browser }) => {
+  const { mom, dad } = await setUp(browser);
+  await give(mom);
+  await give(dad);
+  await mom.getByTestId('open-report').click();
+  await expect(mom.getByTestId('stat-doses')).toHaveText('2');
+  // Dad undoes his record after Mom's report loaded.
+  await dad.getByTestId('timeline-item').first().click();
+  await dad.getByTestId('undo-item').click();
+  await expect(mom.getByTestId('stat-doses')).toHaveText('1', { timeout: 3000 });
+  await expect(mom.locator('[data-testid="report-row"][data-status="undone"]')).toHaveCount(1);
+  // Opening /report directly (e.g. a refresh) still picks the child.
+  await mom.reload();
+  await expect(mom.getByTestId('report-med-Amoxicillin').getByTestId('stat-doses')).toHaveText('1');
+});

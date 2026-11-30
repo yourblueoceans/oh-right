@@ -41,7 +41,14 @@ export interface PlanChange {
   by_id: string;
   by_name: string;
   atMs: number;
-  from: { name: string; dose_amount: number; dose_unit: DoseUnit; interval_hours: number | null; max_doses_per_day: number | null };
+  from: {
+    name: string;
+    dose_amount: number;
+    dose_unit: DoseUnit;
+    interval_hours: number | null;
+    max_doses_per_day: number | null;
+    schedule?: ScheduleKind | null;
+  };
 }
 
 export interface Medication {

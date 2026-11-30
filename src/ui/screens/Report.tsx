@@ -4,7 +4,7 @@ import { dedupeEvents } from '../../domain/notices';
 import { buildReport, type MedReport } from '../../domain/report';
 import { planDiffs } from '../../domain/plan';
 import { formatClock, startOfLocalDay } from '../../domain/time';
-import { fetchDoses } from '../../data/repo';
+import { MAX_REPORT_RECORDS, fetchDoses } from '../../data/repo';
 import { clock } from '../../data/clock';
 import type { AppCtx } from '../App';
 import { Header, PersonChip, personIndex } from '../components/Common';
@@ -40,9 +40,12 @@ export function Report({ ctx }: { ctx: AppCtx }) {
   const { snap } = ctx;
   const gid = snap.group!.id;
   const withMeds = snap.patients.filter((p) => snap.medications.some((m) => m.patient_id === p.id));
-  const [patientId, setPatientId] = useState(withMeds[0]?.id ?? '');
+  const [chosenPatient, setPatientId] = useState('');
+  // The group's children can arrive after this screen opens (e.g. a refresh on /report).
+  const patientId = withMeds.some((p) => p.id === chosenPatient) ? chosenPatient : (withMeds[0]?.id ?? '');
   const [range, setRange] = useState<RangeKey>('7');
   const [fetched, setFetched] = useState<DoseEvent[] | null>(null);
+  const [truncated, setTruncated] = useState(false);
   const [failed, setFailed] = useState(false);
   const now = clock.now();
   const r = RANGES.find((x) => x.key === range)!;
@@ -52,8 +55,13 @@ export function Report({ ctx }: { ctx: AppCtx }) {
     let live = true;
     setFetched(null);
     setFailed(false);
+    setTruncated(false);
     fetchDoses(gid, fromMs)
-      .then((d) => live && setFetched(d))
+      .then((d) => {
+        if (!live) return;
+        setFetched(d.events);
+        setTruncated(d.truncated);
+      })
       .catch((e) => {
         console.error(e);
         if (live) setFailed(true);
@@ -66,7 +74,7 @@ export function Report({ ctx }: { ctx: AppCtx }) {
 
   const patient = snap.patients.find((p) => p.id === patientId);
   const events = useMemo(
-    () => dedupeEvents([...(fetched ?? []), ...snap.doses]).filter((e) => e.patient_id === patientId && (fromMs == null || e.givenAtMs >= fromMs)),
+    () => mergeLive(fetched ?? [], snap.doses).filter((e) => e.patient_id === patientId && (fromMs == null || e.givenAtMs >= fromMs)),
     [fetched, snap.doses, patientId, fromMs],
   );
   const start = fromMs ?? (events.length ? startOfLocalDay(events[events.length - 1].givenAtMs) : startOfLocalDay(now));
@@ -151,6 +159,12 @@ export function Report({ ctx }: { ctx: AppCtx }) {
           </p>
         </div>
         {failed && <p className="notice">Couldn't load older records. Showing what this phone has.</p>}
+        {truncated && (
+          <p className="notice" data-testid="report-truncated">
+            Too many records to show at once. This shows the newest {MAX_REPORT_RECORDS.toLocaleString('en-US')}. Choose a
+            shorter time for a complete report.
+          </p>
+        )}
 
         {reports.map((rep) => (
           <MedSummary key={rep.med.id} ctx={ctx} rep={rep} />
@@ -202,6 +216,13 @@ export function Report({ ctx }: { ctx: AppCtx }) {
       </div>
     </main>
   );
+}
+
+/** The live copy of a record (e.g. one undone since the report loaded) wins over the fetched one. */
+function mergeLive(fetched: DoseEvent[], live: DoseEvent[]): DoseEvent[] {
+  const byId = new Map(fetched.map((e) => [e.id, e]));
+  for (const e of dedupeEvents(live)) byId.set(e.id, e);
+  return [...byId.values()].sort((a, b) => b.givenAtMs - a.givenAtMs);
 }
 
 function groupByDay(events: DoseEvent[]): Array<[number, DoseEvent[]]> {

@@ -20,7 +20,10 @@ import {
   where,
   writeBatch,
   limit,
+  startAfter,
   type DocumentData,
+  type Query,
+  type QuerySnapshot,
   type DocumentSnapshot,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
@@ -474,6 +477,7 @@ export async function saveMedication(
               dose_unit: prev.dose_unit,
               interval_hours: prev.interval_hours,
               max_doses_per_day: prev.max_doses_per_day,
+              schedule: prev.schedule,
             },
           },
         }
@@ -617,6 +621,7 @@ function toPlanChange(c: DocumentData | null | undefined): PlanChange | null {
       dose_unit: c.from.dose_unit,
       interval_hours: c.from.interval_hours ?? null,
       max_doses_per_day: c.from.max_doses_per_day ?? null,
+      ...('schedule' in c.from ? { schedule: c.from.schedule ?? null } : {}),
     },
   };
 }
@@ -637,14 +642,32 @@ function toGroup(s: DocumentSnapshot<DocumentData>): CareGroup | null {
  * Records for the history report, newest first. A one-time read (works from the offline
  * cache too). Single-field range + order on given_at: no composite index needed.
  */
-export async function fetchDoses(gid: string, fromMs: number | null, max = 3000): Promise<DoseEvent[]> {
+export const MAX_REPORT_RECORDS = 10_000;
+
+export async function fetchDoses(
+  gid: string,
+  fromMs: number | null,
+  max = MAX_REPORT_RECORDS,
+  pageSize = 1000,
+): Promise<{ events: DoseEvent[]; truncated: boolean }> {
   const col = collection(db, 'groups', gid, 'doses');
-  const q =
-    fromMs == null
-      ? query(col, orderBy('given_at', 'desc'), limit(max))
-      : query(col, where('given_at', '>=', Timestamp.fromMillis(fromMs)), orderBy('given_at', 'desc'), limit(max));
-  const s = await getDocs(q);
-  return s.docs.map(toDose);
+  const base = fromMs == null ? [] : [where('given_at', '>=', Timestamp.fromMillis(fromMs))];
+  const events: DoseEvent[] = [];
+  let after: QueryDocumentSnapshot<DocumentData> | null = null;
+  // Page through, newest first, so nothing is silently dropped; stop at `max` and say so.
+  while (events.length < max) {
+    const n = Math.min(pageSize, max - events.length);
+    const q: Query<DocumentData> = after
+      ? query(col, ...base, orderBy('given_at', 'desc'), startAfter(after), limit(n))
+      : query(col, ...base, orderBy('given_at', 'desc'), limit(n));
+    const s: QuerySnapshot<DocumentData> = await getDocs(q);
+    events.push(...s.docs.map(toDose));
+    if (s.docs.length < n) return { events, truncated: false };
+    after = s.docs[s.docs.length - 1];
+  }
+  // Exactly `max` read: check whether anything older is left.
+  const more = await getDocs(query(col, ...base, orderBy('given_at', 'desc'), startAfter(after!), limit(1)));
+  return { events, truncated: !more.empty };
 }
 
 /** One latency sample: a dose by someone else arrived on this screen (S10). */

@@ -1,4 +1,4 @@
-import type { DoseUnit } from './types';
+import type { DoseUnit, ScheduleKind } from './types';
 
 /** The parts of a medicine's plan that change what a caregiver gives. */
 export interface PlanFields {
@@ -7,6 +7,8 @@ export interface PlanFields {
   dose_unit: DoseUnit;
   interval_hours: number | null;
   max_doses_per_day: number | null;
+  /** Older saved changes have no schedule recorded: then it isn't compared. */
+  schedule?: ScheduleKind | null;
 }
 
 export interface PlanDiff {
@@ -16,6 +18,7 @@ export interface PlanDiff {
 }
 
 const every = (h: number | null) => (h == null ? 'not set' : `every ${h} h`);
+const how = (k: ScheduleKind | null | undefined) => (k === 'scheduled' ? 'at set times' : k === 'as_needed' ? 'only when needed' : 'not set');
 const upTo = (n: number | null) => (n == null ? 'not set' : `up to ${n} a day`);
 
 export function planDiffs(before: PlanFields, after: PlanFields): PlanDiff[] {
@@ -25,6 +28,8 @@ export function planDiffs(before: PlanFields, after: PlanFields): PlanDiff[] {
     out.push({ what: 'Dose', from: `${before.dose_amount} ${before.dose_unit}`, to: `${after.dose_amount} ${after.dose_unit}` });
   if (before.interval_hours !== after.interval_hours)
     out.push({ what: 'Schedule', from: every(before.interval_hours), to: every(after.interval_hours) });
+  if (before.schedule !== undefined && after.schedule !== undefined && (before.schedule ?? null) !== (after.schedule ?? null))
+    out.push({ what: 'How to give', from: how(before.schedule), to: how(after.schedule) });
   if (before.max_doses_per_day !== after.max_doses_per_day)
     out.push({ what: 'Daily limit', from: upTo(before.max_doses_per_day), to: upTo(after.max_doses_per_day) });
   return out;

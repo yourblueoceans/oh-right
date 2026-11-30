@@ -33,6 +33,17 @@ export interface Patient {
   display_name: string;
 }
 
+/** How the label says to give it. Only "scheduled" medicines get reminders and gap counts. */
+export type ScheduleKind = 'scheduled' | 'as_needed';
+
+/** The last change to a medicine's plan, so the other caregiver sees what changed. */
+export interface PlanChange {
+  by_id: string;
+  by_name: string;
+  atMs: number;
+  from: { name: string; dose_amount: number; dose_unit: DoseUnit; interval_hours: number | null; max_doses_per_day: number | null };
+}
+
 export interface Medication {
   id: string;
   patient_id: string;
@@ -43,6 +54,8 @@ export interface Medication {
   max_doses_per_day: number | null;
   plan_note: string;
   archived: boolean;
+  schedule: ScheduleKind | null;
+  last_change: PlanChange | null;
 }
 
 export interface Sticker {

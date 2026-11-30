@@ -1,10 +1,13 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DoseEvent, Medication } from '../../domain/types';
 import { concurrentNotice, dedupeEvents, dosesToday, lastDose, nextPerPlan } from '../../domain/notices';
-import { elapsedParts, formatClock, joinNames, startOfLocalDay } from '../../domain/time';
+import { elapsedParts, formatAgo, formatClock, isSameLocalDay, joinNames, startOfLocalDay } from '../../domain/time';
 import { undoDose } from '../../data/repo';
 import type { AppCtx } from '../App';
 import { ConfirmDose } from '../components/ConfirmDose';
+import { EditMedicine } from '../components/EditMedicine';
+import { PLAN_CHANGE_SHOWN_MS, planDiffs } from '../../domain/plan';
+import { buildIcs } from '../../domain/ics';
 import { ConnPill, GearIcon, OfflineBanner, PersonChip, personIndex } from '../components/Common';
 import { useNow } from '../hooks';
 import { navigate } from '../router';
@@ -14,7 +17,9 @@ const sourceLabel = { button: 'App', nfc: 'Sticker', qr: 'QR code' } as const;
 export function Home({ ctx }: { ctx: AppCtx }) {
   const now = useNow();
   const [confirming, setConfirming] = useState<Medication | null>(null);
+  const [editing, setEditing] = useState<Medication | null>(null);
   const { snap } = ctx;
+  const look = useLook(snap.group!.id);
   const doses = dedupeEvents(snap.doses);
   const meds = snap.medications.filter((m) => !m.archived);
   const withMeds = snap.patients.filter((p) => meds.some((m) => m.patient_id === p.id));
@@ -60,12 +65,24 @@ export function Home({ ctx }: { ctx: AppCtx }) {
           {meds
             .filter((m) => m.patient_id === p.id)
             .map((m) => (
-              <MedCard key={m.id} ctx={ctx} med={m} doses={doses} now={now} onLog={() => setConfirming(m)} />
+              <MedCard
+                key={m.id}
+                ctx={ctx}
+                med={m}
+                doses={doses}
+                now={now}
+                look={look}
+                index={meds.indexOf(m)}
+                onLog={() => setConfirming(m)}
+                onEdit={() => setEditing(m)}
+              />
             ))}
         </section>
       ))}
 
       <Timeline ctx={ctx} doses={doses} now={now} />
+
+      {editing && <EditMedicine ctx={ctx} med={editing} onDone={() => setEditing(null)} />}
 
       {confirming && (
         <ConfirmDose ctx={ctx} medication={confirming} source="button" stickerId={null} onDone={() => setConfirming(null)} />
@@ -100,24 +117,131 @@ function BigAgo({ ms }: { ms: number }) {
   );
 }
 
-function MedCard({ ctx, med, doses, now, onLog }: { ctx: AppCtx; med: Medication; doses: DoseEvent[]; now: number; onLog: () => void }) {
+/**
+ * "A look": each time the app is opened or brought back after a while. The cards' name and
+ * dose get one light sweep (so you read which medicine and how much before anything else),
+ * and a card whose last dose was given by someone else since your previous look is marked New.
+ */
+interface Look {
+  key: number;
+  /** When you last had the app open, before this look. 0 = first time on this phone. */
+  prevSeenMs: number;
+}
+
+const AWAY_MS = 60_000;
+
+function useLook(gid: string): Look {
+  const storeKey = `ohr.seen.${gid}`;
+  const read = () => {
+    try {
+      return Number(localStorage.getItem(storeKey)) || 0;
+    } catch {
+      return 0;
+    }
+  };
+  const write = () => {
+    try {
+      localStorage.setItem(storeKey, String(Date.now()));
+    } catch {
+      /* private mode: no "New" marks, nothing else changes */
+    }
+  };
+  const [look, setLook] = useState<Look>(() => ({ key: 1, prevSeenMs: read() }));
+  useEffect(() => {
+    write();
+    let hiddenAt = 0;
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+        write();
+      } else if (hiddenAt && Date.now() - hiddenAt > AWAY_MS) {
+        setLook((l) => ({ key: l.key + 1, prevSeenMs: hiddenAt }));
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', write);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('pagehide', write);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storeKey]);
+  return look;
+}
+
+function PlanChanged({ ctx, med, now }: { ctx: AppCtx; med: Medication; now: number }) {
+  const c = med.last_change;
+  if (!c || now - c.atMs > PLAN_CHANGE_SHOWN_MS) return null;
+  const diffs = planDiffs(c.from, med);
+  if (diffs.length === 0) return null;
+  const who = c.by_id === ctx.user.uid ? 'You' : c.by_name;
+  const when = isSameLocalDay(c.atMs, now) ? formatClock(c.atMs) : `${formatAgo(c.atMs, now)}`;
+  return (
+    <p className="plan-changed" data-testid="plan-changed">
+      <span className="notice-title">
+        Plan changed by {who} · {when}
+      </span>
+      {diffs.map((d) => (
+        <span key={d.what} className="plan-changed-row">
+          {d.what}: <s>{d.from}</s> → <strong>{d.to}</strong>
+        </span>
+      ))}
+    </p>
+  );
+}
+
+function MedCard({
+  ctx,
+  med,
+  doses,
+  now,
+  look,
+  index,
+  onLog,
+  onEdit,
+}: {
+  ctx: AppCtx;
+  med: Medication;
+  doses: DoseEvent[];
+  now: number;
+  look: Look;
+  index: number;
+  onLog: () => void;
+  onEdit: () => void;
+}) {
   const last = lastDose(doses, med.id);
+  const isNew = !!last && look.prevSeenMs > 0 && last.caregiver_id !== ctx.user.uid && last.givenAtMs > look.prevSeenMs;
   const next = nextPerPlan(med, doses);
   const together = concurrentNotice(doses, med.id, ctx.user.uid, now);
   const noPlan = med.interval_hours == null && med.max_doses_per_day == null;
+  const asNeeded = med.schedule === 'as_needed';
   // Share of the parent's own interval that has passed. A fact about their plan, not advice.
   const share = last && med.interval_hours ? Math.min(1, (now - last.givenAtMs) / (med.interval_hours * 3_600_000)) : null;
 
   return (
-    <article className="label" data-testid={`med-card-${med.name}`}>
-      <div className="label-head">
+    <article className={`label ${isNew ? 'label-new' : ''}`} data-testid={`med-card-${med.name}`} data-new={isNew || undefined}>
+      {/* Keyed by the look, so the sweep plays once per look. */}
+      <div className="label-head label-intro" key={look.key} style={{ ['--i' as string]: index }}>
         <h3 className="label-name">{med.name}</h3>
         <span className="label-dose">
           {med.dose_amount} {med.dose_unit}
         </span>
+        {ctx.isManager && (
+          <button className="label-edit" onClick={onEdit} aria-label={`Edit ${med.name}`} data-testid="edit-med">
+            Edit
+          </button>
+        )}
       </div>
       <div className="label-body">
-        <div className="kicker">Last given</div>
+        <PlanChanged ctx={ctx} med={med} now={now} />
+        <div className="kicker">
+          Last given
+          {isNew && (
+            <span className="new-tag" data-testid="new-tag">
+              New
+            </span>
+          )}
+        </div>
         {/* Keyed by the dose: a new record (yours or from another phone) re-mounts and settles in once. */}
         <div className="last-row" data-testid="card-last" key={last?.id ?? 'none'}>
           {last ? (
@@ -146,13 +270,22 @@ function MedCard({ ctx, med, doses, now, onLog }: { ctx: AppCtx; med: Medication
               {noPlan
                 ? 'No schedule set'
                 : med.interval_hours != null
-                  ? `Your plan: every ${med.interval_hours} h`
+                  ? asNeeded
+                    ? `Your plan: at least ${med.interval_hours} h apart`
+                    : `Your plan: every ${med.interval_hours} h`
                   : `Your plan: up to ${med.max_doses_per_day} a day`}
             </span>
-            {next && <span>Plan time {formatClock(next)}</span>}
+            {/* "Only when needed" medicines get the earliest time, never a time to give it. */}
+            {next && <span>{asNeeded ? `Not before ${formatClock(next)}` : `Plan time ${formatClock(next)}`}</span>}
             {!next && med.max_doses_per_day != null && <span>Today: {dosesToday(doses, med.id, now)}</span>}
           </div>
         </div>
+        {med.schedule === 'scheduled' && last && next && next > now && (
+          <button className="remind" onClick={() => addReminder(ctx, med, last, next)} data-testid="remind-me">
+            <BellIcon />
+            Remind me at {formatClock(next)}
+          </button>
+        )}
         {together && (
           <p className="notice" data-kind="also_logged" data-testid="card-also-logged">
             {together}
@@ -164,6 +297,42 @@ function MedCard({ ctx, med, doses, now, onLog }: { ctx: AppCtx; med: Medication
       </div>
     </article>
   );
+}
+
+function BellIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className="bell">
+      <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z" />
+      <path d="M10 20.5a2 2 0 0 0 4 0" />
+    </svg>
+  );
+}
+
+/**
+ * Put a one-time reminder in the phone's own calendar for the plan time after the last dose.
+ * Tied to the actual last dose (not a fixed clock), so a late dose moves the next reminder.
+ */
+function addReminder(ctx: AppCtx, med: Medication, last: DoseEvent, at: number) {
+  const child = ctx.snap.patients.find((p) => p.id === med.patient_id)?.display_name ?? '';
+  const ics = buildIcs(
+    {
+      uid: `${last.id}-${med.id}`,
+      startMs: at,
+      title: `Plan time: ${med.name}${child ? ` for ${child}` : ''}`,
+      description: `Your plan: every ${med.interval_hours} h. Last logged at ${formatClock(last.givenAtMs)} by ${last.caregiver_name}. Before giving, open Oh Right! to check nobody gave it since.`,
+      url: `${location.origin}/home`,
+    },
+    Date.now(),
+  );
+  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'oh-right-reminder.ics';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  ctx.showToast({ key: Date.now(), text: `Open the file to add it to your calendar. It rings at ${formatClock(at)}.` });
 }
 
 function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: number }) {
@@ -179,7 +348,12 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
 
   return (
     <section className="timeline">
-      <h2>Today</h2>
+      <div className="tl-head">
+        <h2>Today</h2>
+        <button className="link-btn" onClick={() => navigate('/report', { direction: 'forward' })} data-testid="open-report">
+          History & report ›
+        </button>
+      </div>
       {today.length === 0 && <p className="muted">Nothing logged today.</p>}
       <ul data-testid="timeline">
         {today.map((d) => {

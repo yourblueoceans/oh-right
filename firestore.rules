@@ -215,6 +215,13 @@ service cloud.firestore {
     }
 
     // ---------- medications ----------
+    function validPlanChange(c) {
+      return c is map && c.keys().hasOnly(['by_id', 'by_name', 'at', 'from'])
+        && c.by_id == me()
+        && validName(c.by_name)
+        && c.at == request.time
+        && c.from is map;
+    }
     match /groups/{gid}/medications/{mid} {
       allow read: if isMember(gid);
       allow create, update: if isManager(gid)
@@ -228,7 +235,12 @@ service cloud.firestore {
         && (data().max_doses_per_day == null
             || (data().max_doses_per_day is int && data().max_doses_per_day >= 1 && data().max_doses_per_day <= 48))
         && data().plan_note is string && data().plan_note.size() <= 200
-        && data().archived is bool;
+        && data().archived is bool
+        && (!('schedule' in data()) || data().schedule == null || data().schedule in ['scheduled', 'as_needed'])
+        // "Changed by ..." can only name the person making the change, at the time of the change.
+        && (request.method == 'create'
+            ? (!('last_change' in data()) || data().last_change == null)
+            : (!changed().hasAny(['last_change']) || validPlanChange(data().last_change)));
       // No delete: archive instead so old records keep their medicine.
     }
 

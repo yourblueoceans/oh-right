@@ -30,6 +30,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByTestId('med-name').fill('Amoxicillin');
     await page.getByTestId('med-amount').fill('250');
     await page.getByTestId('med-unit').selectOption('mg');
+    await page.getByTestId('med-schedule-scheduled').check();
     await page.getByTestId('med-interval').fill('8');
     await axe(page, 'setup-med');
     await page.getByTestId('med-save').click();
@@ -41,6 +42,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByTestId('notices')).toBeVisible();
     await axe(page, 'confirm');
     await page.getByTestId('not-now').click();
+    await page.getByTestId('med-card-Amoxicillin').getByTestId('edit-med').click();
+    await axe(page, 'edit');
+    await page.getByTestId('med-amount').fill('500');
+    await page.getByTestId('med-save').click();
+    await axe(page, 'edit-check');
+    await page.getByTestId('confirm-plan-change').click();
+    await expect(page.getByTestId('plan-changed')).toBeVisible();
+    await axe(page, 'home-changed');
+    await page.getByTestId('open-report').click();
+    await expect(page.getByTestId('stat-doses')).toHaveText('1');
+    await axe(page, 'report');
+    await page.getByRole('button', { name: 'Back' }).click();
     await page.getByTestId('open-settings').click();
     await axe(page, 'settings');
     await ctx.close();

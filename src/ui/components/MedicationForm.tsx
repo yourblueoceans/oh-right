@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DOSE_UNITS, type DoseUnit, type Medication, type Patient } from '../../domain/types';
+import { DOSE_UNITS, type DoseUnit, type Medication, type Patient, type ScheduleKind } from '../../domain/types';
 import type { MedicationInput } from '../../data/repo';
 import { Field } from './Common';
 
@@ -38,6 +38,7 @@ export function MedicationForm({
   const [interval, setInterval] = useState(initial?.interval_hours != null ? String(initial.interval_hours) : '');
   const [maxDay, setMaxDay] = useState(initial?.max_doses_per_day != null ? String(initial.max_doses_per_day) : '');
   const [note, setNote] = useState(initial?.plan_note ?? '');
+  const [schedule, setSchedule] = useState<ScheduleKind | null>(initial?.schedule ?? null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -50,6 +51,7 @@ export function MedicationForm({
     if (!name.trim()) return setError('Enter the medicine name.');
     if (!(amt > 0)) return setError('Enter the dose amount.');
     if (!unit) return setError('Choose a unit.');
+    if (!schedule) return setError('Choose how the label says to give it.');
     if (iv === 'bad') return setError('"Every __ hours" must be a number, or leave it empty.');
     if (mx === 'bad' || (mx != null && !Number.isInteger(mx))) return setError('"Up to __ times a day" must be a whole number, or leave it empty.');
     setBusy(true);
@@ -63,6 +65,7 @@ export function MedicationForm({
         max_doses_per_day: mx,
         plan_note: note.trim(),
         archived: initial?.archived ?? false,
+        schedule,
       });
     } catch (e) {
       console.error(e);
@@ -105,6 +108,30 @@ export function MedicationForm({
           </select>
         </Field>
       </div>
+      <fieldset className="seg-field">
+        <legend>How does the label say to give it?</legend>
+        <div className="seg" role="radiogroup">
+          {(
+            [
+              ['scheduled', 'At set times', 'e.g. "every 8 hours for 10 days"'],
+              ['as_needed', 'Only when needed', 'e.g. "as needed for fever"'],
+            ] as const
+          ).map(([k, label, eg]) => (
+            <label key={k} className={`seg-opt ${schedule === k ? 'on' : ''}`}>
+              <input
+                type="radio"
+                name="schedule"
+                value={k}
+                checked={schedule === k}
+                onChange={() => setSchedule(k)}
+                data-testid={`med-schedule-${k}`}
+              />
+              <span className="seg-label">{label}</span>
+              <span className="seg-eg">{eg}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <div className="row">
         <Field label="Every __ hours" hint="Optional">
           <input inputMode="decimal" value={interval} onChange={(e) => setInterval(e.target.value)} data-testid="med-interval" />

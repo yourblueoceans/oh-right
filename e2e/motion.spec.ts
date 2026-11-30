@@ -13,6 +13,7 @@ async function setUp(browser: Browser, reducedMotion: 'reduce' | 'no-preference'
   await mom.getByTestId('med-name').fill('Amoxicillin');
   await mom.getByTestId('med-amount').fill('250');
   await mom.getByTestId('med-unit').selectOption('mg');
+  await mom.getByTestId('med-schedule-scheduled').check();
   await mom.getByTestId('med-interval').fill('8');
   await mom.getByTestId('med-save').click();
   await mom.getByTestId('open-settings').click();

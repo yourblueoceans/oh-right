@@ -8,6 +8,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
   increment,
   onSnapshot,
   orderBy,
@@ -27,6 +28,7 @@ import { auth, db } from './firebase';
 import { DISCLAIMER_VERSION } from '../config';
 import { newDoseId, newInviteCode, newStickerId, newTransferCode } from '../domain/ids';
 import { clock } from './clock';
+import { planDiffs } from '../domain/plan';
 import type {
   CareGroup,
   Caregiver,
@@ -37,6 +39,8 @@ import type {
   Member,
   NoticeKind,
   Patient,
+  PlanChange,
+  ScheduleKind,
   Role,
   Sticker,
 } from '../domain/types';
@@ -434,12 +438,52 @@ export interface MedicationInput {
   max_doses_per_day: number | null;
   plan_note: string;
   archived: boolean;
+  schedule: ScheduleKind | null;
 }
 
-export async function saveMedication(gid: string, input: MedicationInput, id?: string): Promise<string> {
-  const ref = id ? doc(db, 'groups', gid, 'medications', id) : doc(collection(db, 'groups', gid, 'medications'));
-  await setDoc(ref, { ...input, group_id: gid });
-  return ref.id;
+/**
+ * Create a medicine, or update one. When an update changes the plan (name, dose, schedule),
+ * it records who changed it and what it was, so the other phone can show "Changed by ...".
+ */
+export async function saveMedication(
+  gid: string,
+  input: MedicationInput,
+  id?: string,
+  edit?: { previous: Medication; byName: string },
+): Promise<string> {
+  if (!id) {
+    const ref = doc(collection(db, 'groups', gid, 'medications'));
+    await setDoc(ref, { ...input, group_id: gid, last_change: null });
+    return ref.id;
+  }
+  const ref = doc(db, 'groups', gid, 'medications', id);
+  const prev = edit?.previous;
+  const changedPlan = prev ? planDiffs(prev, input).length > 0 : false;
+  await updateDoc(ref, {
+    ...input,
+    group_id: gid,
+    ...(changedPlan && prev
+      ? {
+          last_change: {
+            by_id: myUid(),
+            by_name: edit!.byName,
+            at: serverTimestamp(),
+            from: {
+              name: prev.name,
+              dose_amount: prev.dose_amount,
+              dose_unit: prev.dose_unit,
+              interval_hours: prev.interval_hours,
+              max_doses_per_day: prev.max_doses_per_day,
+            },
+          },
+        }
+      : {}),
+  });
+  return id;
+}
+
+export async function setMedicationHidden(gid: string, id: string, archived: boolean): Promise<void> {
+  await updateDoc(doc(db, 'groups', gid, 'medications', id), { archived });
 }
 
 export async function createSticker(gid: string, med: Medication, label: string): Promise<string> {
@@ -561,6 +605,22 @@ function toDose(s: QueryDocumentSnapshot<DocumentData>): DoseEvent {
   };
 }
 
+function toPlanChange(c: DocumentData | null | undefined): PlanChange | null {
+  if (!c || typeof c !== 'object' || !c.from) return null;
+  return {
+    by_id: c.by_id,
+    by_name: c.by_name ?? '',
+    atMs: tsMs(c.at) ?? 0,
+    from: {
+      name: c.from.name ?? '',
+      dose_amount: c.from.dose_amount,
+      dose_unit: c.from.dose_unit,
+      interval_hours: c.from.interval_hours ?? null,
+      max_doses_per_day: c.from.max_doses_per_day ?? null,
+    },
+  };
+}
+
 function toGroup(s: DocumentSnapshot<DocumentData>): CareGroup | null {
   if (!s.exists()) return null;
   const d = s.data();
@@ -571,6 +631,20 @@ function toGroup(s: DocumentSnapshot<DocumentData>): CareGroup | null {
     manager_count: d.manager_count ?? 0,
     created_by: d.created_by,
   };
+}
+
+/**
+ * Records for the history report, newest first. A one-time read (works from the offline
+ * cache too). Single-field range + order on given_at: no composite index needed.
+ */
+export async function fetchDoses(gid: string, fromMs: number | null, max = 3000): Promise<DoseEvent[]> {
+  const col = collection(db, 'groups', gid, 'doses');
+  const q =
+    fromMs == null
+      ? query(col, orderBy('given_at', 'desc'), limit(max))
+      : query(col, where('given_at', '>=', Timestamp.fromMillis(fromMs)), orderBy('given_at', 'desc'), limit(max));
+  const s = await getDocs(q);
+  return s.docs.map(toDose);
 }
 
 /** One latency sample: a dose by someone else arrived on this screen (S10). */
@@ -661,6 +735,8 @@ export function subscribeGroup(
           max_doses_per_day: d.max_doses_per_day ?? null,
           plan_note: d.plan_note ?? '',
           archived: !!d.archived,
+          schedule: d.schedule === 'scheduled' || d.schedule === 'as_needed' ? d.schedule : null,
+          last_change: toPlanChange(m.data({ serverTimestamps: 'estimate' }).last_change),
         };
       });
       emit();

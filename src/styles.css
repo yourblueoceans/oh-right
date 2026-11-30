@@ -27,6 +27,7 @@
   --p5: #b03a6e;
   --chip-ink: #ffffff;
   --radius: 14px;
+  --sweep: rgba(30, 91, 76, 0.16);
   color-scheme: light dark;
   font-family: 'Atkinson Hyperlegible Next Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 17px;
@@ -46,6 +47,7 @@
     --brand: #7fc3ad;
     --brand-ink: #0a1411;
     --brand-soft: #1b2a25;
+    --sweep: rgba(127, 195, 173, 0.18);
     --notice-bg: #2e2711;
     --notice-ink: #f0da98;
     --notice-bar: #c99a2e;
@@ -189,7 +191,96 @@ input:focus, select:focus { border-color: var(--brand); outline: none; }
   padding: 14px 16px 10px; border-bottom: 2px solid var(--text);
 }
 .label-name { font-size: 0.95rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; overflow-wrap: anywhere; margin: 0; }
-.label-dose { font-weight: 800; white-space: nowrap; }
+.label-dose { font-weight: 800; white-space: nowrap; margin-left: auto; }
+/* Edit: small and in the corner, far from "Log a dose", so a sleepy thumb doesn't hit it. */
+.label-edit {
+  position: relative; align-self: center; flex: none; margin: -10px -8px -10px 2px; min-height: 44px; min-width: 44px; padding: 0 10px;
+  background: none; border: 0; border-left: 1px solid var(--line); color: var(--brand); font: inherit; font-size: 0.9rem; font-weight: 800; cursor: pointer;
+}
+.label-head { position: relative; overflow: hidden; }
+.label-new { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+.new-tag {
+  display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; vertical-align: 1px;
+  background: var(--brand); color: var(--brand-ink); font-size: 0.72rem; letter-spacing: 0.06em;
+}
+.plan-changed {
+  margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; border-left: 4px solid var(--notice-bar);
+  background: var(--notice-bg); color: var(--notice-ink); font-size: 0.95rem;
+}
+.plan-changed-row { display: block; }
+.plan-changed s { opacity: 0.85; }
+/* "Remind me at 2:10 AM": adds an alarm to the phone's own calendar. */
+.remind {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -6px 0 6px; padding: 0 4px;
+  background: none; border: 0; color: var(--brand); font: inherit; font-weight: 800; font-size: 0.95rem; cursor: pointer;
+}
+.bell { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.tl-head { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 0 6px; }
+.tl-head h2 { margin: 0 !important; }
+.link-btn { background: none; border: 0; color: var(--brand); font: inherit; font-weight: 800; font-size: 0.95rem; min-height: 44px; cursor: pointer; padding: 0; }
+
+/* ---------- history & report ---------- */
+.report-controls { display: grid; gap: 8px; margin: 4px 0 14px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip-btn {
+  min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface);
+  color: var(--text); font: inherit; font-weight: 700; cursor: pointer;
+}
+.chip-btn.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.report-head h1 { font-size: 1.5rem; margin: 0 0 2px; }
+.report-range { font-weight: 800; margin: 0 0 4px; }
+.report-head { margin-bottom: 14px; }
+.report-plan { margin: 0 0 10px; font-weight: 700; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.stat { background: var(--bg); border-radius: 10px; padding: 8px 10px; display: grid; }
+.stat-n { font-size: 1.8rem; font-weight: 800; line-height: 1.1; }
+.stat-n small { font-size: 1rem; color: var(--muted); }
+.stat-l { font-size: 0.82rem; color: var(--muted); }
+.daychart { margin: 4px 0 10px; }
+.daychart-bars { position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; height: 72px; align-items: end; border-bottom: 1px solid var(--line); }
+.daychart-col { height: 100%; display: flex; align-items: flex-end; }
+.daychart-bar { width: 100%; background: var(--brand); border-radius: 4px 4px 0 0; min-height: 0; }
+.daychart-bar.zero { height: 2px !important; background: var(--track); border-radius: 1px; }
+.daychart-bar.over { background: var(--notice-bar); }
+.daychart-limit { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--muted); }
+.daychart-limit span { position: absolute; right: 0; top: -1.3em; font-size: 0.72rem; color: var(--muted); background: var(--surface); padding: 0 2px; }
+.daychart-axis { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+.report-people { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 6px; color: var(--muted); }
+.report-person { display: inline-flex; align-items: center; gap: 5px; color: var(--text); font-weight: 700; }
+.report-gap { margin: 0 0 6px; font-size: 0.92rem; }
+.report-h2 { font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 22px 0 6px; }
+.report-day h3 { font-size: 1rem; margin: 14px 0 4px; }
+.mar { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.mar th { text-align: left; font-size: 0.75rem; color: var(--muted); font-weight: 700; padding: 4px 6px 4px 0; border-bottom: 1px solid var(--line); }
+.mar td { padding: 8px 6px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.mar-time { font-weight: 800; white-space: nowrap; }
+.mar-dose { white-space: nowrap; }
+.mar-src { color: var(--muted); font-size: 0.82rem; }
+.mar tr.undone td { color: var(--muted); }
+.mar tr.undone td:not(:nth-child(2)) { text-decoration: line-through; }
+.mar-undone { display: block; font-size: 0.8rem; }
+.report-actions { display: grid; gap: 8px; margin: 20px 0 8px; }
+
+/* "How does the label say to give it?" */
+.seg-field { border: 0; padding: 0; margin: 0 0 14px; }
+.seg-field legend { font-weight: 700; margin-bottom: 6px; padding: 0; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg-opt {
+  display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: start; cursor: pointer;
+  padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface);
+}
+.seg-opt input { margin: 3px 0 0; accent-color: var(--brand); width: 18px; height: 18px; }
+.seg-opt.on { border-color: var(--brand); background: var(--brand-soft); }
+.seg-label { font-weight: 800; }
+.seg-eg { grid-column: 2; font-size: 0.82rem; color: var(--muted); }
+/* "Check the change" */
+.diff-list { list-style: none; padding: 0; margin: 8px 0 14px; border-top: 1px solid var(--line); }
+.diff-list li { display: grid; grid-template-columns: 6.5em auto auto 1fr; gap: 10px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.diff-what { color: var(--muted); font-size: 0.9rem; font-weight: 700; }
+.diff-from { text-decoration: line-through; color: var(--muted); }
+.diff-to { font-weight: 800; font-size: 1.2rem; }
+.sheet-foot { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 8px; text-align: center; }
+.danger-text { color: var(--danger); }
 .label-body { padding: 12px 16px 16px; }
 .last-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin: 2px 0 12px; }
 .ago { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
@@ -296,6 +387,13 @@ input:focus, select:focus { border-color: var(--brand); outline: none; }
   .print-only .sticker-name { font-size: 6.5pt; margin-top: 0.5mm; }
   .print-only .sticker-hint { font-size: 5pt; }
   .no-print { display: none; }
+  .report-page .header { display: none; }
+  .report-print, .report-print * { visibility: visible; }
+  .report-print { position: absolute; left: 0; right: 0; top: 0; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .report-print .label { break-inside: avoid; border-color: #999; }
+  .report-print .daychart-bar { background: #444; }
+  .report-print .stat { background: #f2f2f2; }
+  .report-day { break-inside: avoid; }
 }
 
 /* ---------- motion ----------
@@ -339,6 +437,16 @@ input:focus, select:focus { border-color: var(--brand); outline: none; }
   html[data-nav='back']::view-transition-old(root) { animation-name: out-right; }
   html[data-nav='back']::view-transition-new(root) { animation-name: in-left; }
 
+  /* Each look: one light sweep across the medicine name and dose, card by card. Says
+     "read this first" without moving any text (no opacity change, so contrast stays). */
+  .label-intro::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(100deg, transparent 20%, var(--sweep) 50%, transparent 80%);
+    transform: translateX(-110%);
+    animation: sweep 1100ms calc(250ms + var(--i, 0) * 140ms) var(--ease-out) forwards;
+  }
+  .label-new { animation: new-ring 1400ms var(--ease-out) 2; }
+
   .btn:not(:disabled):active, .icon-btn:active { transform: scale(0.97); }
   .btn, .icon-btn { transition: transform 120ms var(--ease-out), background-color 160ms; }
 }
@@ -353,6 +461,8 @@ input:focus, select:focus { border-color: var(--brand); outline: none; }
   25% { transform: none; }
   100% { background: transparent; box-shadow: inset 0 0 0 var(--brand); }
 }
+@keyframes sweep { to { transform: translateX(110%); } }
+@keyframes new-ring { 50% { box-shadow: 0 0 0 5px var(--brand-soft), 0 0 0 1px var(--brand); } }
 @keyframes shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @keyframes out-left { to { transform: translateX(-18%); opacity: 0; } }
 @keyframes in-right { from { transform: translateX(18%); opacity: 0; } }

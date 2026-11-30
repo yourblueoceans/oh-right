@@ -10,6 +10,7 @@ import {
   regenerateManagerInvite,
   removeHelper,
   saveMedication,
+  setMedicationHidden,
   setHelperInvites,
   subscribeInvites,
   updateMyName,
@@ -18,7 +19,7 @@ import {
 import { clock } from '../../data/clock';
 import { MAX_MANAGERS } from '../../config';
 import { p95 } from '../../domain/notices';
-import type { Medication, Sticker } from '../../domain/types';
+import type { Sticker } from '../../domain/types';
 import type { AppCtx } from '../App';
 import { DisclaimerText, Field, Header } from '../components/Common';
 import { MedicationForm } from '../components/MedicationForm';
@@ -286,7 +287,7 @@ function Medicines({ ctx }: { ctx: AppCtx }) {
                       fixedPatientId={p.id}
                       submitLabel="Save"
                       onSubmit={async (input) => {
-                        await saveMedication(gid, input, m.id);
+                        await saveMedication(gid, input, m.id, { previous: m, byName: ctx.me.display_name });
                         setEditing(null);
                       }}
                       onCancel={() => setEditing(null)}
@@ -309,7 +310,7 @@ function Medicines({ ctx }: { ctx: AppCtx }) {
                           </button>
                           <button
                             className="btn btn-ghost btn-sm"
-                            onClick={() => saveMedication(gid, { ...stripId(m), archived: !m.archived }, m.id)}
+                            onClick={() => setMedicationHidden(gid, m.id, !m.archived)}
                           >
                             {m.archived ? 'Show' : 'Hide'}
                           </button>
@@ -362,11 +363,6 @@ function Medicines({ ctx }: { ctx: AppCtx }) {
         ))}
     </section>
   );
-}
-
-function stripId(m: Medication) {
-  const { id: _id, ...rest } = m;
-  return rest;
 }
 
 function Stickers({ ctx }: { ctx: AppCtx }) {

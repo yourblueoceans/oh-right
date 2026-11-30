@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { DoseEvent } from '../../domain/types';
 import { dedupeEvents } from '../../domain/notices';
 import { buildReport, type MedReport } from '../../domain/report';
@@ -225,99 +225,6 @@ function mergeLive(fetched: DoseEvent[], live: DoseEvent[]): DoseEvent[] {
   return [...byId.values()].sort((a, b) => b.givenAtMs - a.givenAtMs);
 }
 
-const hourTicks = [
-  [0, '12a'],
-  [6, '6a'],
-  [12, 'Noon'],
-  [18, '6p'],
-  [24, '12a'],
-] as const;
-
-/**
- * When in the day each dose was given, one row per day, coloured by who gave it (the "Given by"
- * chips are the legend). A pharmacist reads spacing and night doses at a glance.
- */
-function DoseTimes({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
-  const rows = [...rep.days].reverse(); // newest first, like the records below
-  return (
-    <figure className="chart" data-testid="chart-times">
-      <figcaption className="chart-title">Dose times</figcaption>
-      <div className="times" role="img" aria-label={`Dose times for ${rep.med.name}, by day. Listed in All records below.`}>
-        {rows.map((d) => {
-          const doses = rep.given.filter((e) => startOfLocalDay(e.givenAtMs) === d.dayMs);
-          return (
-            <div key={d.dayMs} className="times-row">
-              <span className="times-day">{shortDay(d.dayMs)}</span>
-              <span className="times-track">
-                {[6, 12, 18].map((h) => (
-                  <span key={h} className="times-grid" style={{ left: `${(h / 24) * 100}%` }} />
-                ))}
-                {doses.map((e) => {
-                  const h = (e.givenAtMs - d.dayMs) / 3_600_000;
-                  return (
-                    <span
-                      key={e.id}
-                      className={`times-dot chip-${personIndex(ctx.snap.members, e.caregiver_id)}`}
-                      style={{ left: `${(h / 24) * 100}%` }}
-                      title={`${formatClock(e.givenAtMs)} · ${e.dose_amount} ${e.dose_unit} · ${e.caregiver_name}`}
-                    />
-                  );
-                })}
-              </span>
-            </div>
-          );
-        })}
-        <div className="times-row times-axis" aria-hidden>
-          <span className="times-day" />
-          <span className="times-track">
-            {hourTicks.map(([h, l]) => (
-              <span key={h} className="times-tick" style={{ left: `${(h / 24) * 100}%` }}>
-                {l}
-              </span>
-            ))}
-          </span>
-        </div>
-      </div>
-    </figure>
-  );
-}
-
-/** Hours between one dose and the next, against the plan interval (dashed). Last 30 gaps. */
-function GapChart({ rep }: { rep: MedReport }) {
-  const plan = rep.med.interval_hours!;
-  const gaps = rep.given.slice(1).map((e, i) => ({ id: e.id, at: e.givenAtMs, from: rep.given[i].givenAtMs, h: (e.givenAtMs - rep.given[i].givenAtMs) / 3_600_000 }));
-  const shown = gaps.slice(-30);
-  const top = Math.max(plan * 1.5, ...shown.map((g) => g.h));
-  const longest = shown.reduce((a, b) => (b.h > a.h ? b : a));
-  return (
-    <figure className="chart" data-testid="chart-gaps">
-      <figcaption className="chart-title">Hours between doses</figcaption>
-      <div className="gaps" role="img" aria-label={`Hours between doses: ${shown.map((g) => hours(g.h)).join(', ')}. Plan: every ${plan} h.`}>
-        <div className="gaps-bars" style={{ ['--n' as string]: shown.length }}>
-          {shown.map((g) => (
-            <div key={g.id} className="gaps-col" title={`${dayFmt(g.from)} ${formatClock(g.from)} to ${formatClock(g.at)}: ${hours(g.h)}`}>
-              {g === longest && (
-                <span className="gaps-label" style={{ bottom: `calc(${(g.h / top) * 100}% + 2px)` }}>
-                  {hours(g.h)}
-                </span>
-              )}
-              <div className={`gaps-bar ${g.h * 3_600_000 > plan * 3_600_000 + 3_600_000 ? 'long' : ''}`} style={{ height: `${(g.h / top) * 100}%` }} />
-            </div>
-          ))}
-          <div className="gaps-plan" style={{ bottom: `${(plan / top) * 100}%` }} />
-        </div>
-        <div className="daychart-axis" aria-hidden>
-          <span>Earlier</span>
-          <span>Latest</span>
-        </div>
-        <p className="chart-legend">
-          <span className="lg-dash" aria-hidden /> Your plan, {plan} h <span className="lg-amber" aria-hidden /> More than 1 h past plan
-        </p>
-      </div>
-    </figure>
-  );
-}
-
 function groupByDay(events: DoseEvent[]): Array<[number, DoseEvent[]]> {
   const m = new Map<number, DoseEvent[]>();
   for (const e of events) {
@@ -328,106 +235,280 @@ function groupByDay(events: DoseEvent[]): Array<[number, DoseEvent[]]> {
   return [...m.entries()].sort((a, b) => b[0] - a[0]);
 }
 
+/*
+ * Charts share one frame: a left gutter for labels and the plot to its right, so the three
+ * charts' plot areas line up under each other and with the card's text.
+ */
+function Chart({
+  title,
+  keyText,
+  label,
+  testId,
+  y,
+  x,
+  height,
+  children,
+}: {
+  title: string;
+  keyText?: React.ReactNode;
+  label: string;
+  testId: string;
+  y: Array<{ at: number; text: string }>;
+  x: Array<{ at: number; text: string }>;
+  height: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <figure className="chart" data-testid={testId}>
+      <div className="chart-head">
+        <figcaption className="chart-title">{title}</figcaption>
+        {keyText && <span className="chart-key">{keyText}</span>}
+      </div>
+      <div className="plot" role="img" aria-label={label}>
+        <div className="plot-y" aria-hidden style={{ height }}>
+          {y.map((t) => (
+            <span key={t.text + t.at} style={{ bottom: `${t.at * 100}%` }}>
+              {t.text}
+            </span>
+          ))}
+        </div>
+        <div className="plot-area" style={{ height }}>
+          {children}
+        </div>
+        <span />
+        <div className="plot-x" aria-hidden>
+          {x.map((t, i) => (
+            <span key={t.text + i} className={i === 0 ? 'first' : i === x.length - 1 ? 'last' : ''} style={{ left: `${t.at * 100}%` }}>
+              {t.text}
+            </span>
+          ))}
+        </div>
+      </div>
+    </figure>
+  );
+}
+
+const hourTicks = [
+  { at: 0, text: '12a' },
+  { at: 0.25, text: '6a' },
+  { at: 0.5, text: 'Noon' },
+  { at: 0.75, text: '6p' },
+  { at: 1, text: '12a' },
+];
+
+/** When in the day each dose was given, one row per day, coloured by who gave it. */
+function DoseTimes({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
+  const rows = [...rep.days].reverse(); // newest first, like the records below
+  const rowH = 24;
+  return (
+    <Chart
+      title="Dose times"
+      keyText="Dot colour = who gave it"
+      label={`Dose times for ${rep.med.name}, one row per day. Every record is listed under All records.`}
+      testId="chart-times"
+      height={rows.length * rowH}
+      y={rows.map((d, i) => ({ at: 1 - (i + 0.5) / rows.length, text: shortDay(d.dayMs) }))}
+      x={hourTicks}
+    >
+      {[0.25, 0.5, 0.75].map((f) => (
+        <span key={f} className="grid-v" style={{ left: `${f * 100}%` }} />
+      ))}
+      {rows.map((d, i) => (
+        <span key={d.dayMs} className="grid-h" style={{ top: `${((i + 0.5) / rows.length) * 100}%` }} />
+      ))}
+      {rows.flatMap((d, i) =>
+        rep.given
+          .filter((e) => startOfLocalDay(e.givenAtMs) === d.dayMs)
+          .map((e) => (
+            <span
+              key={e.id}
+              className={`dot chip-${personIndex(ctx.snap.members, e.caregiver_id)}`}
+              style={{
+                left: `${((e.givenAtMs - d.dayMs) / 86_400_000) * 100}%`,
+                top: `${((i + 0.5) / rows.length) * 100}%`,
+                ['--d' as string]: `${i * 40}ms`,
+              }}
+              title={`${dayFmt(e.givenAtMs)} ${formatClock(e.givenAtMs)} · ${e.dose_amount} ${e.dose_unit} · ${e.caregiver_name}`}
+            />
+          )),
+      )}
+    </Chart>
+  );
+}
+
+/** Hours between one dose and the next, against the plan interval (dashed). Last 30 gaps. */
+function GapChart({ rep }: { rep: MedReport }) {
+  const plan = rep.med.interval_hours!;
+  const gaps = rep.given.slice(1).map((e, i) => ({ id: e.id, at: e.givenAtMs, from: rep.given[i].givenAtMs, h: (e.givenAtMs - rep.given[i].givenAtMs) / 3_600_000 }));
+  const shown = gaps.slice(-30);
+  const top = Math.ceil(Math.max(plan * 1.5, ...shown.map((g) => g.h)) / 4) * 4;
+  const longest = shown.reduce((a, b) => (b.h > a.h ? b : a));
+  const late = (h: number) => h > plan + 1;
+  const n = shown.length;
+  return (
+    <Chart
+      title="Hours between doses"
+      keyText={
+        <>
+          <i className="key-dash" /> plan {plan} h <i className="key-amber" /> over by 1 h+
+        </>
+      }
+      label={`Hours between doses: ${shown.map((g) => hours(g.h)).join(', ')}. Plan: every ${plan} h.`}
+      testId="chart-gaps"
+      height={110}
+      y={[
+        { at: 0, text: '0' },
+        { at: plan / top, text: `${plan} h` },
+        { at: 1, text: `${top} h` },
+      ]}
+      x={[
+        { at: 0, text: shortDay(shown[0].from) },
+        { at: 1, text: shortDay(shown[n - 1].at) },
+      ]}
+    >
+      <span className="grid-y" style={{ bottom: '100%' }} />
+      <div className="bars" style={{ ['--n' as string]: n }}>
+        {shown.map((g, i) => (
+          <div key={g.id} className="bar-col" title={`${dayFmt(g.from)} ${formatClock(g.from)} to ${formatClock(g.at)}: ${hours(g.h)}`}>
+            <div className={`bar ${late(g.h) ? 'late' : ''}`} style={{ height: `${(g.h / top) * 100}%`, ['--d' as string]: `${i * 25}ms` }} />
+            {g === longest && late(g.h) && (
+              <span className="bar-label" style={{ bottom: `calc(${(g.h / top) * 100}% + 3px)` }}>
+                {hours(g.h)}
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+      <span className="ref-line" style={{ bottom: `${(plan / top) * 100}%` }} />
+    </Chart>
+  );
+}
+
+/** Doses per day, with the caregiver's own daily limit (dashed). For "only when needed" medicines. */
+function DayChart({ rep }: { rep: MedReport }) {
+  const limit = rep.med.max_doses_per_day;
+  const top = Math.max(2, limit ?? 0, ...rep.days.map((d) => d.count));
+  const n = rep.days.length;
+  return (
+    <Chart
+      title="Doses per day"
+      keyText={
+        limit != null ? (
+          <>
+            <i className="key-dash" /> your limit {limit} <i className="key-amber" /> over limit
+          </>
+        ) : undefined
+      }
+      label={`Doses per day: ${rep.days.map((d) => `${shortDay(d.dayMs)} ${d.count}`).join(', ')}`}
+      testId="chart-days"
+      height={90}
+      y={[
+        { at: 0, text: '0' },
+        { at: 1, text: String(top) },
+        ...(limit != null && limit !== top ? [{ at: limit / top, text: String(limit) }] : []),
+      ]}
+      x={[
+        { at: 0, text: shortDay(rep.days[0].dayMs) },
+        { at: 1, text: shortDay(rep.days[n - 1].dayMs) },
+      ]}
+    >
+      <span className="grid-y" style={{ bottom: '100%' }} />
+      <div className="bars" style={{ ['--n' as string]: n }}>
+        {rep.days.map((d, i) => (
+          <div key={d.dayMs} className="bar-col" title={`${dayFmt(d.dayMs)}: ${d.count} ${d.count === 1 ? 'dose' : 'doses'}`}>
+            {d.count > 0 ? (
+              <div className={`bar ${limit != null && d.count > limit ? 'late' : ''}`} style={{ height: `${(d.count / top) * 100}%`, ['--d' as string]: `${i * 30}ms` }} />
+            ) : (
+              <div className="bar-zero" />
+            )}
+          </div>
+        ))}
+      </div>
+      {limit != null && <span className="ref-line" style={{ bottom: `${(limit / top) * 100}%` }} />}
+    </Chart>
+  );
+}
+
 function MedSummary({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
-  const peak = Math.max(1, ...rep.days.map((d) => d.count), rep.med.max_doses_per_day ?? 0);
-  const showChart = rep.days.length <= 31;
   const longest = rep.longGaps?.length ? rep.longGaps.reduce((a, b) => (b.hours > a.hours ? b : a)) : null;
+  const change = rep.med.last_change ? planDiffs(rep.med.last_change.from, rep.med) : [];
+  const stats: Array<{ n: React.ReactNode; l: string; id?: string; warn?: boolean }> = [
+    { n: rep.given.length, l: 'doses given', id: 'stat-doses' },
+    {
+      n: (
+        <>
+          {rep.daysWithDose}
+          <small> / {rep.days.length}</small>
+        </>
+      ),
+      l: 'days with a dose',
+    },
+  ];
+  if (rep.longGaps) stats.push({ n: rep.longGaps.length, l: 'gaps over plan', id: 'stat-gaps', warn: rep.longGaps.length > 0 });
+  if (rep.daysOverLimit) stats.push({ n: rep.daysOverLimit.length, l: 'days over limit', id: 'stat-over', warn: rep.daysOverLimit.length > 0 });
+
   return (
     <article className="label report-med" data-testid={`report-med-${rep.med.name}`}>
       <div className="label-head">
         <h2 className="label-name">{rep.med.name}</h2>
-        <span className="label-dose">{rep.med.archived ? 'Hidden' : ''}</span>
+        {rep.med.archived && <span className="label-dose">Hidden</span>}
       </div>
       <div className="label-body">
-        <p className="report-plan">Plan entered: {planLine(rep)}</p>
-        {rep.med.plan_note && <p className="muted small">Note: {rep.med.plan_note}</p>}
-        {rep.med.last_change && planDiffs(rep.med.last_change.from, rep.med).length > 0 && (
-          <p className="muted small" data-testid="report-plan-change">
-            Plan changed {dayFmt(rep.med.last_change.atMs)} {formatClock(rep.med.last_change.atMs)} by {rep.med.last_change.by_name}:{' '}
-            {planDiffs(rep.med.last_change.from, rep.med)
-              .map((d) => `${d.what.toLowerCase()} was ${d.from}`)
-              .join(', ')}
-            . Each record shows the dose actually logged.
-          </p>
-        )}
-        <div className="stats">
-          <div className="stat">
-            <span className="stat-n" data-testid="stat-doses">
-              {rep.given.length}
-            </span>
-            <span className="stat-l">doses given</span>
-          </div>
-          <div className="stat">
-            <span className="stat-n">
-              {rep.daysWithDose}
-              <small>/{rep.days.length}</small>
-            </span>
-            <span className="stat-l">days with a dose</span>
-          </div>
-          {rep.longGaps && (
-            <div className="stat">
-              <span className="stat-n" data-testid="stat-gaps">
-                {rep.longGaps.length}
-              </span>
-              <span className="stat-l">gaps longer than plan</span>
-            </div>
+        <dl className="facts">
+          <dt>Plan</dt>
+          <dd>{planLine(rep)}</dd>
+          {rep.med.plan_note && (
+            <>
+              <dt>Note</dt>
+              <dd>{rep.med.plan_note}</dd>
+            </>
           )}
-          {rep.daysOverLimit && (
-            <div className="stat">
-              <span className="stat-n" data-testid="stat-over">
-                {rep.daysOverLimit.length}
-              </span>
-              <span className="stat-l">days over daily limit</span>
-            </div>
+          {change.length > 0 && rep.med.last_change && (
+            <>
+              <dt>Changed</dt>
+              <dd data-testid="report-plan-change">
+                {shortDay(rep.med.last_change.atMs)} {formatClock(rep.med.last_change.atMs)} by {rep.med.last_change.by_name} (
+                {change.map((d) => `${d.what.toLowerCase()} was ${d.from}`).join(', ')})
+              </dd>
+            </>
           )}
+          {rep.byPerson.length > 0 && (
+            <>
+              <dt>Given by</dt>
+              <dd className="facts-people">
+                {rep.byPerson.map((p) => (
+                  <span key={p.id} className="report-person">
+                    <PersonChip name={p.name} index={personIndex(ctx.snap.members, p.id)} />
+                    {p.name} <b>{p.count}</b>
+                  </span>
+                ))}
+              </dd>
+            </>
+          )}
+        </dl>
+
+        <div className="stats" style={{ ['--cols' as string]: stats.length }}>
+          {stats.map((s) => (
+            <div key={s.l} className={`stat ${s.warn ? 'warn' : ''}`}>
+              <span className="stat-n" data-testid={s.id}>
+                {s.n}
+              </span>
+              <span className="stat-l">{s.l}</span>
+            </div>
+          ))}
         </div>
 
         {rep.given.length > 0 && rep.days.length <= 14 && <DoseTimes ctx={ctx} rep={rep} />}
         {rep.med.schedule === 'scheduled' && rep.med.interval_hours != null && rep.given.length > 1 && <GapChart rep={rep} />}
+        {rep.med.schedule !== 'scheduled' && rep.days.length <= 31 && rep.given.length > 0 && <DayChart rep={rep} />}
 
-        {showChart && rep.med.schedule !== 'scheduled' && (
-          <div className="daychart" role="img" aria-label={`Doses per day: ${rep.days.map((d) => `${shortDay(d.dayMs)} ${d.count}`).join(', ')}`}>
-            <div className="daychart-bars" style={{ ['--n' as string]: rep.days.length }}>
-              {rep.days.map((d) => (
-                <div key={d.dayMs} className="daychart-col" title={`${dayFmt(d.dayMs)}: ${d.count} ${d.count === 1 ? 'dose' : 'doses'}`}>
-                  <div
-                    className={`daychart-bar ${rep.daysOverLimit?.includes(d.dayMs) ? 'over' : ''} ${d.count === 0 ? 'zero' : ''}`}
-                    style={{ height: `${(d.count / peak) * 100}%` }}
-                  />
-                </div>
-              ))}
-              {rep.med.max_doses_per_day != null && (
-                <div className="daychart-limit" style={{ bottom: `${(rep.med.max_doses_per_day / peak) * 100}%` }}>
-                  <span>limit {rep.med.max_doses_per_day}</span>
-                </div>
-              )}
-            </div>
-            <div className="daychart-axis" aria-hidden>
-              <span>{shortDay(rep.days[0].dayMs)}</span>
-              <span>Doses per day · most {Math.max(0, ...rep.days.map((d) => d.count))}</span>
-              <span>{shortDay(rep.days[rep.days.length - 1].dayMs)}</span>
-            </div>
-          </div>
-        )}
-
-        {rep.byPerson.length > 0 && (
-          <p className="report-people">
-            Given by{' '}
-            {rep.byPerson.map((p) => (
-              <span key={p.id} className="report-person">
-                <PersonChip name={p.name} index={personIndex(ctx.snap.members, p.id)} />
-                {p.name} {p.count}
-              </span>
-            ))}
-          </p>
-        )}
         {longest && (
           <p className="report-gap" data-testid="report-gap">
-            Longest gap: {hours(longest.hours)}, {dayFmt(longest.afterMs)} {formatClock(longest.afterMs)} to{' '}
-            {formatClock(longest.untilMs)}. Plan: every {rep.med.interval_hours} h.
+            Longest gap {hours(longest.hours)}: {dayFmt(longest.afterMs)}, {formatClock(longest.afterMs)} to{' '}
+            {formatClock(longest.untilMs)}.
           </p>
         )}
-        {rep.undone > 0 && <p className="muted small">{rep.undone} record(s) were undone and are not counted.</p>}
+        {rep.undone > 0 && <p className="muted small">{rep.undone} undone record(s) not counted.</p>}
       </div>
     </article>
   );

@@ -3,6 +3,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 async function axe(page: Page, label: string) {
+  // Check the settled screen, not a frame in the middle of an entrance animation.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== 'running' || (a.effect?.getTiming().duration as number) > 3000),
+  );
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const summary = r.violations.map((v) => `${label}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(' ')}`);
   expect(summary, summary.join('\n')).toEqual([]);

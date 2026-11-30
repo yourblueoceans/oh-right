@@ -16,6 +16,7 @@ export function Toast({ toast, onClose }: { toast: ToastState; onClose: () => vo
   return (
     <div className="toast" role="status" data-testid="toast">
       <span>{toast.text}</span>
+      {toast.onUndo && <span className="toast-timer" key={toast.key} aria-hidden />}
       {toast.onUndo && (
         <button
           className="toast-undo"

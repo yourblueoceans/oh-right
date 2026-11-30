@@ -136,7 +136,9 @@ test('two caregivers: invite, 3-second sync both ways, notices, undo, stickers, 
   }
 
   // AC8 (S6): near-simultaneous logs by both → both saved, both cards show also_logged.
-  const momCount = await items(mom.page).count();
+  // Wait until Mom's phone has all of Dad's Tylenol logs before counting.
+  const momCount = await items(dad.page).count();
+  await expect(items(mom.page)).toHaveCount(momCount, { timeout: SYNC_MS });
   await Promise.all([logFromCard(mom.page, "Children's Tylenol"), logFromCard(dad.page, "Children's Tylenol")]);
   await expect(items(mom.page)).toHaveCount(momCount + 2, { timeout: SYNC_MS });
   await expect(items(dad.page)).toHaveCount(momCount + 2, { timeout: SYNC_MS });

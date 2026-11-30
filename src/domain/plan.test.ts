@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import { planDiffs } from './plan';
+
+const base = { name: 'Amoxicillin', dose_amount: 5, dose_unit: 'mL' as const, interval_hours: 8, max_doses_per_day: null };
+
+describe('planDiffs', () => {
+  it('is empty when nothing that changes the dose changed', () => {
+    expect(planDiffs(base, { ...base })).toEqual([]);
+  });
+  it('lists dose, schedule and limit changes in plain words', () => {
+    expect(planDiffs(base, { ...base, dose_amount: 7.5, interval_hours: null, max_doses_per_day: 3 })).toEqual([
+      { what: 'Dose', from: '5 mL', to: '7.5 mL' },
+      { what: 'Schedule', from: 'every 8 h', to: 'not set' },
+      { what: 'Daily limit', from: 'not set', to: 'up to 3 a day' },
+    ]);
+  });
+  it('changing how it is given is a plan change', () => {
+    expect(planDiffs({ ...base, schedule: 'scheduled' }, { ...base, schedule: 'as_needed' })).toEqual([
+      { what: 'How to give', from: 'at set times', to: 'only when needed' },
+    ]);
+    // An older saved change without a schedule doesn't count as one.
+    expect(planDiffs(base, { ...base, schedule: 'as_needed' })).toEqual([]);
+  });
+  it('a unit change is a dose change', () => {
+    expect(planDiffs(base, { ...base, dose_unit: 'mg' })).toEqual([{ what: 'Dose', from: '5 mL', to: '5 mg' }]);
+  });
+});

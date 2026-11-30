@@ -18,6 +18,7 @@ import { Move } from './screens/Move';
 import { Setup } from './screens/Setup';
 import { Home } from './screens/Home';
 import { StickerScreen } from './screens/StickerScreen';
+import { Report } from './screens/Report';
 import { Settings } from './screens/Settings';
 import { ReAccept, Removed, MembersOnly, Loading } from './screens/Misc';
 import { Toast, type ToastState } from './components/Toast';
@@ -141,6 +142,9 @@ export function App() {
       break;
     case 'settings':
       screen = <Settings ctx={ctx} />;
+      break;
+    case 'report':
+      screen = <Report ctx={ctx} />;
       break;
     case 'root':
       queueMicrotask(() => navigate('/home', { replace: true }));

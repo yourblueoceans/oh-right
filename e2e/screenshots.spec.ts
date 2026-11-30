@@ -21,6 +21,7 @@ test(`capture ${scheme}`, async ({ browser }) => {
   await page.getByTestId('med-name').fill('Amoxicillin');
   await page.getByTestId('med-amount').fill('250');
   await page.getByTestId('med-unit').selectOption('mg');
+  await page.getByTestId('med-schedule-scheduled').check();
   await page.getByTestId('med-interval').fill('8');
   await page.getByTestId('med-max').fill('3');
   await shot('3-medform');
@@ -30,6 +31,7 @@ test(`capture ${scheme}`, async ({ browser }) => {
   await page.getByTestId('med-name').fill("Children's Tylenol");
   await page.getByTestId('med-amount').fill('5');
   await page.getByTestId('med-unit').selectOption('mL');
+  await page.getByTestId('med-schedule-scheduled').check();
   await page.getByTestId('med-interval').fill('6');
   await page.getByTestId('med-save').click();
   await shot('6-settings');
@@ -63,6 +65,7 @@ test('demo video', async ({ browser }) => {
   await mom.getByTestId('med-name').fill('Amoxicillin');
   await mom.getByTestId('med-amount').fill('250');
   await mom.getByTestId('med-unit').selectOption('mg');
+  await mom.getByTestId('med-schedule-scheduled').check();
   await mom.getByTestId('med-interval').fill('8');
   await mom.getByTestId('med-save').click();
   await mom.getByTestId('open-settings').click();

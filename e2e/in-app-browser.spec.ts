@@ -19,6 +19,7 @@ test('joining from KakaoTalk in-app browser shows the Safari hint and still work
   await a.getByTestId('med-name').fill('Amoxicillin');
   await a.getByTestId('med-amount').fill('250');
   await a.getByTestId('med-unit').selectOption('mg');
+  await a.getByTestId('med-schedule-scheduled').check();
   await a.getByTestId('med-save').click();
   await a.getByTestId('open-settings').click();
   const link = await a.getByTestId('manager-invite').inputValue();

@@ -39,6 +39,7 @@ export function ConfirmDose({
   const amount = Number(amountText);
   const patient = ctx.snap.patients.find((p) => p.id === med.patient_id);
   const myId = ctx.user.uid;
+  const manyChildren = new Set(ctx.snap.medications.filter((m) => !m.archived).map((m) => m.patient_id)).size > 1;
 
   const notices = useMemo(
     () => computeNotices({ medication: med, events: ctx.snap.doses, nowMs: now, myId, enteredAmount: amount }),
@@ -83,7 +84,13 @@ export function ConfirmDose({
   return (
     <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label="Confirm dose">
       <div className="sheet" data-testid="confirm">
-        <p className="sheet-kicker">{patient?.display_name ?? ''}</p>
+        {manyChildren ? (
+          <p className="sheet-for" data-testid="confirm-for">
+            For {patient?.display_name ?? ''}
+          </p>
+        ) : (
+          <p className="sheet-kicker">{patient?.display_name ?? ''}</p>
+        )}
         <h2 className="sheet-title" data-testid="confirm-title">
           {editing ? (
             med.name

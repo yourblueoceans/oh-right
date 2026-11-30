@@ -252,6 +252,22 @@ describe('editing the plan', () => {
     await assertFails(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'c'), { ...base, max_doses_per_day: 2.5 }));
     await assertFails(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'd'), { ...base, patient_id: 'ghost' }));
   });
+
+  it('schedule kind is checked; "changed by" must name the person changing it, at that time', async () => {
+    await fullFamily();
+    const base = { group_id: GID, patient_id: 'mia', name: 'X', dose_amount: 5, dose_unit: 'mL', interval_hours: 8, max_doses_per_day: null, plan_note: '', archived: false };
+    await assertSucceeds(setDoc(doc(db('mom'), 'groups', GID, 'medications', 's1'), { ...base, schedule: 'scheduled', last_change: null }));
+    await assertFails(setDoc(doc(db('mom'), 'groups', GID, 'medications', 's2'), { ...base, schedule: 'sometimes' }));
+    const from = { name: 'X', dose_amount: 5, dose_unit: 'mL', interval_hours: 8, max_doses_per_day: null };
+    // A new medicine can't arrive with a fake history.
+    await assertFails(setDoc(doc(db('mom'), 'groups', GID, 'medications', 's3'), { ...base, last_change: { by_id: 'mom', by_name: 'Mom', at: serverTimestamp(), from } }));
+    const ref = (u: string) => doc(db(u), 'groups', GID, 'medications', 's1');
+    await assertSucceeds(updateDoc(ref('dad'), { dose_amount: 7.5, last_change: { by_id: 'dad', by_name: 'Dad', at: serverTimestamp(), from } }));
+    await assertFails(updateDoc(ref('dad'), { dose_amount: 8, last_change: { by_id: 'mom', by_name: 'Mom', at: serverTimestamp(), from } }));
+    await assertFails(updateDoc(ref('dad'), { dose_amount: 8, last_change: { by_id: 'dad', by_name: 'Dad', at: new Date(0), from } }));
+    // Hiding or a note edit leaves the last change as it was.
+    await assertSucceeds(updateDoc(ref('mom'), { archived: true }));
+  });
 });
 
 describe('dose events', () => {

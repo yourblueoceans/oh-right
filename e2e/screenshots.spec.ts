@@ -46,3 +46,49 @@ test(`capture ${scheme}`, async ({ browser }) => {
   await ctx.close();
 });
 }
+
+// Side-by-side demo video of the motion (two phones), for design review.
+test('demo video', async ({ browser }) => {
+  const vid = { dir: `${OUT}/video`, size: { width: 390, height: 844 } };
+  const opts = { viewport: { width: 390, height: 844 }, recordVideo: vid, colorScheme: 'light' as const };
+  const momCtx = await browser.newContext(opts);
+  const mom = await momCtx.newPage();
+  await mom.goto('/');
+  await mom.getByTestId('start').click();
+  await mom.getByRole('checkbox').check();
+  await mom.getByTestId('name-input').fill('Mom');
+  await mom.getByTestId('create-group').click();
+  await mom.getByTestId('child-name').fill('Mia');
+  await mom.getByTestId('child-save').click();
+  await mom.getByTestId('med-name').fill('Amoxicillin');
+  await mom.getByTestId('med-amount').fill('250');
+  await mom.getByTestId('med-unit').selectOption('mg');
+  await mom.getByTestId('med-interval').fill('8');
+  await mom.getByTestId('med-save').click();
+  await mom.getByTestId('open-settings').click();
+  const link = await mom.getByTestId('manager-invite').inputValue();
+  await mom.getByRole('button', { name: 'Back' }).click();
+  const dadCtx = await browser.newContext(opts);
+  const dad = await dadCtx.newPage();
+  await dad.goto(new URL(link).pathname);
+  await dad.getByRole('checkbox').check();
+  await dad.getByTestId('name-input').fill('Dad');
+  await dad.getByTestId('join').click();
+  await expect(dad.getByTestId('med-card-Amoxicillin')).toBeVisible();
+  await mom.waitForTimeout(1500);
+  await mom.getByTestId('med-card-Amoxicillin').getByTestId('log-dose').click();
+  await mom.waitForTimeout(1200);
+  await mom.getByTestId('mark-given').click();
+  await mom.waitForTimeout(2500);
+  await dad.getByTestId('med-card-Amoxicillin').getByTestId('log-dose').click();
+  await dad.waitForTimeout(1800);
+  await dad.getByTestId('not-now').click();
+  await mom.getByTestId('open-settings').click();
+  await mom.waitForTimeout(1200);
+  await mom.getByRole('button', { name: 'Back' }).click();
+  await mom.waitForTimeout(1500);
+  await momCtx.close();
+  await dadCtx.close();
+  const fs = await import('node:fs');
+  fs.writeFileSync(`${OUT}/video/order.txt`, `${await mom.video()!.path()}\n${await dad.video()!.path()}\n`);
+});

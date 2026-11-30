@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 export type Route =
   | { name: 'root' }
@@ -20,10 +21,22 @@ export function parseRoute(pathname: string): Route {
   return { name: 'root' };
 }
 
-export function navigate(path: string, opts: { replace?: boolean } = {}) {
-  if (opts.replace) history.replaceState(null, '', path);
-  else history.pushState(null, '', path);
-  window.dispatchEvent(new PopStateEvent('popstate'));
+export function navigate(path: string, opts: { replace?: boolean; direction?: 'forward' | 'back' } = {}) {
+  const go = () => {
+    if (opts.replace) history.replaceState(null, '', path);
+    else history.pushState(null, '', path);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
+  // Slide between screens (forward = deeper, back = out), where the browser supports it.
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  if (opts.direction && doc.startViewTransition && !prefersReducedMotion()) {
+    document.documentElement.dataset.nav = opts.direction;
+    doc.startViewTransition(() => flushSync(go));
+  } else go();
+}
+
+export function prefersReducedMotion(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 export function useRoute(): { route: Route; search: string } {

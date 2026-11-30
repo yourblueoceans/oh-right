@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { DoseEvent, Medication } from '../../domain/types';
 import { concurrentNotice, dedupeEvents, dosesToday, lastDose, nextPerPlan } from '../../domain/notices';
 import { elapsedParts, formatClock, joinNames, startOfLocalDay } from '../../domain/time';
@@ -34,7 +34,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
         </div>
         <div className="home-actions">
           <ConnPill conn={ctx.conn} />
-          <button className="icon-btn" aria-label="Settings" onClick={() => navigate('/settings')} data-testid="open-settings">
+          <button className="icon-btn" aria-label="Settings" onClick={() => navigate('/settings', { direction: 'forward' })} data-testid="open-settings">
             <GearIcon />
           </button>
         </div>
@@ -74,6 +74,16 @@ export function Home({ ctx }: { ctx: AppCtx }) {
   );
 }
 
+/** A check that draws itself once when a dose was just recorded. */
+function DoneMark() {
+  return (
+    <svg className="done-mark" viewBox="0 0 24 24" aria-hidden>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M7 12.5l3.2 3.2L17 9" />
+    </svg>
+  );
+}
+
 function BigAgo({ ms }: { ms: number }) {
   const parts = elapsedParts(ms);
   if (!parts) return <span className="ago">Just now</span>;
@@ -108,10 +118,14 @@ function MedCard({ ctx, med, doses, now, onLog }: { ctx: AppCtx; med: Medication
       </div>
       <div className="label-body">
         <div className="kicker">Last given</div>
-        <div className="last-row" data-testid="card-last">
+        {/* Keyed by the dose: a new record (yours or from another phone) re-mounts and settles in once. */}
+        <div className="last-row" data-testid="card-last" key={last?.id ?? 'none'}>
           {last ? (
             <>
-              <BigAgo ms={now - last.givenAtMs} />
+              <span className="ago-wrap">
+                <BigAgo ms={now - last.givenAtMs} />
+                {now - last.givenAtMs < 60_000 && <DoneMark />}
+              </span>
               <span className="who">
                 <PersonChip name={last.caregiver_name} index={personIndex(ctx.snap.members, last.caregiver_id)} />
                 {last.caregiver_name} · {formatClock(last.givenAtMs)}
@@ -155,6 +169,12 @@ function MedCard({ ctx, med, doses, now, onLog }: { ctx: AppCtx; med: Medication
 function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: number }) {
   const [open, setOpen] = useState<string | null>(null);
   const today = doses.filter((d) => d.givenAtMs >= startOfLocalDay(now));
+  // When each record first appeared here. Records already on screen when it opened count as old,
+  // so only ones that arrive later get the short "new" glow (kept while re-renders happen).
+  const firstSeen = useRef<Map<string, number> | null>(null);
+  if (firstSeen.current === null) firstSeen.current = new Map(doses.map((d) => [d.id, 0]));
+  for (const d of doses) if (!firstSeen.current.has(d.id)) firstSeen.current.set(d.id, Date.now());
+  const isNew = (id: string) => Date.now() - (firstSeen.current!.get(id) ?? 0) < 2500;
   const offline = ctx.conn === 'offline';
 
   return (
@@ -167,7 +187,9 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
           return (
             <li
               key={d.id}
-              className={`tl-item ${d.status === 'undone' ? 'undone' : ''}`}
+              className={`tl-item ${d.status === 'undone' ? 'undone' : ''} ${
+                isNew(d.id) ? (d.caregiver_id === ctx.user.uid ? 'tl-mine-new' : 'tl-remote-new') : ''
+              }`}
               data-testid="timeline-item"
               data-dose-id={d.id}
               data-status={d.status}

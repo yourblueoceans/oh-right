@@ -1,0 +1,65 @@
+/** Motion is there to tell you something, and goes away when the phone asks for less motion. */
+import { expect, test, type Browser, type Page } from '@playwright/test';
+
+async function setUp(browser: Browser, reducedMotion: 'reduce' | 'no-preference') {
+  const mom = await (await browser.newContext({ reducedMotion })).newPage();
+  await mom.goto('/');
+  await mom.getByTestId('start').click();
+  await mom.getByRole('checkbox').check();
+  await mom.getByTestId('name-input').fill('Mom');
+  await mom.getByTestId('create-group').click();
+  await mom.getByTestId('child-name').fill('Mia');
+  await mom.getByTestId('child-save').click();
+  await mom.getByTestId('med-name').fill('Amoxicillin');
+  await mom.getByTestId('med-amount').fill('250');
+  await mom.getByTestId('med-unit').selectOption('mg');
+  await mom.getByTestId('med-interval').fill('8');
+  await mom.getByTestId('med-save').click();
+  await mom.getByTestId('open-settings').click();
+  const link = await mom.getByTestId('manager-invite').inputValue();
+  await mom.getByRole('button', { name: 'Back' }).click();
+  const dad = await (await browser.newContext({ reducedMotion })).newPage();
+  await dad.goto(new URL(link).pathname);
+  await dad.getByRole('checkbox').check();
+  await dad.getByTestId('name-input').fill('Dad');
+  await dad.getByTestId('join').click();
+  await expect(dad.getByTestId('med-card-Amoxicillin')).toBeVisible();
+  return { mom, dad };
+}
+
+async function give(page: Page) {
+  await page.getByTestId('med-card-Amoxicillin').getByTestId('log-dose').click();
+  await page.getByTestId('mark-given').click();
+}
+
+test('a record from the other phone glows on arrival; yours shows a check', async ({ browser }) => {
+  const { mom, dad } = await setUp(browser, 'no-preference');
+  await give(mom);
+  await expect(mom.getByTestId('med-card-Amoxicillin').locator('.done-mark')).toBeVisible();
+  await expect(dad.locator('.tl-remote-new')).toHaveCount(1, { timeout: 3000 });
+  await expect(dad.locator('.tl-remote-new')).toContainText('Amoxicillin 250 mg · Mom');
+  // Mom's own phone doesn't glow it as "from someone else".
+  await expect(mom.locator('.tl-remote-new')).toHaveCount(0);
+});
+
+test('with Reduce Motion on, nothing animates', async ({ browser }) => {
+  const { mom, dad } = await setUp(browser, 'reduce');
+  await give(mom);
+  await expect(dad.getByTestId('timeline-item')).toHaveCount(1, { timeout: 3000 });
+  for (const p of [mom, dad]) {
+    const running = await p.evaluate(() => document.getAnimations().length);
+    expect(running).toBe(0);
+  }
+});
+
+test('Undo lasts 10 seconds even when records keep arriving', async ({ browser }) => {
+  const { mom, dad } = await setUp(browser, 'no-preference');
+  await give(mom);
+  const t0 = Date.now();
+  await expect(mom.getByTestId('toast')).toBeVisible();
+  await mom.waitForTimeout(6000);
+  await give(dad); // arrives on Mom's phone and re-renders it
+  await expect(mom.getByTestId('timeline-item')).toHaveCount(2, { timeout: 3000 });
+  await expect(mom.getByTestId('toast').getByRole('button', { name: 'Undo' })).toHaveCount(0, { timeout: 11_000 - (Date.now() - t0) });
+  expect(Date.now() - t0).toBeLessThan(11_000);
+});

@@ -48,6 +48,8 @@ export function ConfirmDose({
 
   function mark() {
     if (!(amount > 0)) return;
+    // A short tap of the motor where the phone supports it (Android); iPhone browsers ignore it.
+    navigator.vibrate?.(12);
     // Re-check at the exact moment of the tap so the saved notices match what was on screen.
     const shown = computeNotices({ medication: med, events: ctx.snap.doses, nowMs: clock.now(), myId, enteredAmount: amount });
     const gid = ctx.snap.group!.id;

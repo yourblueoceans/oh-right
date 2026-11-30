@@ -112,7 +112,7 @@ export function Header({ title, conn, back, right }: { title: string; conn?: Con
   return (
     <header className="header">
       {back ? (
-        <button className="icon-btn" aria-label="Back" onClick={() => navigate(back)}>
+        <button className="icon-btn" aria-label="Back" onClick={() => navigate(back, { direction: 'back' })}>
           ‹
         </button>
       ) : (

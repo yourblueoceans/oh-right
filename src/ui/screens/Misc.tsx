@@ -74,7 +74,7 @@ export function Removed() {
   return (
     <main className="page center" data-testid="removed">
       <h1>You're no longer in this care group</h1>
-      <p className="muted">A manager may have removed you, or the group was closed.</p>
+      <p className="muted">If you moved to another phone or browser, use Oh Right! there. Otherwise a manager may have removed you.</p>
       <button
         className="btn btn-primary"
         onClick={async () => {

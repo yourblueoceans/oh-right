@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   addPatient,
+  createTransfer,
+  TRANSFER_MINUTES,
   createSticker,
   deleteSticker,
   leaveGroup,
@@ -85,6 +87,7 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
       {error && <p className="error">{error}</p>}
 
       <MyName ctx={ctx} />
+      <MoveDevice ctx={ctx} />
 
       <section className="section">
         <h2>Members</h2>
@@ -179,6 +182,59 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
 function confirmLeave(): boolean {
   // eslint-disable-next-line no-alert
   return window.confirm('Leave this care group? You will need a new invite to come back.');
+}
+
+/** Each browser is its own sign-in. This carries my place to another browser or phone. */
+function MoveDevice({ ctx }: { ctx: AppCtx }) {
+  const [link, setLink] = useState<string | null>(null);
+  const [qr, setQr] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!link) return;
+    QRCode.toDataURL(link, { margin: 1, width: 360, errorCorrectionLevel: 'M' }).then(setQr, console.error);
+  }, [link]);
+  return (
+    <section className="section">
+      <h2>Use Oh Right! on another phone or browser</h2>
+      <p className="muted small">
+        Each browser keeps its own sign-in. Safari and the home-screen app count as different browsers. To keep your place
+        as {ctx.me.display_name}, open a move link there instead of a new invite.
+      </p>
+      {!link ? (
+        <button
+          className="btn btn-secondary"
+          disabled={busy}
+          data-testid="make-move-link"
+          onClick={async () => {
+            setBusy(true);
+            setError(null);
+            try {
+              const code = await createTransfer(ctx.snap.group!, ctx.me);
+              setLink(`${location.origin}/move/${code}`);
+            } catch (e) {
+              console.error(e);
+              setError("Couldn't make the link. Check your connection and try again.");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          Make a move link
+        </button>
+      ) : (
+        <>
+          <p className="small">
+            Open this on the new phone or browser within {TRANSFER_MINUTES} minutes. It works once. After that, this browser
+            is signed out of the group. Don't send it to anyone else.
+          </p>
+          {qr && <img className="qr" src={qr} alt="QR code for the move link" />}
+          <CopyRow value={link} testId="move-link" />
+        </>
+      )}
+      {error && <p className="error">{error}</p>}
+    </section>
+  );
 }
 
 function MyName({ ctx }: { ctx: AppCtx }) {

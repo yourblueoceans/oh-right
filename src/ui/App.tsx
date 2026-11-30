@@ -14,6 +14,7 @@ import { navigate, useRoute } from './router';
 import { useConnection, type ConnState } from './hooks';
 import { Welcome } from './screens/Welcome';
 import { Join } from './screens/Join';
+import { Move } from './screens/Move';
 import { Setup } from './screens/Setup';
 import { Home } from './screens/Home';
 import { StickerScreen } from './screens/StickerScreen';
@@ -99,6 +100,11 @@ export function App() {
   if (route.name === 'join') {
     const myRole = snap?.members.find((m) => m.caregiver_id === user.uid)?.role ?? null;
     return <Join code={route.code} caregiver={caregiver} currentGroupName={snap?.group?.name ?? null} currentRole={myRole} />;
+  }
+
+  if (route.name === 'move') {
+    const myRole = snap?.members.find((m) => m.caregiver_id === user.uid)?.role ?? null;
+    return <Move code={route.code} caregiver={caregiver} myUid={user.uid} currentRole={myRole} />;
   }
 
   if (!caregiver || !hasGroup) {

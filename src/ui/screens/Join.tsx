@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { joinGroup, lookupInvite, type InviteInfo } from '../../data/repo';
 import type { Caregiver, Role } from '../../domain/types';
-import { DisclaimerCheck, DisclaimerText, Field, errorCode } from '../components/Common';
+import { BrandMark, DisclaimerCheck, DisclaimerText, Field, errorCode } from '../components/Common';
 import { Loading } from './Misc';
 import { navigate } from '../router';
 
@@ -74,7 +74,8 @@ export function Join({
   }
 
   return (
-    <main className="page">
+    <main className="page" style={{ paddingTop: 'calc(24px + env(safe-area-inset-top))' }}>
+      <BrandMark />
       <h1>Join {invite.group_name}</h1>
       <p className="lead">{roleText}</p>
       {caregiver?.group_id && (
@@ -92,9 +93,11 @@ export function Join({
           {error}
         </p>
       )}
-      <button className="btn btn-primary" disabled={!ok || !trimmed || busy} onClick={join} data-testid="join">
-        Join
-      </button>
+      <div style={{ marginTop: 16 }}>
+        <button className="btn btn-primary btn-lg" disabled={!ok || !trimmed || busy} onClick={join} data-testid="join">
+          Join
+        </button>
+      </div>
     </main>
   );
 }

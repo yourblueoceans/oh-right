@@ -274,10 +274,27 @@ input:focus, select:focus { border-color: var(--brand); outline: none; }
 }
 .toast-undo { background: none; border: 0; color: var(--toast-action); font: inherit; font-weight: 800; min-height: 48px; padding: 0 12px; cursor: pointer; }
 
+/* sticker label: preview on screen, 30 mm squares on paper */
+.sticker-preview { display: grid; place-items: center; padding: 12px 0 8px; }
+.sticker-preview .sticker-label { width: 190px; height: 190px; padding: 12px; border-radius: 16px; box-shadow: 0 0 0 1px var(--line); }
+.sticker-label {
+  background: #fff; color: #111; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; font-family: inherit;
+}
+.sticker-label img { width: 74%; height: auto; image-rendering: pixelated; }
+.sticker-name { font-weight: 800; font-size: 0.85rem; line-height: 1.1; margin-top: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sticker-hint { font-size: 0.65rem; color: #444; }
+.print-only { display: none; }
+
 @media print {
+  @page { margin: 12mm; }
   body * { visibility: hidden; }
   .print-area, .print-area * { visibility: visible; }
   .print-area { position: absolute; inset: 0; background: #fff; color: #000; }
+  .print-only { display: grid; grid-template-columns: repeat(4, 30mm); gap: 6mm; align-content: start; }
+  .print-only .sticker-label { width: 30mm; height: 30mm; padding: 1.5mm; border: 0.2mm dashed #999; border-radius: 3mm; }
+  .print-only .sticker-name { font-size: 6.5pt; margin-top: 0.5mm; }
+  .print-only .sticker-hint { font-size: 5pt; }
   .no-print { display: none; }
 }
 

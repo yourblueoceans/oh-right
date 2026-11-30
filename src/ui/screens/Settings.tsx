@@ -43,7 +43,7 @@ function CopyRow({ value, testId }: { value: string; testId?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="copy-row">
-      <input readOnly value={value} onFocus={(e) => e.target.select()} data-testid={testId} />
+      <input readOnly value={value} onFocus={(e) => e.target.select()} data-testid={testId} aria-label="Link" />
       <button
         className="btn btn-secondary btn-sm"
         onClick={async () => {
@@ -189,7 +189,7 @@ function MyName({ ctx }: { ctx: AppCtx }) {
     <section className="section">
       <h2>Your name</h2>
       <div className="copy-row">
-        <input value={name} maxLength={20} onChange={(e) => setName(e.target.value)} />
+        <input value={name} maxLength={20} onChange={(e) => setName(e.target.value)} aria-label="Your name" />
         <button
           className="btn btn-secondary btn-sm"
           disabled={!t || t === ctx.me.display_name}
@@ -391,9 +391,15 @@ function StickerSheet({ sticker, medName, onClose }: { sticker: Sticker; medName
   }, [qrUrl]);
   return (
     <div className="sheet-backdrop" role="dialog" aria-modal="true">
-      <div className="sheet print-area" data-testid="sticker-sheet">
+      <div className="sheet" data-testid="sticker-sheet">
+        <p className="sheet-kicker">Sticker{sticker.label ? ` · ${sticker.label}` : ''}</p>
         <h2 className="sheet-title">{medName}</h2>
-        {qr && <img className="qr" src={qr} alt={`QR code for ${medName}`} />}
+        {qr && (
+          <div className="sticker-preview">
+            <StickerLabel qr={qr} medName={medName} />
+          </div>
+        )}
+        <p className="muted small">Prints 12 copies at 30 mm (about 1.2 in). Cut one out and stick it on the bottle.</p>
         <Field label="QR link (printed)">
           <CopyRow value={qrUrl} testId="sticker-qr-url" />
         </Field>
@@ -409,6 +415,23 @@ function StickerSheet({ sticker, medName, onClose }: { sticker: Sticker; medName
           </button>
         </div>
       </div>
+      {qr && (
+        <div className="print-area print-only" aria-hidden>
+          {Array.from({ length: 12 }, (_, i) => (
+            <StickerLabel key={i} qr={qr} medName={medName} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StickerLabel({ qr, medName }: { qr: string; medName: string }) {
+  return (
+    <div className="sticker-label">
+      <img src={qr} alt={`QR code for ${medName}`} />
+      <span className="sticker-name">{medName}</span>
+      <span className="sticker-hint">Scan or tap to log</span>
     </div>
   );
 }

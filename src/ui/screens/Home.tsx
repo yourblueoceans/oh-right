@@ -46,7 +46,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
     <main className="page">
       <div className="home-top">
         <div>
-          <h1 data-testid="home-title">{single ? single.display_name : snap.group!.name}</h1>
+          <h1 data-testid="home-title" key={playSweep ? look.key : 0} className={playSweep ? 'look-title' : undefined}>{single ? single.display_name : snap.group!.name}</h1>
           <p className="home-sub">Care team · {team}</p>
         </div>
         <div className="home-actions">
@@ -87,7 +87,10 @@ export function Home({ ctx }: { ctx: AppCtx }) {
                 look={look}
                 sweep={playSweep}
                 index={meds.indexOf(m)}
-                onLog={() => setConfirming(m)}
+                onLog={() => {
+                  navigator.vibrate?.(8);
+                  setConfirming(m);
+                }}
                 onEdit={() => setEditing(m)}
               />
             ))}
@@ -234,6 +237,11 @@ function MedCard({
   const noPlan = med.interval_hours == null && med.max_doses_per_day == null;
   const asNeeded = med.schedule === 'as_needed';
   // Share of the parent's own interval that has passed. A fact about their plan, not advice.
+  const today = dosesToday(doses, med.id, now);
+  // Just recorded (by anyone): the check draws and the time settles in with a little emphasis.
+  const fresh = !!last && now - last.givenAtMs < 60_000;
+  // The parent's own plan time has passed (scheduled medicines only). A fact, not an instruction.
+  const due = !asNeeded && !!next && next <= now;
   const share = last && med.interval_hours ? Math.min(1, (now - last.givenAtMs) / (med.interval_hours * 3_600_000)) : null;
 
   return (
@@ -244,7 +252,9 @@ function MedCard({
       style={{ ['--i' as string]: Math.min(index, 4) }}
     >
       <div className="label-head">
-        <h3 className="label-name">{med.name}</h3>
+        <h3 className="label-name">
+          <span className="hl">{med.name}</span>
+        </h3>
         <span className="label-dose">
           {med.dose_amount} {med.dose_unit}
         </span>
@@ -256,21 +266,24 @@ function MedCard({
       </div>
       <div className="label-body">
         <PlanChanged ctx={ctx} med={med} now={now} />
-        <div className="kicker">
+        <div className="kicker kicker-row">
           Last given
           {isNew && (
             <span className="new-tag" data-testid="new-tag">
               New
             </span>
           )}
+          <span className={`today-count ${today === 0 ? 'zero' : ''}`} data-testid="today-count">
+            {med.max_doses_per_day != null ? `${today} of ${med.max_doses_per_day} today` : today === 0 ? 'None today' : `${today} today`}
+          </span>
         </div>
         {/* Keyed by the dose: a new record (yours or from another phone) re-mounts and settles in once. */}
-        <div className="last-row" data-testid="card-last" key={last?.id ?? 'none'}>
+        <div className={`last-row ${fresh ? 'fresh' : ''}`} data-testid="card-last" key={last?.id ?? 'none'}>
           {last ? (
             <>
               <span className="ago-wrap">
                 <BigAgo ms={now - last.givenAtMs} />
-                {now - last.givenAtMs < 60_000 && <DoneMark />}
+                {fresh && <DoneMark />}
               </span>
               <span className="who">
                 <PersonChip name={last.caregiver_name} index={personIndex(ctx.snap.members, last.caregiver_id)} />
@@ -299,11 +312,10 @@ function MedCard({
             </span>
             {/* "Only when needed" medicines get the earliest time, never a time to give it. */}
             {next && (!asNeeded || next > now) && (
-              <span>
+              <span className={due ? 'due' : undefined} data-due={due || undefined}>
                 {asNeeded ? 'Not before' : 'Plan time'} {clockWithDay(next, now)}
               </span>
             )}
-            {!next && med.max_doses_per_day != null && <span>Today: {dosesToday(doses, med.id, now)}</span>}
           </div>
         </div>
         {med.schedule === 'scheduled' && last && next && next > now && (

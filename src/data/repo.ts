@@ -32,6 +32,7 @@ import { auth, db } from './firebase';
 import { DISCLAIMER_VERSION } from '../config';
 import { newDoseId, newInviteCode, newStickerId, newTransferCode } from '../domain/ids';
 import { clock } from './clock';
+import { outboxDrop, outboxEntries, outboxPut, type OutboxEntry } from './outbox';
 import { planDiffs } from '../domain/plan';
 import type {
   CareGroup,
@@ -539,7 +540,7 @@ export interface RecordDoseInput {
 export function recordDose(input: RecordDoseInput, onError: (e: unknown) => void): string {
   const id = newDoseId();
   const uid = myUid();
-  setDoc(doc(db, 'groups', input.gid, 'doses', id), {
+  const data = {
     id,
     group_id: input.gid,
     patient_id: input.medication.patient_id,
@@ -549,8 +550,7 @@ export function recordDose(input: RecordDoseInput, onError: (e: unknown) => void
     caregiver_name: input.caregiverName,
     dose_amount: input.doseAmount,
     dose_unit: input.medication.dose_unit,
-    given_at: Timestamp.fromMillis(clock.now()),
-    received_at: serverTimestamp(),
+    given_at_ms: clock.now(),
     source: input.source,
     sticker_id: input.stickerId,
     status: 'given',
@@ -558,8 +558,47 @@ export function recordDose(input: RecordDoseInput, onError: (e: unknown) => void
     undone_by: null,
     undone_by_name: null,
     notices_shown: input.notices,
-  }).catch(onError);
+  };
+  // Kept on the phone first, so closing the app right after the tap can't lose it.
+  outboxPut(id, { gid: input.gid, uid, data });
+  sendDose(input.gid, id, data).catch(onError);
   return id;
+}
+
+function sendDose(gid: string, id: string, data: OutboxEntry['data']): Promise<void> {
+  const { given_at_ms, ...rest } = data;
+  return setDoc(doc(db, 'groups', gid, 'doses', id), {
+    ...rest,
+    given_at: Timestamp.fromMillis(given_at_ms),
+    received_at: serverTimestamp(),
+  }).then(
+    () => outboxDrop(id),
+    (e) => {
+      // Refused for good (e.g. no longer in the group): nothing more to retry.
+      if (isPermissionDenied(e)) outboxDrop(id);
+      throw e;
+    },
+  );
+}
+
+/**
+ * Send again any record the server never confirmed (the app was closed or reloaded too soon).
+ * Only if it isn't there already (server, or this phone's cache when offline), so a record
+ * that did arrive, and maybe was undone since, is never written over.
+ */
+export function replayOutbox(gid: string, uid: string) {
+  for (const [id, entry] of outboxEntries()) {
+    if (entry.gid !== gid || entry.uid !== uid) continue;
+    getDoc(doc(db, 'groups', gid, 'doses', id))
+      .then(
+        (snap) => (snap.exists() ? outboxDrop(id) : sendDose(gid, id, entry.data)),
+        // Offline and not in this phone's cache: queue it now, it goes out when back online.
+        (e) => (errCode(e) === 'unavailable' ? sendDose(gid, id, entry.data) : Promise.reject(e)),
+      )
+      .catch((e) => {
+        if (!isPermissionDenied(e)) console.error(e);
+      });
+  }
 }
 
 export function undoDose(gid: string, doseId: string, myName: string, onError: (e: unknown) => void): void {

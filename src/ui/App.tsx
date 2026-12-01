@@ -5,6 +5,7 @@ import {
   measureClockOffset,
   subscribeCaregiver,
   subscribeGroup,
+  replayOutbox,
   type GroupSnapshot,
   type LatencySample,
 } from '../data/repo';
@@ -69,6 +70,8 @@ export function App() {
   useEffect(() => {
     setSnap(null);
     if (!user || !gid) return;
+    // A record from a last visit that never reached the server goes out again now.
+    replayOutbox(gid, user.uid);
     return subscribeGroup(gid, user.uid, setSnap, (s) =>
       setLatency((prev) => [s, ...prev].slice(0, 20)),
     );

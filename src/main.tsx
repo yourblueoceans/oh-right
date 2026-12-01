@@ -21,6 +21,19 @@ try {
   /* storage blocked: just show the banner */
 }
 
+// Press glow: remember where the finger landed on a button, for the light in styles.css.
+document.addEventListener(
+  'pointerdown',
+  (e) => {
+    const btn = (e.target as Element | null)?.closest?.('.btn') as HTMLElement | null;
+    if (!btn) return;
+    const r = btn.getBoundingClientRect();
+    btn.style.setProperty('--px', `${e.clientX - r.left}px`);
+    btn.style.setProperty('--py', `${e.clientY - r.top}px`);
+  },
+  { passive: true },
+);
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>

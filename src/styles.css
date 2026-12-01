@@ -205,7 +205,7 @@ input:focus, select:focus { border-color: var(--brand); outline: none; }
   display: flex; justify-content: space-between; align-items: center; gap: 10px;
   padding: 14px 16px 10px; border-bottom: 2px solid var(--text);
 }
-.label-name { font-size: 0.95rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; overflow-wrap: break-word; hyphens: auto; margin: 0; }
+.label-name { font-size: 0.95rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; overflow-wrap: break-word; hyphens: auto; margin: 0; min-width: 0; }
 .label-dose { font-weight: 800; white-space: nowrap; margin-left: auto; }
 /* Edit: small and in the corner, far from "Log a dose", so a sleepy thumb doesn't hit it. */
 .label-edit {

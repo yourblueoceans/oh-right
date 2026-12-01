@@ -4,6 +4,7 @@ import { planDiffs } from '../../domain/plan';
 import { saveMedication, setMedicationHidden, type MedicationInput } from '../../data/repo';
 import type { AppCtx } from '../App';
 import { MedicationForm } from './MedicationForm';
+import { useExit } from '../hooks';
 
 /**
  * Edit a medicine from its card. A change to the dose or schedule is shown back before it is
@@ -11,6 +12,7 @@ import { MedicationForm } from './MedicationForm';
  */
 export function EditMedicine({ ctx, med, onDone }: { ctx: AppCtx; med: Medication; onDone: () => void }) {
   const gid = ctx.snap.group!.id;
+  const [closing, close] = useExit(onDone);
   const [pending, setPending] = useState<MedicationInput | null>(null);
   // What was typed, kept when going Back from the check step.
   const [draft, setDraft] = useState<MedicationInput | null>(null);
@@ -21,13 +23,13 @@ export function EditMedicine({ ctx, med, onDone }: { ctx: AppCtx; med: Medicatio
   async function save(input: MedicationInput) {
     await saveMedication(gid, input, med.id, { previous: med, byName: ctx.me.display_name });
     ctx.showToast({ key: Date.now(), text: `Saved · ${input.name}` });
-    onDone();
+    close();
   }
 
   const diffs = pending ? planDiffs(med, pending) : [];
 
   return (
-    <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label={`Edit ${med.name}`}>
+    <div className="sheet-backdrop" data-state={closing ? 'closing' : 'open'} role="dialog" aria-modal="true" aria-label={`Edit ${med.name}`}>
       <div className="sheet" data-testid="edit-sheet">
         <p className="sheet-kicker">{patient?.display_name ?? ''}</p>
         {!pending ? (
@@ -42,7 +44,7 @@ export function EditMedicine({ ctx, med, onDone }: { ctx: AppCtx; med: Medicatio
                 if (planDiffs(med, input).length === 0) await save(input);
                 else setPending(input);
               }}
-              onCancel={onDone}
+              onCancel={close}
             />
             <div className="sheet-foot">
               <button
@@ -50,7 +52,7 @@ export function EditMedicine({ ctx, med, onDone }: { ctx: AppCtx; med: Medicatio
                 onClick={async () => {
                   await setMedicationHidden(gid, med.id, true);
                   ctx.showToast({ key: Date.now(), text: `${med.name} hidden. Show it again in Settings.` });
-                  onDone();
+                  close();
                 }}
                 data-testid="hide-med"
               >

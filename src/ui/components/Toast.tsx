@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useExit } from '../hooks';
 
 export interface ToastState {
   key: number;
@@ -10,23 +11,25 @@ export interface ToastState {
 export function Toast({ toast, onClose }: { toast: ToastState; onClose: () => void }) {
   // One fixed 10-second window per toast: re-renders (e.g. a record arriving from the other
   // phone) must not restart it, or Undo would outlast the countdown line.
-  const close = useRef(onClose);
-  close.current = onClose;
+  const [leaving, leave] = useExit(onClose, 240);
+  const leaveRef = useRef(leave);
+  leaveRef.current = leave;
   useEffect(() => {
-    const t = setTimeout(() => close.current(), 10_000);
+    const t = setTimeout(() => leaveRef.current(), 10_000 - 240);
     return () => clearTimeout(t);
   }, [toast.key]);
 
   return (
-    <div className="toast" role="status" data-testid="toast">
+    <div className="toast" data-state={leaving ? 'closing' : 'open'} role="status" data-testid="toast">
       <span>{toast.text}</span>
       {toast.onUndo && <span className="toast-timer" key={toast.key} aria-hidden />}
       {toast.onUndo && (
         <button
           className="toast-undo"
           onClick={() => {
+            if (leaving) return;
             toast.onUndo?.();
-            onClose();
+            leave();
           }}
         >
           Undo

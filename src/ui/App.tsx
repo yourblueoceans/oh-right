@@ -157,7 +157,7 @@ export function App() {
   return (
     <>
       {screen}
-      {toast && <Toast toast={toast} onClose={closeToast} />}
+      {toast && <Toast key={toast.key} toast={toast} onClose={closeToast} />}
     </>
   );
   }

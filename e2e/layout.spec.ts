@@ -32,8 +32,6 @@ test('small phones and large text: no sideways scroll, confirm buttons stay on s
   test.setTimeout(240_000);
   const ctx = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
   const page = await ctx.newPage();
-  page.on('console', (m) => console.log('CONSOLE', m.type(), m.text().slice(0, 300)));
-  page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
   await page.goto('/');
   await page.getByTestId('start').click();
   await page.getByRole('checkbox').check();
@@ -67,9 +65,9 @@ test('small phones and large text: no sideways scroll, confirm buttons stay on s
       expect(await horizontalOverflow(page), `home, ${tag}`).toBeLessThanOrEqual(0);
 
       // A second dose right away shows the "earlier than your plan" notice: the longest sheet.
+      // After the reload, wait until the first dose is back on the card, so the sheet knows about it.
+      await expect(card.getByTestId('card-last')).toContainText('Grandma Josephine');
       await card.getByTestId('log-dose').click();
-      await page.waitForTimeout(1000);
-      console.log('DBG', JSON.stringify(await page.evaluate(() => ({ confirm: document.querySelector('[data-testid=confirm]')?.textContent?.slice(0, 400), items: document.querySelectorAll('[data-testid=timeline-item]').length, last: document.querySelector('[data-testid=card-last]')?.textContent, now: new Date().toString() }))));
       await expect(page.getByTestId('notices')).toBeVisible();
       await onScreen(page, 'mark-given');
       await onScreen(page, 'not-now');

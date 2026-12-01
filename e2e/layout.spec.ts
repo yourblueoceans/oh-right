@@ -50,7 +50,7 @@ test('small phones and large text: no sideways scroll, confirm buttons stay on s
   await card.getByTestId('log-dose').click();
   await page.getByTestId('mark-given').click();
   await expect(page.getByTestId('confirm')).toHaveCount(0);
-  // The loop reloads the page: let the first dose finish saving first (no "pending" mark).
+  // The loop below reloads the page: let the first dose finish saving first (no "pending" mark).
   await expect(page.getByTestId('timeline-item')).toHaveCount(1);
   await expect(page.getByTestId('pending-tag')).toHaveCount(0);
 

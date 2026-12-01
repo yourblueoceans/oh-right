@@ -75,7 +75,7 @@ export function Move({
         in {transfer.group_name}, as a {transfer.role}. Your other browser will be signed out of the group.
       </p>
       {caregiver?.group_id && caregiver.group_id !== transfer.group_id && (
-        <p className="banner banner-warn">This browser is in another care group. Moving will take it out of that group.</p>
+        <p className="banner banner-warn">This browser is in another care team. Moving will take it out of that team.</p>
       )}
       <DisclaimerText />
       <DisclaimerCheck checked={ok} onChange={setOk} />

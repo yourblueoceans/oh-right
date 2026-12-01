@@ -24,6 +24,7 @@ import type { AppCtx } from '../App';
 import { DisclaimerText, Field, Header } from '../components/Common';
 import { MedicationForm } from '../components/MedicationForm';
 import { navigate } from '../router';
+import { useDialog } from '../hooks';
 
 export function stickerUrl(id: string, via: 'nfc' | 'qr'): string {
   return `${location.origin}/t/${id}?via=${via}`;
@@ -170,7 +171,7 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
             navigate('/', { replace: true });
           })}
         >
-          Leave this care group
+          Leave this care team
         </button>
         <p className="muted small">Your past records stay in the log with your name.</p>
       </section>
@@ -182,7 +183,7 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
 
 function confirmLeave(): boolean {
   // eslint-disable-next-line no-alert
-  return window.confirm('Leave this care group? You will need a new invite to come back.');
+  return window.confirm('Leave this care team? You will need a new invite to come back.');
 }
 
 /** Each browser is its own sign-in. This carries my place to another browser or phone. */
@@ -438,12 +439,13 @@ function Stickers({ ctx }: { ctx: AppCtx }) {
 function StickerSheet({ sticker, medName, onClose }: { sticker: Sticker; medName: string; onClose: () => void }) {
   const [qr, setQr] = useState<string | null>(null);
   const qrUrl = stickerUrl(sticker.id, 'qr');
+  const sheetRef = useDialog<HTMLDivElement>(onClose);
   useEffect(() => {
     QRCode.toDataURL(qrUrl, { margin: 1, width: 480, errorCorrectionLevel: 'M' }).then(setQr, console.error);
   }, [qrUrl]);
   return (
-    <div className="sheet-backdrop" role="dialog" aria-modal="true">
-      <div className="sheet" data-testid="sticker-sheet">
+    <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label={`Sticker for ${medName}`}>
+      <div className="sheet" ref={sheetRef} tabIndex={-1} data-testid="sticker-sheet">
         <p className="sheet-kicker">Sticker{sticker.label ? ` · ${sticker.label}` : ''}</p>
         <h2 className="sheet-title">{medName}</h2>
         {qr && (

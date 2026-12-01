@@ -1,5 +1,5 @@
 import type { DoseEvent, Medication, NoticeKind } from './types';
-import { formatClock, formatDuration, startOfLocalDay, formatAgo } from './time';
+import { startOfLocalDay, formatAgo } from './time';
 
 /** Technical window for "two people pressed at nearly the same time". Not a dosing rule. */
 export const ALSO_LOGGED_WINDOW_MS = 5 * 60_000;
@@ -59,10 +59,8 @@ export function computeNotices(args: {
     if (since < med.interval_hours * 3_600_000) {
       notices.push({
         kind: 'too_soon',
-        text:
-          `Heads up: ${last.caregiver_name} logged ${med.name} ${fmtDose(last.dose_amount, last.dose_unit)} ` +
-          `at ${formatClock(last.givenAtMs)} (${formatDuration(since)} ago). ` +
-          `Your plan: every ${med.interval_hours} ${med.interval_hours === 1 ? 'hour' : 'hours'}.`,
+        // Who and when are already on the line above the notice; this says only how it compares.
+        text: `Last dose was ${formatAgo(last.givenAtMs, nowMs)}. Your plan: every ${med.interval_hours} ${med.interval_hours === 1 ? 'hour' : 'hours'}.`,
       });
     }
   }

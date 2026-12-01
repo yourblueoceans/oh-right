@@ -40,7 +40,7 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
             <span className="step-num">2</span>Check the dose, press once
           </li>
           <li>
-            <span className="step-num">3</span>Your partner sees it in seconds
+            <span className="step-num">3</span>Everyone else sees it in seconds
           </li>
         </ol>
         <p className="muted small">Oh Right! is a log, not medical advice. You'll read the full notice on the next step.</p>
@@ -66,7 +66,7 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
       <p className="muted">Please read this notice before you start.</p>
       <DisclaimerText />
       <DisclaimerCheck checked={ok} onChange={setOk} />
-      <Field label="Your name" hint="This is what others in your care group will see. For example, Dad, Grandma or Sam.">
+      <Field label="Your name" hint="This is what others in your care team will see. For example, Dad, Grandma or Sam.">
         <input
           value={name}
           maxLength={20}

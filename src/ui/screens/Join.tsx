@@ -63,7 +63,7 @@ export function Join({
       const r = await joinGroup({ invite, displayName: trimmed, caregiverExists: !!caregiver, previous });
       if (r === 'ok') navigate('/home', { replace: true });
       else if (r === 'full')
-        setError('This care group already has 2 managers, the maximum. Ask them to invite you as a helper instead.');
+        setError('This care team already has 2 managers, the maximum. Ask them to invite you as a helper instead.');
       else setError("This invite link doesn't work anymore. Ask for a new one.");
     } catch (e) {
       console.error(e);
@@ -80,7 +80,7 @@ export function Join({
       <p className="lead">{roleText}</p>
       {caregiver?.group_id && (
         <p className="banner banner-warn">
-          You're already in {currentGroupName ?? 'another care group'} on this phone. Joining will take you out of that group and into this one.
+          You're already in {currentGroupName ?? 'another care team'} on this phone. Joining will take you out of that team and into this one.
         </p>
       )}
       <DisclaimerText />

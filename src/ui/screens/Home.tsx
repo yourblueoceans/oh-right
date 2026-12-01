@@ -416,9 +416,16 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
                 <span className="tl-what">
                   <PersonChip name={d.caregiver_name} index={personIndex(ctx.snap.members, d.caregiver_id)} />
                   <span className="tl-text">
-                    {d.medication_name} {d.dose_amount} {d.dose_unit}
+                    {d.medication_name} <span className="nw">{`${d.dose_amount} ${d.dose_unit}`}</span>
                     <span className="vh"> · </span>
-                    <span className="tl-who">{d.caregiver_name}</span>
+                    <span className="tl-who">
+                      {d.caregiver_name}
+                      {/* Small phones: the source moves here so the medicine name gets the width. */}
+                      <span className="tl-src-inline" aria-hidden>
+                        {' · '}
+                        {sourceLabel[d.source] ?? d.source}
+                      </span>
+                    </span>
                   </span>
                 </span>
                 <span className="tl-src">{sourceLabel[d.source] ?? d.source}</span>

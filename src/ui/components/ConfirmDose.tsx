@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type RefObject } from 'react';
 import type { DoseSource, Medication } from '../../domain/types';
 import { computeNotices, lastDose } from '../../domain/notices';
 import { formatAgo, formatClock } from '../../domain/time';
 import { clock } from '../../data/clock';
 import { isPermissionDenied, recordDose, undoDose } from '../../data/repo';
 import type { AppCtx } from '../App';
-import { useExit, useNow } from '../hooks';
+import { useDialog, useExit, useNow } from '../hooks';
 import { PersonChip, personIndex } from './Common';
 import type { NoticeKind } from '../../domain/types';
 
@@ -35,6 +35,8 @@ export function ConfirmDose({
 }) {
   const now = useNow(5_000);
   const [closing, close] = useExit(onDone);
+  const sheetRef = useDialog<HTMLDivElement>(close);
+  const overflowing = useOverflow(sheetRef);
   const [editing, setEditing] = useState(false);
   const [amountText, setAmountText] = useState(String(med.dose_amount));
   const amount = Number(amountText);
@@ -85,7 +87,7 @@ export function ConfirmDose({
 
   return (
     <div className="sheet-backdrop" data-state={closing ? 'closing' : 'open'} role="dialog" aria-modal="true" aria-label="Confirm dose">
-      <div className="sheet" data-testid="confirm">
+      <div className="sheet" ref={sheetRef} tabIndex={-1} data-testid="confirm">
         {manyChildren ? (
           <p className="sheet-for" data-testid="confirm-for">
             For {patient?.display_name ?? ''}
@@ -122,7 +124,7 @@ export function ConfirmDose({
             <>
               <PersonChip name={last.caregiver_name} index={personIndex(ctx.snap.members, last.caregiver_id)} />
               <span>
-                Last: {last.caregiver_name} at {formatClock(last.givenAtMs)} ({formatAgo(last.givenAtMs, now)})
+                Last: {last.caregiver_name} at <span className="nw">{formatClock(last.givenAtMs)}</span> (<span className="nw">{formatAgo(last.givenAtMs, now)}</span>)
               </span>
             </>
           ) : (
@@ -144,20 +146,38 @@ export function ConfirmDose({
         )}
         {med.plan_note && <p className="muted small">Note: {med.plan_note}</p>}
 
-        <button className="btn btn-primary btn-xl" onClick={mark} disabled={!(amount > 0) || closing} data-testid="mark-given">
-          Mark as given
-        </button>
-        <div className="sheet-row">
-          {!editing && (
-            <button className="btn btn-ghost" onClick={() => setEditing(true)} data-testid="change-dose">
-              Change dose
-            </button>
-          )}
-          <button className="btn btn-ghost" onClick={close} data-testid="not-now">
-            Not now
+        <div className={`sheet-actions${overflowing ? ' is-floating' : ''}`}>
+          <button className="btn btn-primary btn-xl" onClick={mark} disabled={!(amount > 0) || closing} data-testid="mark-given">
+            Mark as given
           </button>
+          <div className="sheet-row">
+            {!editing && (
+              <button className="btn btn-ghost" onClick={() => setEditing(true)} data-testid="change-dose">
+                Change dose
+              </button>
+            )}
+            <button className="btn btn-ghost" onClick={close} data-testid="not-now">
+              Not now
+            </button>
+          </div>
         </div>
       </div>
     </div>
   );
+}
+
+/** True while the sheet's content is taller than the sheet, so the pinned buttons need a fade above them. */
+function useOverflow(ref: RefObject<HTMLElement | null>): boolean {
+  const [over, setOver] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const check = () => setOver(el.scrollHeight > el.clientHeight + 1);
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    for (const c of Array.from(el.children)) ro.observe(c);
+    check();
+    return () => ro.disconnect();
+  }, [ref]);
+  return over;
 }

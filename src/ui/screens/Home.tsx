@@ -78,7 +78,8 @@ export function Home({ ctx }: { ctx: AppCtx }) {
             .filter((m) => m.patient_id === p.id)
             .map((m) => (
               <MedCard
-                key={m.id}
+                // A new look re-mounts the cards so their entrance plays once more.
+                key={`${m.id}:${playSweep ? look.key : 0}`}
                 ctx={ctx}
                 med={m}
                 doses={doses}
@@ -236,9 +237,13 @@ function MedCard({
   const share = last && med.interval_hours ? Math.min(1, (now - last.givenAtMs) / (med.interval_hours * 3_600_000)) : null;
 
   return (
-    <article className={`label ${isNew ? 'label-new' : ''}`} data-testid={`med-card-${med.name}`} data-new={isNew || undefined}>
-      {/* Keyed by the look, so the sweep plays once per look. */}
-      <div className={`label-head ${sweep ? 'label-intro' : ''}`} key={look.key} style={{ ['--i' as string]: index }}>
+    <article
+      className={`label ${isNew ? 'label-new' : ''} ${sweep ? 'look' : ''}`}
+      data-testid={`med-card-${med.name}`}
+      data-new={isNew || undefined}
+      style={{ ['--i' as string]: Math.min(index, 4) }}
+    >
+      <div className="label-head">
         <h3 className="label-name">{med.name}</h3>
         <span className="label-dose">
           {med.dose_amount} {med.dose_unit}

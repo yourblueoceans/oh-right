@@ -5,7 +5,7 @@ import { formatAgo, formatClock } from '../../domain/time';
 import { clock } from '../../data/clock';
 import { isPermissionDenied, recordDose, undoDose } from '../../data/repo';
 import type { AppCtx } from '../App';
-import { useNow } from '../hooks';
+import { useExit, useNow } from '../hooks';
 import { PersonChip, personIndex } from './Common';
 import type { NoticeKind } from '../../domain/types';
 
@@ -34,6 +34,7 @@ export function ConfirmDose({
   onDone: () => void;
 }) {
   const now = useNow(5_000);
+  const [closing, close] = useExit(onDone);
   const [editing, setEditing] = useState(false);
   const [amountText, setAmountText] = useState(String(med.dose_amount));
   const amount = Number(amountText);
@@ -48,7 +49,8 @@ export function ConfirmDose({
   const last = lastDose(ctx.snap.doses, med.id);
 
   function mark() {
-    if (!(amount > 0)) return;
+    // One tap records once, even while the sheet is sliding away.
+    if (!(amount > 0) || closing) return;
     // A short tap of the motor where the phone supports it (Android); iPhone browsers ignore it.
     navigator.vibrate?.(12);
     // Re-check at the exact moment of the tap so the saved notices match what was on screen.
@@ -78,11 +80,11 @@ export function ConfirmDose({
       // Spec [guess]: helpers can't undo, not even their own record.
       onUndo: ctx.isManager ? () => undoDose(gid, id, ctx.me.display_name, console.error) : undefined,
     });
-    onDone();
+    close();
   }
 
   return (
-    <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label="Confirm dose">
+    <div className="sheet-backdrop" data-state={closing ? 'closing' : 'open'} role="dialog" aria-modal="true" aria-label="Confirm dose">
       <div className="sheet" data-testid="confirm">
         {manyChildren ? (
           <p className="sheet-for" data-testid="confirm-for">
@@ -142,7 +144,7 @@ export function ConfirmDose({
         )}
         {med.plan_note && <p className="muted small">Note: {med.plan_note}</p>}
 
-        <button className="btn btn-primary btn-xl" onClick={mark} disabled={!(amount > 0)} data-testid="mark-given">
+        <button className="btn btn-primary btn-xl" onClick={mark} disabled={!(amount > 0) || closing} data-testid="mark-given">
           Mark as given
         </button>
         <div className="sheet-row">
@@ -151,7 +153,7 @@ export function ConfirmDose({
               Change dose
             </button>
           )}
-          <button className="btn btn-ghost" onClick={onDone} data-testid="not-now">
+          <button className="btn btn-ghost" onClick={close} data-testid="not-now">
             Not now
           </button>
         </div>

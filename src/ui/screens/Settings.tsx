@@ -15,6 +15,7 @@ import {
   subscribeInvites,
   updateMyName,
   type GroupInvites,
+  sendFeedback,
 } from '../../data/repo';
 import { clock } from '../../data/clock';
 import { MAX_MANAGERS } from '../../config';
@@ -88,6 +89,7 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
       <Header title="Settings" back="/home" conn={ctx.conn} />
       {error && <p className="error">{error}</p>}
 
+      <Feedback ctx={ctx} />
       <MyName ctx={ctx} />
       <MoveDevice ctx={ctx} />
 
@@ -517,5 +519,49 @@ function DebugPanel({ ctx }: { ctx: AppCtx }) {
         connection: {ctx.conn}
       </p>
     </details>
+  );
+}
+
+/** Usability test: one box, sent straight to the team. Kept first so testers find it. */
+function Feedback({ ctx }: { ctx: AppCtx }) {
+  const [text, setText] = useState('');
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const trimmed = text.trim();
+  async function send() {
+    setState('sending');
+    try {
+      await sendFeedback({ text: trimmed, name: ctx.me.display_name, role: ctx.me.role, gid: ctx.snap.group!.id });
+      setText('');
+      setState('sent');
+    } catch (e) {
+      console.error(e);
+      setState('error');
+    }
+  }
+  return (
+    <section className="section feedback" data-testid="feedback">
+      <h2>Trying out Oh Right?</h2>
+      <p className="muted small">Tell us what was confusing, slow or missing. Your name and phone model are sent with it.</p>
+      <textarea
+        value={text}
+        maxLength={2000}
+        rows={4}
+        onChange={(e) => {
+          setText(e.target.value);
+          if (state !== 'sending') setState('idle');
+        }}
+        placeholder="For example: I couldn't find where to undo a dose."
+        aria-label="What was confusing, slow or missing"
+        data-testid="feedback-text"
+      />
+      <div className="feedback-row">
+        <button className="btn btn-secondary" disabled={!trimmed || state === 'sending'} onClick={send} data-testid="feedback-send">
+          Send
+        </button>
+        <span className="small muted" role="status" data-testid="feedback-status">
+          {state === 'sent' ? 'Sent. Thank you!' : state === 'error' ? "Couldn't send. Try again." : ''}
+        </span>
+      </div>
+    </section>
   );
 }

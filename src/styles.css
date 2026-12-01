@@ -161,15 +161,17 @@ p { margin: 0 0 0.75rem; text-wrap: pretty; }
 .field { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
 .field-label { font-weight: 800; font-size: 0.95rem; }
 .field-hint { font-size: 0.84rem; color: var(--muted); }
-input, select {
+input, select, textarea {
   font: inherit; color: var(--text); background: var(--surface);
   border: 1.5px solid var(--line); border-radius: 10px; padding: 12px; min-height: 50px; width: 100%;
 }
-input:focus, select:focus { border-color: var(--brand); outline: none; }
+input:focus, select:focus, textarea:focus { border-color: var(--brand); outline: none; }
 .row { display: flex; gap: 12px; }
 .actions { display: flex; flex-direction: column; gap: 6px; }
 .check { display: flex; gap: 12px; align-items: flex-start; margin: 10px 0 18px; font-weight: 700; cursor: pointer; }
 .check input { width: 26px; height: 26px; min-height: 0; margin-top: 1px; flex: none; accent-color: var(--brand); }
+textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
+.feedback-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 .switch { display: flex; gap: 10px; align-items: center; margin: 8px 0; }
 .switch input { width: 26px; height: 26px; min-height: 0; flex: none; accent-color: var(--brand); }
 .guidance { background: var(--brand-soft); padding: 10px 12px; border-radius: 10px; font-size: 0.92rem; margin: 0; }

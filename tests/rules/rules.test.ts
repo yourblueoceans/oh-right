@@ -526,3 +526,27 @@ describe('moving to another browser (transfer link)', () => {
     await assertFails(redeem('mom2', { fromUid: 'dad' }));
   });
 });
+
+describe('usability feedback', () => {
+  const note = (uid: string, extra: Record<string, unknown> = {}) => ({
+    uid, name: 'Mom', role: 'manager', group_id: GID, text: 'Undo was hard to find.',
+    ua: 'test', width: 390, created_at: serverTimestamp(), ...extra,
+  });
+
+  it('a member can send a note, and nobody can read it back from the app', async () => {
+    await createGroup();
+    await assertSucceeds(setDoc(doc(db('mom'), 'feedback', 'f1'), note('mom')));
+    await assertFails(getDoc(doc(db('mom'), 'feedback', 'f1')));
+    await assertFails(getDocs(collection(db('mom'), 'feedback')));
+    await assertFails(updateDoc(doc(db('mom'), 'feedback', 'f1'), { text: 'changed' }));
+  });
+
+  it('rejects notes from outsiders, under someone else\'s name, empty, or with extra fields', async () => {
+    await createGroup();
+    await assertFails(setDoc(doc(db('stranger'), 'feedback', 'f2'), note('stranger')));
+    await assertFails(setDoc(doc(db('mom'), 'feedback', 'f3'), note('dad')));
+    await assertFails(setDoc(doc(db('mom'), 'feedback', 'f4'), note('mom', { text: '' })));
+    await assertFails(setDoc(doc(db('mom'), 'feedback', 'f5'), note('mom', { email: 'a@b.c' })));
+    await assertFails(setDoc(doc(anon(), 'feedback', 'f6'), note('mom')));
+  });
+});

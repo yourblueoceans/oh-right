@@ -31,6 +31,8 @@
   --ring: rgba(30, 91, 76, 0.18);
   --shadow: 0 1px 2px rgba(24, 33, 29, 0.05), 0 6px 20px rgba(24, 33, 29, 0.06);
   --glass: rgba(245, 243, 237, 0.72);
+  /* A pharmacist's highlighter on the label. */
+  --marker: rgba(62, 178, 138, 0.42);
   color-scheme: light dark;
   font-family: 'Atkinson Hyperlegible Next Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 106.25%;
@@ -54,6 +56,7 @@
     --ring: rgba(127, 195, 173, 0.22);
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
     --glass: rgba(13, 17, 16, 0.7);
+    --marker: rgba(127, 195, 173, 0.34);
     --notice-bg: #2e2711;
     --notice-ink: #f0da98;
     --notice-bar: #c99a2e;
@@ -142,7 +145,17 @@ p { margin: 0 0 0.75rem; text-wrap: pretty; }
 .btn {
   appearance: none; border: 0; border-radius: 12px; cursor: pointer;
   font: inherit; font-weight: 800; padding: 12px 18px; min-height: 48px;
+  position: relative; overflow: hidden; isolation: isolate; -webkit-tap-highlight-color: transparent;
 }
+/* Press glow: a soft light where the finger lands (position set in main.tsx). */
+.btn::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at var(--px, 50%) var(--py, 50%), rgba(255, 255, 255, 0.3), transparent 62%);
+}
+.btn-ghost::after, .btn-outline::after, .btn-secondary::after, .btn-danger-soft::after {
+  background: radial-gradient(circle at var(--px, 50%) var(--py, 50%), var(--wash), transparent 62%);
+}
+.btn:not(:disabled):active::after { opacity: 1; }
 .btn:disabled { cursor: default; background: var(--track); color: var(--muted); border-color: transparent; }
 .btn-primary {
   background: var(--brand); color: var(--brand-ink); width: 100%;
@@ -206,7 +219,21 @@ input:focus, select:focus { border-color: var(--brand); outline: none; }
   padding: 14px 16px 10px; border-bottom: 2px solid var(--text);
 }
 .label-name { font-size: 0.95rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; overflow-wrap: break-word; hyphens: auto; margin: 0; min-width: 0; }
-.label-dose { font-weight: 800; white-space: nowrap; margin-left: auto; }
+.label-dose { font-weight: 800; white-space: nowrap; margin-left: auto; display: inline-block; transform-origin: right center; }
+.hl { position: relative; isolation: isolate; }
+.hl::after {
+  content: ''; position: absolute; z-index: -1; left: -3px; right: -3px; bottom: -0.04em; height: 0.78em; border-radius: 4px;
+  background: var(--marker); transform-origin: left center; opacity: 0; pointer-events: none;
+}
+.kicker-row { display: flex; align-items: center; gap: 8px; }
+.today-count {
+  margin-left: auto; padding: 2px 9px; border-radius: 999px; background: var(--brand-soft); color: var(--brand);
+  letter-spacing: 0.04em; white-space: nowrap; display: inline-block;
+}
+.today-count.zero { background: var(--track); color: var(--muted); }
+.plan-txt .due { color: var(--notice-ink); background: var(--notice-bg); padding: 0 6px; border-radius: 6px; font-weight: 700; }
+.home-top h1, .ago { transform-origin: left center; }
+.ago { display: inline-block; }
 /* Edit: small and in the corner, far from "Log a dose", so a sleepy thumb doesn't hit it. */
 .label-edit {
   position: relative; align-self: center; flex: none; margin: -10px -8px -10px 2px; min-height: 44px; min-width: 44px; padding: 0 10px;
@@ -500,7 +527,16 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
   /* Each look (opening the app, or back after a while): the cards come up into place one by
      one, then the medicine name and dose get a soft wash of colour: read this first. */
   .label.look { animation: card-in var(--t-long) calc(60ms + var(--i, 0) * 90ms) var(--spring) backwards; }
-  .label.look .label-head { animation: head-wash 1800ms calc(520ms + var(--i, 0) * 90ms) var(--ease-out) backwards; }
+  /* Then a read-back, in the order a parent checks a label: who, which medicine, how much,
+     when last, how many today. Each one lifts a little in brand colour and settles back. */
+  .look-title { animation: emph-title 1300ms 160ms var(--ease-out) backwards; }
+  .label.look .hl::after { animation: marker 1900ms calc(480ms + var(--i, 0) * 160ms) var(--ease-out) backwards; }
+  .label.look .label-dose { animation: emph-pop 1000ms calc(760ms + var(--i, 0) * 160ms) var(--ease-out) backwards; }
+  .label.look .ago { animation: emph-pop 1000ms calc(940ms + var(--i, 0) * 160ms) var(--ease-out) backwards; }
+  .label.look .today-count { animation: chip-pop 900ms calc(1100ms + var(--i, 0) * 160ms) var(--spring) backwards; }
+  .label.look .plan-txt .due { animation: due-glow 1600ms calc(1240ms + var(--i, 0) * 160ms) var(--ease-out) backwards; }
+  /* Just recorded: the time lifts once while the check draws. */
+  .last-row.fresh .ago { animation: emph-pop 1000ms 160ms var(--ease-out) backwards; }
 
   /* A dose given by someone else while you were away: one slow ring, then it rests. */
   .label-new { animation: new-ring 2200ms 700ms var(--ease-out) backwards; }
@@ -548,17 +584,46 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
   .report-med + .report-med { animation-delay: 120ms; }
 
   /* Presses: give a little, spring back. */
-  .btn, .icon-btn, .chip-btn, .label-edit, .remind, .link-btn { transition: transform 420ms var(--spring), background-color var(--t-short) var(--ease-out), color var(--t-short); }
-  .btn:not(:disabled):active, .icon-btn:active, .chip-btn:active, .label-edit:active, .remind:active, .link-btn:active { transform: scale(0.97); transition-duration: 90ms; }
+  /* Presses: give under the finger (fast), spring back on release (slow); the glow fades out. */
+  .btn, .icon-btn, .chip-btn, .label-edit, .remind, .link-btn { transition: transform 520ms var(--spring), box-shadow 520ms var(--ease-out), background-color var(--t-short) var(--ease-out), color var(--t-short); }
+  .btn:not(:disabled):active, .icon-btn:active, .chip-btn:active, .label-edit:active, .remind:active, .link-btn:active { transform: scale(0.96); transition-duration: 110ms; transition-timing-function: var(--ease-out); }
+  .btn-primary:not(:disabled):active { box-shadow: 0 1px 1px rgba(0, 0, 0, 0.14), 0 1px 4px color-mix(in srgb, var(--brand) 18%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+  .btn::after { transition: opacity 600ms var(--ease-out); }
+  .btn:not(:disabled):active::after { transition-duration: 80ms; }
+  /* The card gives a touch with its main button, so the press feels physical. */
+  .label { transition: transform 620ms var(--spring); }
+  .label:has(.btn-primary:not(:disabled):active) { transform: scale(0.99); transition-duration: 140ms; transition-timing-function: var(--ease-out); }
   .seg-opt { transition: border-color var(--t-short) var(--ease-out), background-color var(--t-short) var(--ease-out); }
 }
 
 @keyframes card-in { from { opacity: 0; transform: translateY(18px) scale(0.985); filter: blur(4px); } }
-@keyframes head-wash {
-  0% { background-color: transparent; }
-  35% { background-color: var(--wash); }
-  100% { background-color: transparent; }
+@keyframes emph-title {
+  0% { color: var(--text); transform: scale(1); }
+  28% { color: var(--brand); transform: scale(1.045); }
+  100% { color: var(--text); transform: scale(1); }
 }
+@keyframes emph-pop {
+  0% { color: inherit; transform: scale(1); }
+  30% { color: var(--brand); transform: scale(1.12); }
+  100% { color: inherit; transform: scale(1); }
+}
+@keyframes marker {
+  0% { opacity: 1; transform: scaleX(0); }
+  32% { opacity: 1; transform: scaleX(1); }
+  70% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+@keyframes chip-pop {
+  0% { transform: scale(0.7); opacity: 0; }
+  60% { box-shadow: 0 0 0 4px var(--ring); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@keyframes due-glow {
+  0% { box-shadow: 0 0 0 0 var(--notice-bar); }
+  35% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--notice-bar) 35%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
 @keyframes focus-in { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } }
 @keyframes mark-in { from { transform: scale(0.6); } }
 @keyframes draw { to { stroke-dashoffset: 0; } }

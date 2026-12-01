@@ -528,10 +528,12 @@ function Feedback({ ctx }: { ctx: AppCtx }) {
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const trimmed = text.trim();
   async function send() {
+    const sent = text;
     setState('sending');
     try {
       await sendFeedback({ text: trimmed, name: ctx.me.display_name, role: ctx.me.role, gid: ctx.snap.group!.id });
-      setText('');
+      // Clear only what was sent: anything typed while it was on its way stays in the box.
+      setText((now) => (now === sent ? '' : now));
       setState('sent');
     } catch (e) {
       console.error(e);

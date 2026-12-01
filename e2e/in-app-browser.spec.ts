@@ -39,3 +39,44 @@ test('joining from KakaoTalk in-app browser shows the Safari hint and still work
   await b.getByTestId('mark-given').click();
   await expect(a.getByTestId('timeline-item').first()).toContainText('Amoxicillin 250 mg · Dad', { timeout: 3000 });
 });
+
+test('a dose tapped just before the app closes is not lost (memory-only cache)', async ({ browser }) => {
+  // KakaoTalk's browser gets a memory-only Firestore cache, the worst case for a quick close.
+  const ctx = await browser.newContext({ userAgent: KAKAO_IOS });
+  const p = await ctx.newPage();
+  await p.goto('/', { waitUntil: 'commit' });
+  await p.getByTestId('start').click();
+  await p.getByRole('checkbox').check();
+  await p.getByTestId('name-input').fill('Mom');
+  await p.getByTestId('create-group').click();
+  await p.getByTestId('child-name').fill('Mia');
+  await p.getByTestId('child-save').click();
+  await p.getByTestId('med-name').fill('Amoxicillin');
+  await p.getByTestId('med-amount').fill('250');
+  await p.getByTestId('med-unit').selectOption('mg');
+  await p.getByTestId('med-schedule-scheduled').check();
+  await p.getByTestId('med-save').click();
+  const card = p.getByTestId('med-card-Amoxicillin');
+  await expect(card).toBeVisible();
+
+  // The server can't be reached at the moment of the tap, then the app is reloaded.
+  await p.route('**://127.0.0.1:8080/**', (r) => r.abort());
+  await card.getByTestId('log-dose').click();
+  await p.getByTestId('mark-given').click();
+  await expect(p.getByTestId('timeline-item')).toHaveCount(1);
+  // Proof it didn't reach the server yet: still marked pending a moment later.
+  await p.waitForTimeout(1500);
+  await expect(p.getByTestId('pending-tag')).toHaveCount(1);
+  await p.reload();
+  await p.waitForTimeout(1500);
+  await p.unroute('**://127.0.0.1:8080/**');
+
+  await expect(card.getByTestId('card-last')).toContainText('Mom', { timeout: 10_000 });
+  await expect(p.getByTestId('timeline-item')).toHaveCount(1);
+  await expect(p.getByTestId('pending-tag')).toHaveCount(0, { timeout: 10_000 });
+  // Opening the app again doesn't send it twice.
+  await p.reload();
+  await expect(p.getByTestId('timeline-item')).toHaveCount(1);
+  await p.waitForTimeout(1500);
+  await expect(p.getByTestId('timeline-item')).toHaveCount(1);
+});

@@ -42,11 +42,15 @@ export function useExit(onDone: () => void, ms = 280): [boolean, () => void] {
   const [closing, setClosing] = useState(false);
   const done = useRef(onDone);
   done.current = onDone;
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // A toast replaced mid-exit unmounts here; its pending onDone must not dismiss the new one.
+  useEffect(() => () => clearTimeout(timer.current), []);
   const close = useCallback(() => {
     const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) return done.current();
     setClosing(true);
-    setTimeout(() => done.current(), ms);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => done.current(), ms);
   }, [ms]);
   return [closing, close];
 }

@@ -64,3 +64,22 @@ test('Undo lasts 10 seconds even when records keep arriving', async ({ browser }
   await expect(mom.getByTestId('toast').getByRole('button', { name: 'Undo' })).toHaveCount(0, { timeout: 11_000 - (Date.now() - t0) });
   expect(Date.now() - t0).toBeLessThan(11_000);
 });
+
+test('a new toast that replaces one mid-exit keeps its own Undo window', async ({ browser }) => {
+  const { mom } = await setUp(browser, 'no-preference');
+  await give(mom);
+  await expect(mom.getByTestId('toast')).toBeVisible();
+  await mom.getByTestId('med-card-Amoxicillin').getByTestId('log-dose').click();
+  // Record again the moment the first toast starts its 240 ms exit.
+  await mom.evaluate(() => {
+    const obs = new MutationObserver(() => {
+      if (!document.querySelector('[data-testid=toast][data-state=closing]')) return;
+      obs.disconnect();
+      document.querySelector<HTMLButtonElement>('[data-testid=mark-given]')!.click();
+    });
+    obs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-state'] });
+  });
+  await expect(mom.getByTestId('confirm')).toHaveCount(0, { timeout: 12_000 });
+  await mom.waitForTimeout(1000);
+  await expect(mom.getByTestId('toast').getByRole('button', { name: 'Undo' })).toBeVisible();
+});

@@ -27,12 +27,12 @@ export function Loading({ text = 'Loading…', stage }: { text?: string; stage?:
   );
 }
 
-/** Spec: a sticker opened on a device that isn't in the care group shows nothing about the medicine. */
+/** Spec: a sticker opened on a device that isn't in the care team shows nothing about the medicine. */
 export function MembersOnly() {
   return (
     <main className="page center" data-testid="members-only">
       <h1>Oh Right!</h1>
-      <p className="lead">This sticker only works for members of its care group.</p>
+      <p className="lead">This sticker only works for members of its care team.</p>
       <p className="muted">
         If you are a member, open your invite link in this browser first, then tap the sticker again.
       </p>
@@ -73,7 +73,7 @@ export function ReAccept() {
 export function Removed() {
   return (
     <main className="page center" data-testid="removed">
-      <h1>You're no longer in this care group</h1>
+      <h1>You're no longer in this care team</h1>
       <p className="muted">If you moved to another phone or browser, use Oh Right! there. Otherwise a manager may have removed you.</p>
       <button
         className="btn btn-primary"

@@ -303,7 +303,7 @@ function DoseTimes({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
   return (
     <Chart
       title="Dose times"
-      keyText="Dot colour = who gave it"
+      keyText="Dot color = who gave it"
       label={`Dose times for ${rep.med.name}, one row per day. Every record is listed under All records.`}
       testId="chart-times"
       height={rows.length * rowH}
@@ -487,7 +487,7 @@ function MedSummary({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
           )}
         </dl>
 
-        <div className="stats" style={{ ['--cols' as string]: stats.length }}>
+        <div className="stats" data-cols={stats.length} style={{ ['--cols' as string]: stats.length }}>
           {stats.map((s) => (
             <div key={s.l} className={`stat ${s.warn ? 'warn' : ''}`}>
               <span className="stat-n" data-testid={s.id}>

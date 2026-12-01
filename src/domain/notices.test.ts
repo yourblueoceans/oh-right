@@ -59,9 +59,7 @@ describe('computeNotices', () => {
     const events = [ev({ givenAtMs: NOW - (3 * H + 50 * MIN) })];
     const r = computeNotices({ medication: amox, events, nowMs: NOW, myId: 'mom', enteredAmount: 250 });
     expect(kinds(r)).toEqual(['too_soon']);
-    expect(r[0].text).toContain('Dad logged Amoxicillin 250 mg');
-    expect(r[0].text).toContain('3 h 50 min ago');
-    expect(r[0].text).toContain('Your plan: every 8 hours.');
+    expect(r[0].text).toBe('Last dose was 3 h 50 min ago. Your plan: every 8 hours.');
   });
 
   it('over_daily counts only today (local midnight) and ignores undone records', () => {

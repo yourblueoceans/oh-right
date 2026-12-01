@@ -4,7 +4,7 @@ import { planDiffs } from '../../domain/plan';
 import { saveMedication, setMedicationHidden, type MedicationInput } from '../../data/repo';
 import type { AppCtx } from '../App';
 import { MedicationForm } from './MedicationForm';
-import { useExit } from '../hooks';
+import { useDialog, useExit } from '../hooks';
 
 /**
  * Edit a medicine from its card. A change to the dose or schedule is shown back before it is
@@ -13,6 +13,7 @@ import { useExit } from '../hooks';
 export function EditMedicine({ ctx, med, onDone }: { ctx: AppCtx; med: Medication; onDone: () => void }) {
   const gid = ctx.snap.group!.id;
   const [closing, close] = useExit(onDone);
+  const sheetRef = useDialog<HTMLDivElement>(close);
   const [pending, setPending] = useState<MedicationInput | null>(null);
   // What was typed, kept when going Back from the check step.
   const [draft, setDraft] = useState<MedicationInput | null>(null);
@@ -30,7 +31,7 @@ export function EditMedicine({ ctx, med, onDone }: { ctx: AppCtx; med: Medicatio
 
   return (
     <div className="sheet-backdrop" data-state={closing ? 'closing' : 'open'} role="dialog" aria-modal="true" aria-label={`Edit ${med.name}`}>
-      <div className="sheet" data-testid="edit-sheet">
+      <div className="sheet" ref={sheetRef} tabIndex={-1} data-testid="edit-sheet">
         <p className="sheet-kicker">{patient?.display_name ?? ''}</p>
         {!pending ? (
           <>

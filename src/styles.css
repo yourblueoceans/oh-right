@@ -225,7 +225,7 @@ input:focus, select:focus { border-color: var(--brand); outline: none; }
   content: ''; position: absolute; z-index: -1; left: -3px; right: -3px; bottom: -0.04em; height: 0.78em; border-radius: 4px;
   background: var(--marker); transform-origin: left center; opacity: 0; pointer-events: none;
 }
-.kicker-row { display: flex; align-items: center; gap: 8px; }
+.kicker-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .today-count {
   margin-left: auto; padding: 2px 9px; border-radius: 999px; background: var(--brand-soft); color: var(--brand);
   letter-spacing: 0.04em; white-space: nowrap; display: inline-block;

@@ -15,6 +15,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  addDoc,
   updateDoc,
   deleteDoc,
   where,
@@ -810,4 +811,22 @@ export function subscribeGroup(
   );
 
   return () => unsubs.forEach((u) => u());
+}
+
+/**
+ * Usability test notes. Write-only from the app: nobody can read them back here; they are read
+ * in the Firebase console (Firestore > feedback).
+ */
+export async function sendFeedback(input: { text: string; name: string; role: Role; gid: string }): Promise<void> {
+  await addDoc(collection(db, 'feedback'), {
+    uid: myUid(),
+    name: input.name,
+    role: input.role,
+    group_id: input.gid,
+    text: input.text,
+    // Enough to reproduce a layout problem; nothing else about the phone.
+    ua: navigator.userAgent.slice(0, 300),
+    width: Math.round(window.innerWidth),
+    created_at: serverTimestamp(),
+  });
 }

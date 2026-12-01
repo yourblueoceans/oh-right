@@ -50,6 +50,10 @@ test('small phones and large text: no sideways scroll, confirm buttons stay on s
   await card.getByTestId('log-dose').click();
   await page.getByTestId('mark-given').click();
   await expect(page.getByTestId('confirm')).toHaveCount(0);
+  // The loop below reloads the page: wait until the server has the dose, or a reload in the
+  // same instant can drop a write that is still on its way to the local cache.
+  await expect(page.locator('.tl-item')).toHaveCount(1);
+  await expect(page.getByTestId('pending-tag')).toHaveCount(0);
 
   for (const size of [
     { width: 320, height: 568 },

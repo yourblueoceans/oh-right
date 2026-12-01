@@ -34,6 +34,22 @@ service cloud.firestore {
     function optPositive(v) { return v == null || (v is number && v > 0 && v <= 1000); }
     function units() { return ['mg', 'mL', 'tablet', 'drop']; }
 
+    // ---------- usability feedback ----------
+    // Write-only from the app; read in the Firebase console. One short note per write.
+    match /feedback/{fid} {
+      allow create: if signedIn()
+        && data().keys().hasOnly(['uid', 'name', 'role', 'group_id', 'text', 'ua', 'width', 'created_at'])
+        && data().uid == me()
+        && data().text is string && data().text.size() >= 1 && data().text.size() <= 2000
+        && data().name is string && data().name.size() <= 20
+        && data().role in ['manager', 'helper']
+        && data().group_id is string && isMember(data().group_id)
+        && data().ua is string && data().ua.size() <= 300
+        && data().width is int
+        && data().created_at == request.time;
+      allow read, update, delete: if false;
+    }
+
     // ---------- caregivers ----------
     match /caregivers/{cid} {
       allow read: if signedIn() && me() == cid;

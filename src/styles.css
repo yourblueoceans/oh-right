@@ -405,6 +405,8 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 .tl-item.undone .tl-time, .tl-item.undone .tl-text { text-decoration: line-through; color: var(--muted); }
 .tl-item.undone .chip { opacity: 0.5; }
 .tl-undone { display: block; font-size: 0.84rem; color: var(--muted); margin: 2px 0 0 86px; }
+.tl-note { display: block; margin: 4px 0 0 86px; font-size: 0.95rem; overflow-wrap: break-word; }
+.mar-note { display: block; font-size: 0.88rem; margin-top: 2px; overflow-wrap: break-word; }
 .tl-actions { margin: 8px 0 0 86px; display: flex; flex-wrap: wrap; gap: 8px; }
 .tl-actions .btn { min-height: 44px; padding: 8px 14px; }
 .tag { font-size: 0.75rem; border-radius: 999px; padding: 2px 8px; font-weight: 800; margin-left: 86px; display: inline-block; margin-top: 4px; }
@@ -452,6 +454,10 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 .sheet-when { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: -4px 0 10px; padding: 0 0 10px; border-bottom: 1px solid var(--line); }
 .sheet-when .link-btn { min-height: 40px; }
 .when { margin: 0 0 12px; }
+/* A note for the next person: folded to one quiet link until it's wanted. */
+.sheet-note-row { margin: -8px 0 4px; }
+.dose-note { margin: 0 0 12px; }
+.dose-note textarea { min-height: 4.5em; }
 .when-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .when-grid .chip-btn { padding: 6px 4px; white-space: nowrap; }
 .when-at { display: block; margin-top: 8px; }
@@ -700,5 +706,5 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
   .tl-main { grid-template-columns: 4.9rem 1fr; }
   .tl-src { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .tl-src-inline { display: inline; }
-  .tl-undone, .tl-actions, .tag { margin-left: calc(4.9rem + 10px); }
+  .tl-undone, .tl-note, .tl-actions, .tag { margin-left: calc(4.9rem + 10px); }
 }

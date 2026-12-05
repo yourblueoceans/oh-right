@@ -3,9 +3,9 @@ import type { DoseSource, Medication } from '../../domain/types';
 import { computeNotices, lastDose } from '../../domain/notices';
 import { formatAgo, formatClock } from '../../domain/time';
 import { clock } from '../../data/clock';
-import { isPermissionDenied, recordDose, undoDose } from '../../data/repo';
+import { DOSE_NOTE_MAX, isPermissionDenied, recordDose, undoDose } from '../../data/repo';
 import type { AppCtx } from '../App';
-import { useDialog, useExit, useNow } from '../hooks';
+import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
 import { PersonChip, personIndex } from './Common';
 import type { NoticeKind } from '../../domain/types';
 import { WhenPicker, whenMs, whenValid, type When } from './WhenPicker';
@@ -37,6 +37,7 @@ export function ConfirmDose({
   const now = useNow(5_000);
   const [closing, close] = useExit(onDone);
   const sheetRef = useDialog<HTMLDivElement>(close);
+  useSheetDismiss(sheetRef, close);
   const overflowing = useOverflow(sheetRef);
   const [editing, setEditing] = useState(false);
   const [amountText, setAmountText] = useState(String(med.dose_amount));
@@ -44,6 +45,9 @@ export function ConfirmDose({
   // Default is the moment of the tap; "Earlier?" is for a dose given before it was logged.
   const [when, setWhen] = useState<When>({ kind: 'now' });
   const [pickingTime, setPickingTime] = useState(false);
+  // A note for whoever gives the next dose. Folded away so the usual log stays one tap.
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [note, setNote] = useState('');
   const givenAt = whenMs(when, now) ?? now;
   const timeOk = whenValid(when, now);
   const patient = ctx.snap.patients.find((p) => p.id === med.patient_id);
@@ -77,6 +81,7 @@ export function ConfirmDose({
         stickerId,
         notices: shown.map((n) => n.kind),
         givenAtMs: at,
+        note,
       },
       (e) => {
         console.error(e);
@@ -88,7 +93,7 @@ export function ConfirmDose({
     );
     ctx.showToast({
       key: Date.now(),
-      text: `${at == null ? 'Recorded' : `Recorded for ${formatClock(at)}`}\u00a0· ${med.name} ${amount} ${med.dose_unit}`,
+      text: `${at == null ? 'Recorded' : `Recorded for ${formatClock(at)}`}\u00a0· ${med.name} ${amount}\u00a0${med.dose_unit}`,
       // Spec [guess]: helpers can't undo, not even their own record.
       onUndo: ctx.isManager ? () => undoDose(gid, id, ctx.me.display_name, console.error) : undefined,
     });
@@ -150,6 +155,26 @@ export function ConfirmDose({
             </span>
             <button type="button" className="link-btn" onClick={() => setPickingTime(true)} data-testid="change-time">
               Earlier?
+            </button>
+          </p>
+        )}
+        {noteOpen ? (
+          <label className="field dose-note">
+            <span className="field-label">Note for the care team</span>
+            <textarea
+              rows={2}
+              autoFocus
+              maxLength={DOSE_NOTE_MAX}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Spat out half, gave with food…"
+              data-testid="dose-note"
+            />
+          </label>
+        ) : (
+          <p className="sheet-note-row">
+            <button type="button" className="link-btn" onClick={() => setNoteOpen(true)} data-testid="add-note">
+              Add a note
             </button>
           </p>
         )}

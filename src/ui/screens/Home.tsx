@@ -446,6 +446,11 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
                 </span>
                 <span className="tl-src">{sourceLabel[d.source] ?? d.source}</span>
               </div>
+              {d.note && (
+                <span className="tl-note" data-testid="dose-note-shown">
+                  “{d.note}”
+                </span>
+              )}
               {d.pending && (
                 <span className="tag tag-pending" data-testid="pending-tag">
                   {offline ? 'Waiting to send' : 'Sending'}

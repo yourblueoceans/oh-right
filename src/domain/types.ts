@@ -91,6 +91,8 @@ export interface DoseEvent {
   undone_by: string | null;
   undone_by_name: string | null;
   notices_shown: NoticeKind[];
+  /** A short note for the rest of the care team ("Spat out half"). Empty when none. */
+  note: string;
   /** Set when someone moved the time afterwards ("forgot to log it"): who, when, and the time before. */
   timeChangedAtMs: number | null;
   time_changed_by_name: string | null;

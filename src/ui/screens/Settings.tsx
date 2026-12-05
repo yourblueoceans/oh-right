@@ -25,7 +25,7 @@ import type { AppCtx } from '../App';
 import { DisclaimerText, Field, Header } from '../components/Common';
 import { MedicationForm } from '../components/MedicationForm';
 import { navigate } from '../router';
-import { useDialog } from '../hooks';
+import { useDialog, useSheetDismiss } from '../hooks';
 
 export function stickerUrl(id: string, via: 'nfc' | 'qr'): string {
   return `${location.origin}/t/${id}?via=${via}`;
@@ -442,6 +442,7 @@ function StickerSheet({ sticker, medName, onClose }: { sticker: Sticker; medName
   const [qr, setQr] = useState<string | null>(null);
   const qrUrl = stickerUrl(sticker.id, 'qr');
   const sheetRef = useDialog<HTMLDivElement>(onClose);
+  useSheetDismiss(sheetRef, onClose);
   useEffect(() => {
     QRCode.toDataURL(qrUrl, { margin: 1, width: 480, errorCorrectionLevel: 'M' }).then(setQr, console.error);
   }, [qrUrl]);

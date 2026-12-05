@@ -293,6 +293,17 @@ describe('dose events', () => {
     await assertFails(setDoc(doc(d, 'groups', GID, 'doses', 'd5'), dose('dad', 'd5', { medication_id: 'ghost' })));
   });
 
+  it('a record can carry a short note, set once and never edited', async () => {
+    await fullFamily();
+    const g = db('grandma');
+    await assertSucceeds(setDoc(doc(g, 'groups', GID, 'doses', 'n1'), dose('grandma', 'n1', { note: 'Spat out half' })));
+    await assertFails(setDoc(doc(g, 'groups', GID, 'doses', 'n2'), dose('grandma', 'n2', { note: '' })));
+    await assertFails(setDoc(doc(g, 'groups', GID, 'doses', 'n3'), dose('grandma', 'n3', { note: 'x'.repeat(201) })));
+    await assertFails(setDoc(doc(g, 'groups', GID, 'doses', 'n4'), dose('grandma', 'n4', { note: 42 })));
+    // Not even the manager can rewrite it later.
+    await assertFails(updateDoc(doc(db('mom'), 'groups', GID, 'doses', 'n1'), { note: 'Took it all' }));
+  });
+
   it('re-sending the same record id keeps one record (S4 / AC8b)', async () => {
     await fullFamily();
     const d = db('dad');

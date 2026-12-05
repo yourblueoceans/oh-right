@@ -1,0 +1,97 @@
+/** Tester feedback (Dec 2026): a short note with a dose, and closing sheets the phone way. */
+import { expect, test, type Browser, type Page } from '@playwright/test';
+
+async function setUp(browser: Browser) {
+  const mom = await (await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 844 } })).newPage();
+  await mom.goto('/');
+  await mom.getByTestId('start').click();
+  await mom.getByRole('checkbox').check();
+  await mom.getByTestId('name-input').fill('Mom');
+  await mom.getByTestId('create-group').click();
+  await mom.getByTestId('child-name').fill('Mia');
+  await mom.getByTestId('child-save').click();
+  await mom.getByTestId('med-name').fill('Amoxicillin');
+  await mom.getByTestId('med-amount').fill('250');
+  await mom.getByTestId('med-unit').selectOption('mg');
+  await mom.getByTestId('med-schedule-scheduled').check();
+  await mom.getByTestId('med-interval').fill('8');
+  await mom.getByTestId('med-save').click();
+  await mom.getByTestId('open-settings').click();
+  const link = await mom.getByTestId('manager-invite').inputValue();
+  await mom.getByRole('button', { name: 'Back' }).click();
+  const dad = await (await browser.newContext()).newPage();
+  await dad.goto(new URL(link).pathname);
+  await dad.getByRole('checkbox').check();
+  await dad.getByTestId('name-input').fill('Dad');
+  await dad.getByTestId('join').click();
+  await expect(dad.getByTestId('med-card-Amoxicillin')).toBeVisible();
+  return { mom, dad };
+}
+
+const open = (p: Page) => p.getByTestId('med-card-Amoxicillin').getByTestId('log-dose').click();
+
+/** A finger pulling the sheet down by `dy` pixels in six moves, `stepMs` apart. */
+async function pull(p: Page, dy: number, stepMs: number) {
+  await p.getByTestId('confirm').evaluate(async (el, [dy, stepMs]) => {
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y0 = r.top + 40;
+    const touch = (y: number) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+    const fire = (type: string, y: number) =>
+      el.dispatchEvent(
+        new TouchEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          touches: type === 'touchend' ? [] : [touch(y)],
+          changedTouches: [touch(y)],
+        }),
+      );
+    fire('touchstart', y0);
+    for (let i = 1; i <= 6; i++) {
+      await new Promise((r) => setTimeout(r, stepMs));
+      fire('touchmove', y0 + (dy * i) / 6);
+    }
+    fire('touchend', y0 + dy);
+  }, [dy, stepMs]);
+}
+
+test('a note logged on one phone shows on the other, in the list and the report', async ({ browser }) => {
+  const { mom, dad } = await setUp(browser);
+  await open(mom);
+  // Folded away by default so the usual log stays one tap.
+  await expect(mom.getByTestId('dose-note')).toHaveCount(0);
+  await mom.getByTestId('add-note').click();
+  await mom.getByTestId('dose-note').fill('  Spat out half  ');
+  await mom.getByTestId('mark-given').click();
+
+  await expect(dad.getByTestId('dose-note-shown')).toHaveText('“Spat out half”', { timeout: 5_000 });
+  await dad.getByTestId('open-report').click();
+  await expect(dad.getByTestId('report-row').first()).toContainText('Spat out half');
+
+  // Without a note nothing extra is written or shown.
+  await open(mom);
+  await mom.getByTestId('mark-given').click();
+  await expect(mom.getByTestId('timeline-item')).toHaveCount(2);
+  await expect(mom.getByTestId('dose-note-shown')).toHaveCount(1);
+});
+
+test('sheets close by tapping the page behind or pulling down; a short pull settles back', async ({ browser }) => {
+  const { mom } = await setUp(browser);
+
+  await open(mom);
+  await expect(mom.getByTestId('confirm')).toBeVisible();
+  await mom.mouse.click(195, 30); // the dimmed page above the sheet
+  await expect(mom.getByTestId('confirm')).toHaveCount(0);
+
+  await open(mom);
+  await mom.waitForTimeout(700); // let it finish rising
+  await pull(mom, 40, 80); // slow and short: not a flick
+  await mom.waitForTimeout(400);
+  await expect(mom.getByTestId('confirm')).toBeVisible();
+  await expect.poll(() => mom.getByTestId('confirm').evaluate((el) => (el as HTMLElement).style.translate)).toBe('');
+
+  await pull(mom, 320, 16);
+  await expect(mom.getByTestId('confirm')).toHaveCount(0);
+  // Nothing was logged by closing.
+  await expect(mom.getByTestId('timeline-item')).toHaveCount(0);
+});

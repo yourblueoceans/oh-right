@@ -1,5 +1,5 @@
 import type { DoseEvent, Medication, NoticeKind } from './types';
-import { startOfLocalDay, formatAgo } from './time';
+import { startOfLocalDay, formatAgo, formatClock, formatDuration, isSameLocalDay } from './time';
 
 /** Technical window for "two people pressed at nearly the same time". Not a dosing rule. */
 export const ALSO_LOGGED_WINDOW_MS = 5 * 60_000;
@@ -28,6 +28,16 @@ export function dosesToday(events: DoseEvent[], medicationId: string, nowMs: num
   return activeFor(events, medicationId).filter((e) => e.givenAtMs >= start && e.givenAtMs <= nowMs + 60_000).length;
 }
 
+/** Doses on the whole local day containing `ms` (for a dose logged for an earlier time). */
+export function dosesOnDay(events: DoseEvent[], medicationId: string, ms: number): number {
+  const start = startOfLocalDay(ms);
+  // The next local midnight, not +24 h: a day can be 23 or 25 hours when the clocks change.
+  const next = new Date(start);
+  next.setDate(next.getDate() + 1);
+  const end = next.getTime();
+  return activeFor(events, medicationId).filter((e) => e.givenAtMs >= start && e.givenAtMs < end).length;
+}
+
 /**
  * Soft notices shown on the Confirm screen before a dose is recorded.
  * The app never judges safety: it only compares against the plan the parent typed in.
@@ -39,38 +49,55 @@ export function computeNotices(args: {
   nowMs: number;
   myId: string;
   enteredAmount: number;
+  /** When the dose was given, if earlier than now ("I forgot to log it"). Defaults to now. */
+  givenAtMs?: number;
 }): Notice[] {
   const { medication: med, events, nowMs, myId, enteredAmount } = args;
+  const at = args.givenAtMs ?? nowMs;
+  const earlier = nowMs - at >= 60_000;
   const notices: Notice[] = [];
   const active = activeFor(events, med.id);
-  const last = active[0];
 
-  // also_logged: someone else logged this same medicine within the last 5 minutes.
-  const recentOther = active.find((e) => e.caregiver_id !== myId && nowMs - e.givenAtMs < ALSO_LOGGED_WINDOW_MS);
+  // also_logged: someone else logged this same medicine within 5 minutes of this time.
+  const recentOther = active.find((e) => e.caregiver_id !== myId && Math.abs(at - e.givenAtMs) < ALSO_LOGGED_WINDOW_MS);
   if (recentOther) {
     notices.push({
       kind: 'also_logged',
-      text: `${recentOther.caregiver_name} also logged this ${formatAgo(recentOther.givenAtMs, nowMs)}.`,
+      text: earlier
+        ? `${recentOther.caregiver_name} logged this at ${formatClock(recentOther.givenAtMs)}.`
+        : `${recentOther.caregiver_name} also logged this ${formatAgo(recentOther.givenAtMs, nowMs)}.`,
     });
   }
 
-  if (med.interval_hours != null && med.interval_hours > 0 && last) {
-    const since = nowMs - last.givenAtMs;
-    if (since < med.interval_hours * 3_600_000) {
+  if (med.interval_hours != null && med.interval_hours > 0) {
+    const gap = med.interval_hours * 3_600_000;
+    const plan = `Your plan: every ${med.interval_hours} ${med.interval_hours === 1 ? 'hour' : 'hours'}.`;
+    // The nearest dose on either side: an earlier time can also land just before a later dose.
+    const before = earlier ? active.find((e) => e.givenAtMs <= at) : active[0];
+    const after = earlier ? [...active].reverse().find((e) => e.givenAtMs > at) : undefined;
+    if (before && Math.max(0, at - before.givenAtMs) < gap) {
       notices.push({
         kind: 'too_soon',
         // Who and when are already on the line above the notice; this says only how it compares.
-        text: `Last dose was ${formatAgo(last.givenAtMs, nowMs)}. Your plan: every ${med.interval_hours} ${med.interval_hours === 1 ? 'hour' : 'hours'}.`,
+        text: earlier
+          ? `The dose before was at ${formatClock(before.givenAtMs)}, ${formatDuration(at - before.givenAtMs)} earlier. ${plan}`
+          : `Last dose was ${formatAgo(before.givenAtMs, nowMs)}. ${plan}`,
+      });
+    } else if (after && after.givenAtMs - at < gap) {
+      notices.push({
+        kind: 'too_soon',
+        text: `${after.caregiver_name} logged a dose at ${formatClock(after.givenAtMs)}, ${formatDuration(after.givenAtMs - at)} after this time. ${plan}`,
       });
     }
   }
 
   if (med.max_doses_per_day != null && med.max_doses_per_day > 0) {
-    const n = dosesToday(events, med.id, nowMs) + 1;
+    const n = (earlier ? dosesOnDay(events, med.id, at) : dosesToday(events, med.id, nowMs)) + 1;
     if (n > med.max_doses_per_day) {
+      const day = earlier && !isSameLocalDay(at, nowMs) ? 'that day' : 'today';
       notices.push({
         kind: 'over_daily',
-        text: `This would be dose ${n} today. Your plan: up to ${med.max_doses_per_day} a day.`,
+        text: `This would be dose ${n} ${day}. Your plan: up to ${med.max_doses_per_day} a day.`,
       });
     }
   }

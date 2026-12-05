@@ -14,6 +14,28 @@ import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
 import { navigate } from '../router';
 import { readiness } from '../../domain/ready';
 import { haptic } from '../haptics';
+import { loadHandoffs } from './School';
+
+/** MOCKUP: the way into "School handoff", under the emergency medicines it is mostly about. */
+function HandoffLink({ pid }: { pid: string }) {
+  const items = loadHandoffs(pid);
+  const handed = items.filter((i) => i.handed).length;
+  return (
+    <button className="handoff-link" onClick={() => navigate('/school', { direction: 'forward' })} data-testid="open-school">
+      <span className="handoff-link-text">
+        <span className="handoff-link-name">School handoff</span>
+        <span className="handoff-link-sub">
+          {items.length === 0
+            ? 'What the school has from you this year'
+            : handed === items.length
+              ? `All ${items.length} handed over`
+              : `${handed} of ${items.length} handed over`}
+        </span>
+      </span>
+      <span className="label-more" aria-hidden>›</span>
+    </button>
+  );
+}
 
 const sourceLabel = { button: 'App', nfc: 'Sticker', qr: 'QR code' } as const;
 
@@ -108,6 +130,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
                   <div className="emergency-group" data-testid="emergency-group">
                     <h2 className="group-h">For emergencies</h2>
                     {emergency.map(card)}
+                    <HandoffLink pid={p.id} />
                   </div>
                 )}
               </>

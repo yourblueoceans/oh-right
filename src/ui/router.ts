@@ -9,7 +9,8 @@ export type Route =
   | { name: 'home' }
   | { name: 'sticker'; id: string }
   | { name: 'settings' }
-  | { name: 'report' };
+  | { name: 'report' }
+  | { name: 'school' };
 
 export function parseRoute(pathname: string): Route {
   const parts = pathname.split('/').filter(Boolean);
@@ -20,6 +21,7 @@ export function parseRoute(pathname: string): Route {
   if (parts[0] === 'home') return { name: 'home' };
   if (parts[0] === 'settings') return { name: 'settings' };
   if (parts[0] === 'report') return { name: 'report' };
+  if (parts[0] === 'school') return { name: 'school' };
   return { name: 'root' };
 }
 

@@ -796,3 +796,50 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
   /* Today list: narrower time column, and the source joins the name line. */
   .timeline { --tl-col: 4.9rem; }
 }
+
+/* MOCKUP: school handoff. One list, rows split by lines; the school-side name is the answer. */
+.handoff-link {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%;
+  min-height: 64px; padding: 12px 16px; text-align: left; font: inherit; color: var(--text); cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 12px;
+}
+.handoff-link .label-more { grid-column: 2; grid-row: 1; font-weight: 800; }
+.handoff-link-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.handoff-link-name { font-weight: 600; }
+.handoff-link-sub { color: var(--muted); font-size: 0.95rem; }
+.handoff-for { color: var(--muted); font-size: 0.95rem; margin: 0 0 4px; }
+.handoff-intro { font-size: 1.05rem; margin: 0 0 8px; }
+.group-h.flush { margin: 0; }
+.handoff-count { color: var(--muted); font-size: 0.95rem; white-space: nowrap; }
+.handoff-list {
+  list-style: none; margin: 0 0 8px; padding: 0 16px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.handoff-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 0; min-height: 72px; }
+.handoff-item + .handoff-item { border-top: 1px solid var(--line); }
+.handoff-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.handoff-name { font-weight: 600; font-size: 1.05rem; line-height: 1.25; overflow-wrap: break-word; }
+.handoff-took { display: flex; align-items: center; gap: 8px; color: var(--text); }
+.handoff-took b { font-weight: 600; }
+.handoff-check { flex: none; width: 20px; height: 20px; color: var(--brand); }
+.handoff-meta { color: var(--muted); font-size: 0.92rem; }
+.handoff-item[data-state='handed'] .handoff-meta { padding-left: 28px; }
+.handoff-btn { min-height: 48px; padding: 0 16px; white-space: nowrap; }
+.handoff-pool .tl-head { margin-top: 24px; }
+.handoff-hint { color: var(--muted); font-size: 0.95rem; margin: 0 0 4px; }
+.pool-group { margin: 12px 0 0; }
+.pool-h { font-size: 0.95rem; font-weight: 500; color: var(--muted); margin: 0 0 8px; }
+.add-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 16px 8px 12px; font-weight: 500; text-align: left; }
+.add-plus { font-size: 1.25rem; line-height: 1; color: var(--brand); font-weight: 500; }
+.pool-other { display: flex; gap: 8px; margin: 16px 0 0; }
+.pool-other input { flex: 1; min-width: 0; }
+.pool-other .btn { flex: none; min-width: 72px; }
+.handoff-foot { color: var(--muted); font-size: 0.9rem; margin: 24px 0 0; }
+.handover-names { margin: 8px 0 16px; }
+.handover-names .chip-btn { min-height: 44px; }
+.handover-tip { color: var(--muted); font-size: 0.95rem; }
+@media (max-width: 359px) {
+  .handoff-item { grid-template-columns: 1fr; }
+  .handoff-btn { justify-self: start; }
+}
+.sheet-title + .field { margin-top: 12px; }

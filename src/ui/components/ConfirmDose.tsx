@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
+import { prefersReducedMotion } from '../router';
 import type { DoseSource, Medication } from '../../domain/types';
 import { computeNotices, lastDose } from '../../domain/notices';
 import { formatAgo, formatClock } from '../../domain/time';
@@ -8,6 +10,7 @@ import type { AppCtx } from '../App';
 import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
 import { PersonChip, personIndex } from './Common';
 import type { NoticeKind } from '../../domain/types';
+import { haptic } from '../haptics';
 import { WhenPicker, whenMs, whenValid, type When } from './WhenPicker';
 
 const noticeTitle: Record<NoticeKind, string> = {
@@ -36,6 +39,7 @@ export function ConfirmDose({
 }) {
   const now = useNow(5_000);
   const [closing, close] = useExit(onDone);
+  const marked = useRef(false);
   const sheetRef = useDialog<HTMLDivElement>(close);
   useSheetDismiss(sheetRef, close);
   const overflowing = useOverflow(sheetRef);
@@ -62,12 +66,13 @@ export function ConfirmDose({
 
   function mark() {
     // One tap records once, even while the sheet is sliding away.
-    if (!(amount > 0) || closing) return;
+    if (!(amount > 0) || closing || marked.current) return;
     const tapMs = clock.now();
     if (!whenValid(when, tapMs)) return;
+    marked.current = true;
     const at = when.kind === 'now' ? undefined : whenMs(when, tapMs)!;
-    // A short tap of the motor where the phone supports it (Android); iPhone browsers ignore it.
-    navigator.vibrate?.(12);
+    // A short tap of the motor, so the record is felt in the dark (Android, and iPhone Safari 18+).
+    haptic(12);
     // Re-check at the exact moment of the tap so the saved notices match what was on screen.
     const shown = computeNotices({ medication: med, events: ctx.snap.doses, nowMs: tapMs, myId, enteredAmount: amount, givenAtMs: at });
     const gid = ctx.snap.group!.id;
@@ -97,12 +102,12 @@ export function ConfirmDose({
       // Spec [guess]: helpers can't undo, not even their own record.
       onUndo: ctx.isManager ? () => undoDose(gid, id, ctx.me.display_name, console.error) : undefined,
     });
-    close();
+    if (!landOnCard(sheetRef.current, med.id, onDone)) close();
   }
 
   return (
     <div className="sheet-backdrop" data-state={closing ? 'closing' : 'open'} role="dialog" aria-modal="true" aria-label="Confirm dose">
-      <div className="sheet" ref={sheetRef} tabIndex={-1} data-testid="confirm">
+      <div className="sheet" ref={sheetRef} tabIndex={-1} data-testid="confirm" data-via={source === 'button' ? undefined : 'sticker'}>
         {manyChildren ? (
           <p className="sheet-for" data-testid="confirm-for">
             For {patient?.display_name ?? ''}
@@ -115,7 +120,9 @@ export function ConfirmDose({
             med.name
           ) : (
             <>
-              <span className="sheet-name">{med.name}</span>
+              <span className="sheet-name">
+                <span className="sheet-name-text">{med.name}</span>
+              </span>
               <span className="vh"> · </span>
               <span className="sheet-dose">{`${amountText} ${med.dose_unit}`}</span>
               {med.strength && <span className="sheet-strength">{med.strength}</span>}
@@ -230,4 +237,53 @@ function useOverflow(ref: RefObject<HTMLElement | null>): boolean {
     return () => ro.disconnect();
   }, [ref]);
   return over;
+}
+
+type ViewTransitionDoc = Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
+
+/**
+ * "The dose lands": the sheet drops away while the medicine's name moves down into the card it
+ * belongs to, so the eye follows the record to where it now lives. Uses a same-page view
+ * transition; returns false (and the sheet closes the usual way) where there isn't one, when
+ * the phone asks for less motion, or when that card isn't on screen.
+ */
+function landOnCard(sheet: HTMLElement | null, medId: string, remove: () => void): boolean {
+  const doc = document as ViewTransitionDoc;
+  if (!sheet || !doc.startViewTransition || prefersReducedMotion()) return false;
+  const cardName = () => document.querySelector<HTMLElement>(`[data-med="${CSS.escape(medId)}"] .label-name .hl`);
+  const name = sheet.querySelector<HTMLElement>('.sheet-name-text');
+  const target = cardName();
+  // A name that wraps onto two lines can't be moved as one piece; close the usual way then.
+  if (!name || !target || !onScreen(target) || !oneLine(name) || !oneLine(target)) return false;
+  const root = document.documentElement;
+  name.style.viewTransitionName = 'dose-land';
+  sheet.style.viewTransitionName = 'dose-sheet';
+  root.dataset.nav = 'land';
+  let landed: HTMLElement | null = null;
+  try {
+    const vt = doc.startViewTransition(() => {
+      flushSync(remove);
+      landed = cardName();
+      if (landed && oneLine(landed)) landed.style.viewTransitionName = 'dose-land';
+    });
+    vt.finished.finally(() => {
+      if (landed) landed.style.viewTransitionName = '';
+      if (root.dataset.nav === 'land') delete root.dataset.nav;
+    });
+    return true;
+  } catch {
+    name.style.viewTransitionName = '';
+    sheet.style.viewTransitionName = '';
+    delete root.dataset.nav;
+    return false;
+  }
+}
+
+function oneLine(el: HTMLElement): boolean {
+  return el.getClientRects().length === 1;
+}
+
+function onScreen(el: HTMLElement): boolean {
+  const r = el.getBoundingClientRect();
+  return r.bottom > 0 && r.top < window.innerHeight;
 }

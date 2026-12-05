@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import type { DoseEvent, Medication } from '../../domain/types';
 import { concurrentNotice, dedupeEvents, dosesToday, lastDose, nextPerPlan } from '../../domain/notices';
 import { elapsedParts, formatAgo, formatClock, isSameLocalDay, joinNames, startOfLocalDay } from '../../domain/time';
@@ -9,10 +9,11 @@ import { ConfirmDose } from '../components/ConfirmDose';
 import { EditMedicine } from '../components/EditMedicine';
 import { PLAN_CHANGE_SHOWN_MS, planDiffs } from '../../domain/plan';
 import { buildIcs } from '../../domain/ics';
-import { ConnPill, GearIcon, OfflineBanner, PersonChip, personIndex } from '../components/Common';
+import { ConnPill, GearIcon, OfflineBanner, PersonChip, Roll, personIndex } from '../components/Common';
 import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
 import { navigate } from '../router';
 import { readiness } from '../../domain/ready';
+import { haptic } from '../haptics';
 
 const sourceLabel = { button: 'App', nfc: 'Sticker', qr: 'QR code' } as const;
 
@@ -49,7 +50,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
     <main className="page">
       <div className="home-top">
         <div>
-          <h1 data-testid="home-title" key={playSweep ? look.key : 0} className={playSweep ? 'look-title' : undefined}>{single ? single.display_name : snap.group!.name}</h1>
+          <h1 data-testid="home-title">{single ? single.display_name : snap.group!.name}</h1>
           <p className="home-sub">Care team · {team}</p>
         </div>
         <div className="home-actions">
@@ -90,7 +91,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
                 sweep={playSweep}
                 index={meds.indexOf(m)}
                 onLog={() => {
-                  navigator.vibrate?.(8);
+                  haptic(8);
                   setConfirming(m);
                 }}
                 onDetails={() => setDetails(m)}
@@ -149,16 +150,18 @@ function DoneMark() {
   );
 }
 
-function BigAgo({ ms }: { ms: number }) {
+function BigAgo({ ms, id }: { ms: number; id: string }) {
   const parts = elapsedParts(ms);
   if (!parts) return <span className="ago">Just now</span>;
   return (
     <span className="ago">
       {parts.map(([n, u]) => (
-        <span key={u}>
-          {n}
-          <small>{u}</small>{' '}
-        </span>
+        <Fragment key={u}>
+          <span className="ago-part">
+            <Roll text={String(n)} id={`${id}:${u}`} />
+            <small>{u}</small>
+          </span>{' '}
+        </Fragment>
       ))}
       <small>ago</small>
     </span>
@@ -166,9 +169,9 @@ function BigAgo({ ms }: { ms: number }) {
 }
 
 /**
- * "A look": each time the app is opened or brought back after a while. The cards' name and
- * dose get one light sweep (so you read which medicine and how much before anything else),
- * and a card whose last dose was given by someone else since your previous look is marked New.
+ * "A look": each time the app is opened or brought back after a while. A card whose last dose
+ * was given by someone else since your previous look is marked New, and only that card reads
+ * itself back once (name, then when, then who). With nothing new, the screen stays still.
  */
 interface Look {
   key: number;
@@ -279,8 +282,10 @@ function MedCard({
 
   return (
     <article
-      className={`label label-compact ${isNew ? 'label-new' : ''} ${sweep ? 'look' : ''}`}
+      // The read-back plays only on a card with a dose you haven't seen yet: a calm screen otherwise.
+      className={`label label-compact ${isNew ? 'label-new' : ''} ${sweep && isNew ? 'look' : ''}`}
       data-testid={`med-card-${med.name}`}
+      data-med={med.id}
       data-new={isNew || undefined}
       style={{ ['--i' as string]: Math.min(index, 4) }}
     >
@@ -315,7 +320,7 @@ function MedCard({
             {last ? (
               <>
                 <span className="ago-wrap">
-                  <BigAgo ms={now - last.givenAtMs} />
+                  <BigAgo ms={now - last.givenAtMs} id={med.id} />
                   {fresh && <DoneMark />}
                 </span>
                 <span className="who">
@@ -333,7 +338,7 @@ function MedCard({
               <span className="plan-items">
                 {planLine.length > 0 && (
                   <span className="today-count" data-testid="today-count">
-                    {planLine[0]}
+                    <Roll text={planLine[0]!} id={`${med.id}:today`} />
                   </span>
                 )}
                 {noPlan ? (
@@ -377,7 +382,7 @@ function EmergencyStatus({ ctx, med, last, now, fresh }: { ctx: AppCtx; med: Med
       {recent && last && (
         <>
           <span className="ago-wrap">
-            <BigAgo ms={now - last.givenAtMs} />
+            <BigAgo ms={now - last.givenAtMs} id={med.id} />
             {fresh && <DoneMark />}
           </span>
           <span className="who">

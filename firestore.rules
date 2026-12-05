@@ -261,6 +261,8 @@ service cloud.firestore {
         && (!('expires' in data()) || (data().expires is string
             && (data().expires == '' || data().expires.matches('^20[0-9]{2}-(0[1-9]|1[0-2])$'))))
         && (!('place' in data()) || (data().place is string && data().place.size() <= 30))
+        // What it's for, in a parent's words ("Infection").
+        && (!('purpose' in data()) || (data().purpose is string && data().purpose.size() <= 30))
         // "Changed by ..." can only name the person making the change, at the time of the change.
         && (request.method == 'create'
             ? (!('last_change' in data()) || data().last_change == null)

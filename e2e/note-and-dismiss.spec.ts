@@ -132,16 +132,18 @@ test('an emergency medicine sits apart on home, with its expiry month and where 
   await mom.getByTestId('open-settings').click();
   await mom.getByTestId('add-med').click();
   await mom.getByTestId('med-name').fill('EpiPen Jr');
+  // Nothing about expiry is asked until it is an emergency medicine.
   await mom.getByTestId('med-kind-liquid').click();
-  await expect(mom.getByTestId('med-emergency')).not.toBeChecked();
-  // A new auto-injector starts ticked as an emergency medicine.
+  await expect(mom.getByTestId('med-expires')).toHaveCount(0);
+  // A new auto-injector is taken to be an emergency pen: no schedule to fill in.
   await mom.getByTestId('med-kind-injector').click();
-  await expect(mom.getByTestId('med-emergency')).toBeChecked();
+  await expect(mom.getByTestId('med-schedule-emergency')).toBeChecked();
+  await expect(mom.getByTestId('med-interval')).toHaveCount(0);
+  await mom.getByTestId('med-purpose-Allergic reaction').click();
   // A month a long way off, so the card says plainly that it's in date.
   await mom.getByTestId('med-expires').fill('2099-03');
   await mom.getByTestId('med-place').fill('School');
   await mom.getByTestId('med-amount').fill('1');
-  await mom.getByTestId('med-schedule-as_needed').check();
   await mom.getByTestId('med-save').click();
   await mom.getByRole('button', { name: 'Back' }).click();
 
@@ -159,3 +161,31 @@ test('an emergency medicine sits apart on home, with its expiry month and where 
   await mom.getByTestId('mark-given').click();
   await expect(dad.getByTestId('med-card-EpiPen Jr').locator('.ago')).toHaveText('Just now');
 });
+
+test('what a medicine is for shows under its name on both phones and in its details', async ({ browser }) => {
+  const { mom, dad } = await setUp(browser);
+  await mom.getByTestId('open-settings').click();
+  await mom.getByTestId('add-med').click();
+  await mom.getByTestId('med-schedule-as_needed').check();
+  await mom.getByTestId('med-name').fill("Children's Tylenol");
+  await mom.getByTestId('med-kind-liquid').click();
+  // Its own list for "only when needed"; a second tap clears the choice.
+  await mom.getByTestId('med-purpose-Fever or pain').click();
+  await expect(mom.getByTestId('med-purpose-Fever or pain')).toHaveAttribute('aria-pressed', 'true');
+  await mom.getByTestId('med-purpose-Fever or pain').click();
+  await expect(mom.getByTestId('med-purpose-Fever or pain')).toHaveAttribute('aria-pressed', 'false');
+  // Anything else can be typed.
+  await mom.getByTestId('med-purpose-other').click();
+  await mom.getByTestId('med-purpose-text').fill('Ear infection');
+  await mom.getByTestId('med-amount').fill('5');
+  await expect(mom.getByText('At least __ hours apart')).toBeVisible();
+  await mom.getByTestId('med-interval').fill('4');
+  await mom.getByTestId('med-save').click();
+  await mom.getByRole('button', { name: 'Back' }).click();
+  for (const p of [mom, dad]) await expect(p.getByTestId("med-card-Children's Tylenol").getByTestId('med-purpose')).toHaveText('· For ear infection');
+
+  // And in the details sheet.
+  await mom.getByTestId("med-card-Children's Tylenol").getByTestId('med-details').click();
+  await expect(mom.getByTestId('med-sheet')).toContainText('For ear infection');
+});
+

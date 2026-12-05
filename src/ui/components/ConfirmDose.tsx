@@ -183,12 +183,14 @@ export function ConfirmDose({
 
         {notices.length > 0 && (
           <div className="notices" data-testid="notices">
-            {notices.map((n) => (
-              <p key={n.kind} className="notice" data-kind={n.kind}>
-                <span className="notice-title">{noticeTitle[n.kind]}</span>
-                {n.text}
-              </p>
-            ))}
+            <div className="notice-list">
+              {notices.map((n) => (
+                <p key={n.kind} className="notice" data-kind={n.kind}>
+                  <span className="notice-title">{noticeTitle[n.kind]}</span>
+                  {n.text}
+                </p>
+              ))}
+            </div>
             <p className="notice-foot">Not sure? Ask your doctor or pharmacist.</p>
           </div>
         )}
@@ -204,7 +206,7 @@ export function ConfirmDose({
                 Change dose
               </button>
             )}
-            <button className="btn btn-ghost" onClick={close} data-testid="not-now">
+            <button className="btn btn-ghost btn-quiet" onClick={close} data-testid="not-now">
               Not now
             </button>
           </div>

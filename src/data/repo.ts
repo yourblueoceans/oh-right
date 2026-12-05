@@ -448,6 +448,9 @@ export interface MedicationInput {
   schedule: ScheduleKind | null;
   form: MedForm | null;
   strength: string;
+  emergency: boolean;
+  expires: string;
+  place: string;
 }
 
 /**
@@ -837,6 +840,9 @@ export function subscribeGroup(
           last_change: toPlanChange(m.data({ serverTimestamps: 'estimate' }).last_change),
           form: MED_FORM_KEYS.includes(d.form) ? d.form : null,
           strength: typeof d.strength === 'string' ? d.strength : '',
+          emergency: d.emergency === true,
+          expires: typeof d.expires === 'string' ? d.expires : '',
+          place: typeof d.place === 'string' ? d.place : '',
         };
       });
       // A steady order (by name) so cards don't swap places between phones or visits.

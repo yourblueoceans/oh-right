@@ -256,6 +256,11 @@ service cloud.firestore {
         && (!('form' in data()) || data().form == null
             || data().form in ['liquid', 'tablet', 'chewable', 'drops', 'inhaler', 'injector', 'other'])
         && (!('strength' in data()) || (data().strength is string && data().strength.size() <= 40))
+        // Emergency medicines: the month printed on the box ("2027-03") and where it is kept.
+        && (!('emergency' in data()) || data().emergency is bool)
+        && (!('expires' in data()) || (data().expires is string
+            && (data().expires == '' || data().expires.matches('^20[0-9]{2}-(0[1-9]|1[0-2])$'))))
+        && (!('place' in data()) || (data().place is string && data().place.size() <= 30))
         // "Changed by ..." can only name the person making the change, at the time of the change.
         && (request.method == 'create'
             ? (!('last_change' in data()) || data().last_change == null)

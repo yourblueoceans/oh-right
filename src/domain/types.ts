@@ -79,6 +79,12 @@ export interface Medication {
   form: MedForm | null;
   /** As printed on the label ("160 mg per 5 mL"). Empty when not given. */
   strength: string;
+  /** An emergency medicine (EpiPen, rescue inhaler): home shows its date and place, not a schedule. */
+  emergency: boolean;
+  /** Month printed on the box, "2027-03". Empty when not given. */
+  expires: string;
+  /** Where it is kept ("School", "Backpack"). Empty when not given. */
+  place: string;
 }
 
 export interface Sticker {

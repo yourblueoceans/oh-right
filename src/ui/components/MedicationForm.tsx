@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { parseExpiry } from '../../domain/ready';
 import { DOSE_UNITS, MED_FORMS, type DoseUnit, type MedForm, type Medication, type Patient, type ScheduleKind } from '../../domain/types';
 import type { MedicationInput } from '../../data/repo';
 import { Field } from './Common';
@@ -38,6 +39,9 @@ export function MedicationForm({
   // Older medicines have no kind: they open as "something else" with their unit as it was.
   const [form, setForm] = useState<MedForm | null>(initial ? (initial.form ?? 'other') : null);
   const [strength, setStrength] = useState(initial?.strength ?? '');
+  const [emergency, setEmergency] = useState(initial?.emergency ?? false);
+  const [expires, setExpires] = useState(initial?.expires ?? '');
+  const [place, setPlace] = useState(initial?.place ?? '');
   const kind = MED_FORMS.find((f) => f.form === form);
   const [interval, setInterval] = useState(initial?.interval_hours != null ? String(initial.interval_hours) : '');
   const [maxDay, setMaxDay] = useState(initial?.max_doses_per_day != null ? String(initial.max_doses_per_day) : '');
@@ -58,6 +62,7 @@ export function MedicationForm({
     if (!unit) return setError('Choose a unit.');
     if (!schedule) return setError('Choose how the label says to give it.');
     if (iv === 'bad') return setError('"Every __ hours" must be a number, or leave it empty.');
+    if (emergency && expires.trim() && !parseExpiry(expires)) return setError('Enter the expiry month as it is printed on the box, or leave it empty.');
     if (mx === 'bad' || (mx != null && !Number.isInteger(mx))) return setError('"Most a day" must be a whole number, or leave it empty.');
     setBusy(true);
     try {
@@ -71,6 +76,10 @@ export function MedicationForm({
         plan_note: note.trim(),
         form,
         strength: strength.trim(),
+        emergency,
+        // Kept as typed when it isn't an emergency medicine any more, so turning it back on loses nothing.
+        expires: expires.trim(),
+        place: place.trim(),
         archived: initial?.archived ?? false,
         schedule,
       });
@@ -113,6 +122,8 @@ export function MedicationForm({
                 onChange={() => {
                   setForm(f.form);
                   setUnit(f.unit);
+                  // A new auto-injector is almost always an emergency pen: start it ticked.
+                  if (!initial && f.form === 'injector') setEmergency(true);
                 }}
                 data-testid={`med-kind-${f.form}`}
               />
@@ -139,6 +150,33 @@ export function MedicationForm({
             data-testid="med-strength"
           />
         </Field>
+      )}
+      {form && (
+        <div className="emergency-field">
+          <label className="check">
+            <input type="checkbox" checked={emergency} onChange={(e) => setEmergency(e.target.checked)} data-testid="med-emergency" />
+            <span>
+              Emergency medicine
+              <span className="field-hint">Like an EpiPen or rescue inhaler. Home shows its expiry date and where it is kept.</span>
+            </span>
+          </label>
+          {emergency && (
+            <div className="row">
+              <Field label="Expires" hint="Month on the box or pen">
+                <input type="month" value={expires} onChange={(e) => setExpires(e.target.value)} placeholder="2027-03" data-testid="med-expires" />
+              </Field>
+              <Field label="Kept at" hint="Optional">
+                <input value={place} maxLength={30} list="med-places" onChange={(e) => setPlace(e.target.value)} placeholder="School" data-testid="med-place" />
+              </Field>
+              <datalist id="med-places">
+                <option value="Home" />
+                <option value="School" />
+                <option value="Backpack" />
+                <option value="Car" />
+              </datalist>
+            </div>
+          )}
+        </div>
       )}
       {form && (
         <div className="row">

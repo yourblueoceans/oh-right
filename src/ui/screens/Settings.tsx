@@ -20,6 +20,7 @@ import {
 import { clock } from '../../data/clock';
 import { MAX_MANAGERS } from '../../config';
 import { p95 } from '../../domain/notices';
+import { formatExpiry } from '../../domain/ready';
 import type { Sticker } from '../../domain/types';
 import type { AppCtx } from '../App';
 import { DisclaimerText, Field, Header } from '../components/Common';
@@ -283,7 +284,7 @@ function Medicines({ ctx }: { ctx: AppCtx }) {
             {snap.medications
               .filter((m) => m.patient_id === p.id)
               .map((m) => (
-                <li key={m.id} className={`list-row ${m.archived ? 'archived' : ''}`}>
+                <li key={m.id} className={`list-row ${editing === m.id ? '' : 'med-row'} ${m.archived ? 'archived' : ''}`}>
                   {editing === m.id ? (
                     <MedicationForm
                       initial={m}
@@ -297,13 +298,20 @@ function Medicines({ ctx }: { ctx: AppCtx }) {
                     />
                   ) : (
                     <>
-                      <span>
-                        {m.name} · {m.dose_amount} {m.dose_unit}
-                        <span className="muted small">
-                          {' '}
-                          {m.interval_hours != null ? `every ${m.interval_hours} h` : ''}
-                          {m.max_doses_per_day != null ? ` · up to ${m.max_doses_per_day}/day` : ''}
-                          {m.archived ? ' · hidden' : ''}
+                      <span className="med-row-text">
+                        {m.name} <span className="nw">· {m.dose_amount}{'\u00a0'}{m.dose_unit}</span>
+                        <span className="med-row-sub">
+                          {[
+                            m.emergency ? 'Emergency' : null,
+                            m.interval_hours != null ? `every ${m.interval_hours} h` : null,
+                            m.max_doses_per_day != null ? `up to ${m.max_doses_per_day} a day` : null,
+                            m.emergency && m.expires ? `expires ${formatExpiry(m.expires)}` : null,
+                            m.emergency && m.place ? `at ${m.place}` : null,
+                            m.archived ? 'hidden' : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')
+                            .replace(/^./, (c) => c.toUpperCase())}
                         </span>
                       </span>
                       {isManager && (
@@ -360,7 +368,7 @@ function Medicines({ ctx }: { ctx: AppCtx }) {
             </button>
           </div>
         ) : (
-          <button className="btn btn-ghost" onClick={() => setAddingChild(true)}>
+          <button className="btn btn-ghost flush" onClick={() => setAddingChild(true)}>
             Add a child
           </button>
         ))}

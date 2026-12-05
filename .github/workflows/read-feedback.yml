@@ -1,0 +1,51 @@
+name: Read tester feedback (one-off, read only)
+
+# Temporary: runs only on this branch, reads Firestore "feedback" plus light activity counts,
+# and uploads the result as a 1-day artifact. Nothing is written to Firestore.
+on:
+  push:
+    branches: [claude/project-thread-6bshei]
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read feedback
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          mkdir -p out work && cd work
+          printf '%s' "$SA_JSON" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npm init -y >/dev/null && npm i firebase-admin@13 --silent
+          cat > read.mjs <<'JS'
+          import { initializeApp, applicationDefault } from 'firebase-admin/app';
+          import { getFirestore } from 'firebase-admin/firestore';
+          import { writeFileSync } from 'node:fs';
+          initializeApp({ credential: applicationDefault(), projectId: 'heyohright' });
+          const db = getFirestore();
+          const ts = (v) => (v && v.toDate ? v.toDate().toISOString() : v ?? null);
+          const fb = await db.collection('feedback').get();
+          const feedback = fb.docs.map((d) => ({ id: d.id, ...d.data(), created_at: ts(d.data().created_at) }))
+            .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+          const groups = [];
+          for (const g of (await db.collection('groups').get()).docs) {
+            const c = async (name) => (await g.ref.collection(name).count().get()).data().count;
+            const last = await g.ref.collection('doses').orderBy('given_at', 'desc').limit(1).get();
+            groups.push({ id: g.id, created_at: ts(g.data().created_at), members: await c('members'),
+              medications: await c('medications'), doses: await c('doses'),
+              last_dose: last.empty ? null : ts(last.docs[0].data().given_at) });
+          }
+          writeFileSync('../out/feedback.json', JSON.stringify({ read_at: new Date().toISOString(), feedback, groups }, null, 2));
+          console.log(`feedback: ${feedback.length}, groups: ${groups.length}`);
+          JS
+          node read.mjs
+          rm -f "$RUNNER_TEMP/sa.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: feedback
+          path: out/feedback.json
+          retention-days: 1

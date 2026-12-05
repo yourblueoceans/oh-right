@@ -22,6 +22,7 @@ landing page.
 - One family: Atkinson Hyperlegible Next. Don't add a second font or a display face.
 - Numbers use `tabular-nums` (already on `:root`). Times read `2h 10m ago`, not `2 hours and 10 minutes ago`.
 - Use real typography: `…` not `...`, curly quotes in copy, a non-breaking space between a number and its unit (`5 mL`).
+- Weight carries the hierarchy, not lighter gray (`--muted` is already near the 4.5:1 floor). 800 only for the medicine name, the "ago" time and solid buttons; 600 for who gave it and links; 400–500 in `--muted` for clock times, counts, strength and section headings like "Today".
 - Body text at least 1rem; nothing a parent must read under 0.85rem. Printed-label caps (below) and the captions under report numbers may go to 0.8rem.
 - Plain American English, sentence case in copy, buttons and headings. Same word for the same thing everywhere ("care team", never "care group").
 
@@ -33,7 +34,7 @@ not a template. Use caps nowhere else: not on screen headings, chips, buttons or
 child's name. The card head is always two lines, name then strength, with a `›` at the
 right across both, so every card lines up whatever the name length. The head opens the
 medicine's details (plan, reminder, Edit); the home card itself shows only the last
-dose, who gave it, today's count and next time, and one Log dose button.
+dose, who gave it, today's count and next time, and one Log dose button. Log dose is a tonal button (`btn-tonal`); the solid green is kept for Mark as given, the step that records. Emergency medicines (EpiPen, rescue inhaler) sit under "For emergencies" and answer "in date, in place" instead: expiry month, where it's kept, and a recent use as big as a dose.
 
 ### Copy that reads like a person wrote it
 Ban these in UI text: "Seamlessly", "Effortlessly", "Elevate", "Unlock", "Empower",

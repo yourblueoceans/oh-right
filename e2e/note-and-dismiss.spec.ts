@@ -126,3 +126,36 @@ test('picking what kind of medicine it is sets the unit; the strength shows when
   await card.getByTestId('log-dose').click();
   await expect(mom.getByTestId('confirm-title')).toContainText('90 mcg per puff');
 });
+
+test('an emergency medicine sits apart on home, with its expiry month and where it is kept', async ({ browser }) => {
+  const { mom, dad } = await setUp(browser);
+  await mom.getByTestId('open-settings').click();
+  await mom.getByTestId('add-med').click();
+  await mom.getByTestId('med-name').fill('EpiPen Jr');
+  await mom.getByTestId('med-kind-liquid').click();
+  await expect(mom.getByTestId('med-emergency')).not.toBeChecked();
+  // A new auto-injector starts ticked as an emergency medicine.
+  await mom.getByTestId('med-kind-injector').click();
+  await expect(mom.getByTestId('med-emergency')).toBeChecked();
+  // A month a long way off, so the card says plainly that it's in date.
+  await mom.getByTestId('med-expires').fill('2099-03');
+  await mom.getByTestId('med-place').fill('School');
+  await mom.getByTestId('med-amount').fill('1');
+  await mom.getByTestId('med-schedule-as_needed').check();
+  await mom.getByTestId('med-save').click();
+  await mom.getByRole('button', { name: 'Back' }).click();
+
+  // On the other phone too: under "For emergencies", after the everyday medicine.
+  for (const p of [mom, dad]) {
+    const group = p.getByTestId('emergency-group');
+    await expect(group.getByTestId('med-card-EpiPen Jr')).toBeVisible();
+    await expect(group.getByTestId('med-card-Amoxicillin')).toHaveCount(0);
+    await expect(group.getByTestId('card-ready')).toHaveText('In date until Mar 2099');
+    await expect(group.getByTestId('card-place')).toContainText('Kept at School');
+  }
+
+  // A use shows as big as a dose on the other phone.
+  await mom.getByTestId('med-card-EpiPen Jr').getByTestId('log-dose').click();
+  await mom.getByTestId('mark-given').click();
+  await expect(dad.getByTestId('med-card-EpiPen Jr').locator('.ago')).toHaveText('Just now');
+});

@@ -12,6 +12,7 @@ import { buildIcs } from '../../domain/ics';
 import { ConnPill, GearIcon, OfflineBanner, PersonChip, personIndex } from '../components/Common';
 import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
 import { navigate } from '../router';
+import { readiness } from '../../domain/ready';
 
 const sourceLabel = { button: 'App', nfc: 'Sticker', qr: 'QR code' } as const;
 
@@ -76,9 +77,8 @@ export function Home({ ctx }: { ctx: AppCtx }) {
       {withMeds.map((p) => (
         <section key={p.id} className="patient">
           {!single && <h2 className="patient-name">{p.display_name}</h2>}
-          {meds
-            .filter((m) => m.patient_id === p.id)
-            .map((m) => (
+          {(() => {
+            const card = (m: Medication) => (
               <MedCard
                 // A new look re-mounts the cards so their entrance plays once more.
                 key={`${m.id}:${playSweep ? look.key : 0}`}
@@ -95,7 +95,23 @@ export function Home({ ctx }: { ctx: AppCtx }) {
                 }}
                 onDetails={() => setDetails(m)}
               />
-            ))}
+            );
+            const mine = meds.filter((m) => m.patient_id === p.id);
+            const everyday = mine.filter((m) => !m.emergency);
+            const emergency = mine.filter((m) => m.emergency);
+            return (
+              <>
+                {everyday.map(card)}
+                {emergency.length > 0 && (
+                  // Emergency medicines answer a different question: is it in date, and where is it?
+                  <div className="emergency-group" data-testid="emergency-group">
+                    <h2 className="group-h">For emergencies</h2>
+                    {emergency.map(card)}
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </section>
       ))}
 
@@ -278,6 +294,11 @@ function MedCard({
             {med.dose_amount}{'\u00a0'}{med.dose_unit}
           </span>
           <span className="label-more">
+            {isNew && (
+              <span className="new-tag" data-testid="new-tag">
+                New
+              </span>
+            )}
             <span aria-hidden>›</span>
             <span className="vh">Details</span>
           </span>
@@ -286,7 +307,10 @@ function MedCard({
       <div className="label-body">
         <PlanChanged ctx={ctx} med={med} now={now} />
         <div className="label-main">
-          {/* Keyed by the dose: a new record (yours or from another phone) re-mounts and settles in once. */}
+          {med.emergency ? (
+            <EmergencyStatus ctx={ctx} med={med} last={last} now={now} fresh={fresh} />
+          ) : (
+          /* Keyed by the dose: a new record (yours or from another phone) re-mounts and settles in once. */
           <div className={`last-row ${fresh ? 'fresh' : ''}`} data-testid="card-last" key={last?.id ?? 'none'}>
             {last ? (
               <>
@@ -297,37 +321,37 @@ function MedCard({
                 <span className="who">
                   <PersonChip name={last.caregiver_name} index={personIndex(ctx.snap.members, last.caregiver_id)} />
                   <span>
-                    {last.caregiver_name} · <span className="nw">{formatClock(last.givenAtMs)}</span>
+                    <span className="who-name">{last.caregiver_name}</span> · <span className="nw">{formatClock(last.givenAtMs)}</span>
                   </span>
-                  {isNew && (
-                    <span className="new-tag" data-testid="new-tag">
-                      New
-                    </span>
-                  )}
                 </span>
               </>
             ) : (
               <span className="ago none">Not yet logged</span>
             )}
             <span className="label-plan" data-testid="card-plan">
-              {planLine.length > 0 && (
-                <span className="today-count" data-testid="today-count">
-                  {planLine[0]}
-                </span>
-              )}
-              {planLine.length > 0 && (noPlan || next) ? <span aria-hidden> · </span> : null}
-              {noPlan ? (
-                <span>{asNeeded ? 'Only when needed' : 'No schedule set'}</span>
-              ) : next && (!asNeeded || next > now) ? (
-                <span className={`nw${due ? ' due' : ''}`} data-due={due || undefined}>
-                  {asNeeded ? 'Not before' : 'Next'} <b className="nw">{clockWithDay(next, now)}</b>
-                </span>
-              ) : asNeeded && planLine.length === 0 ? (
-                <span>Only when needed</span>
-              ) : null}
+              {/* Each part keeps its words together; the dot before a part that starts a new line is hidden. */}
+              <span className="plan-items">
+                {planLine.length > 0 && (
+                  <span className="today-count" data-testid="today-count">
+                    {planLine[0]}
+                  </span>
+                )}
+                {noPlan ? (
+                  <span>{asNeeded ? 'Only when needed' : 'No schedule set'}</span>
+                ) : next && (!asNeeded || next > now) ? (
+                  <span className="nw">
+                    <span className={due ? 'due' : undefined} data-due={due || undefined}>
+                      {asNeeded ? 'Not before' : 'Next'} <b className="nw">{clockWithDay(next, now)}</b>
+                    </span>
+                  </span>
+                ) : asNeeded && planLine.length === 0 ? (
+                  <span>Only when needed</span>
+                ) : null}
+              </span>
             </span>
           </div>
-          <button className="btn btn-primary label-log" onClick={onLog} data-testid="log-dose">
+          )}
+          <button className="btn btn-tonal label-log" onClick={onLog} data-testid="log-dose">
             Log dose
           </button>
         </div>
@@ -339,6 +363,56 @@ function MedCard({
       </div>
     </article>
   );
+}
+
+/**
+ * An emergency medicine's card body: in date, in place, and when it was last used.
+ * A use in the last day is shown as big as a dose, so the other caregiver can't miss it.
+ */
+function EmergencyStatus({ ctx, med, last, now, fresh }: { ctx: AppCtx; med: Medication; last: DoseEvent | null; now: number; fresh: boolean }) {
+  const ready = readiness(med.expires, now);
+  const recent = !!last && now - last.givenAtMs < 86_400_000;
+  return (
+    <div className={`last-row ${fresh ? 'fresh' : ''}`} data-testid="card-last" key={last?.id ?? 'none'}>
+      {recent && last && (
+        <>
+          <span className="ago-wrap">
+            <BigAgo ms={now - last.givenAtMs} />
+            {fresh && <DoneMark />}
+          </span>
+          <span className="who">
+            <PersonChip name={last.caregiver_name} index={personIndex(ctx.snap.members, last.caregiver_id)} />
+            <span>
+              <span className="who-name">{last.caregiver_name}</span> · <span className="nw">{formatClock(last.givenAtMs)}</span>
+            </span>
+          </span>
+        </>
+      )}
+      <span className={`ready ready-${ready.state}`} data-testid="card-ready" data-state={ready.state}>
+        {ready.text}
+      </span>
+      <span className="label-plan" data-testid="card-place">
+        <span className="plan-items">
+          {ready.daysLeft != null && <span className="nw">{`In ${ready.daysLeft} ${ready.daysLeft === 1 ? 'day' : 'days'}`}</span>}
+          <span>
+            {med.place ? (
+              <>
+                Kept at <b>{med.place}</b>
+              </>
+            ) : (
+              'Place not set'
+            )}
+          </span>
+          {last && !recent && <span className="nw">Last used {shortDay(last.givenAtMs)}</span>}
+        </span>
+      </span>
+    </div>
+  );
+}
+
+/** "Dec 1". */
+function shortDay(ms: number): string {
+  return new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
 /** Everything about one medicine that isn't needed to log a dose: the plan, a reminder, Edit. */
@@ -378,6 +452,12 @@ function MedDetails({
             {med.strength ? ` · ${med.strength}` : ''}
           </span>
         </h2>
+        {med.emergency && (
+          <p className="sheet-ready" data-testid="details-ready">
+            {readiness(med.expires, now).text}
+            {med.place ? ` · Kept at ${med.place}` : ''}
+          </p>
+        )}
         <div className="plan">
           {share != null && (
             <div className="track" aria-hidden>
@@ -524,15 +604,16 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
                     <span className="vh"> · </span>
                     <span className="tl-who">
                       {d.caregiver_name}
-                      {/* Small phones: the source moves here so the medicine name gets the width. */}
-                      <span className="tl-src-inline" aria-hidden>
-                        {' · '}
-                        {sourceLabel[d.source] ?? d.source}
-                      </span>
+                      {/* Logged in the app is the usual case: only a sticker or QR code is worth a word. */}
+                      {d.source !== 'button' && (
+                        <span className="tl-src-inline">
+                          {' · '}
+                          {sourceLabel[d.source] ?? d.source}
+                        </span>
+                      )}
                     </span>
                   </span>
                 </span>
-                <span className="tl-src">{sourceLabel[d.source] ?? d.source}</span>
               </div>
               {d.note && (
                 <span className="tl-note" data-testid="dose-note-shown">

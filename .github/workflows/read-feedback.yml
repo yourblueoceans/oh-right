@@ -44,6 +44,9 @@ jobs:
           JS
           node read.mjs
           rm -f "$RUNNER_TEMP/sa.json"
+          # Artifact downloads are not reachable from the reader, so also expose the JSON as
+          # base64 chunks in notice annotations (readable through the checks API).
+          base64 -w0 ../out/feedback.json | fold -w 30000 | nl -ba | while read n chunk; do echo "::notice title=fb-$n::$chunk"; done
       - uses: actions/upload-artifact@v4
         with:
           name: feedback

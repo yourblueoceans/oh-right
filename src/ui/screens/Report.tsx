@@ -1,3 +1,4 @@
+import { purposeText } from '../../domain/use';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { DoseEvent } from '../../domain/types';
 import { dedupeEvents } from '../../domain/notices';
@@ -88,6 +89,7 @@ export function Report({ ctx }: { ctx: AppCtx }) {
     const lines = [`${patient?.display_name ?? ''}: medicine record`, rangeText, `Logged by caregivers in Oh Right! Not a medical record.`, ''];
     for (const rep of reports) {
       lines.push(`${rep.med.name} (${planLine(rep)})`);
+      if (rep.med.purpose) lines.push(`  ${purposeText(rep.med.purpose)}`);
       lines.push(`  ${rep.given.length} doses on ${rep.daysWithDose} of ${rep.days.length} days`);
       if (rep.longGaps?.length) lines.push(`  Gaps longer than plan: ${rep.longGaps.length}`);
       if (rep.daysOverLimit?.length) lines.push(`  Days over daily limit: ${rep.daysOverLimit.length}`);
@@ -457,6 +459,12 @@ function MedSummary({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
       </div>
       <div className="label-body">
         <dl className="facts">
+          {rep.med.purpose && (
+            <>
+              <dt>For</dt>
+              <dd data-testid="report-purpose">{rep.med.purpose}</dd>
+            </>
+          )}
           <dt>Plan</dt>
           <dd>{planLine(rep)}</dd>
           {rep.med.plan_note && (

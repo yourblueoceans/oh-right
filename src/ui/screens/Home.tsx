@@ -1,3 +1,4 @@
+import { purposeText } from '../../domain/use';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { DoseEvent, Medication } from '../../domain/types';
 import { concurrentNotice, dedupeEvents, dosesToday, lastDose, nextPerPlan } from '../../domain/notices';
@@ -296,7 +297,10 @@ function MedCard({
             <span className="hl">{med.name}</span>
           </span>
           <span className="label-dose">
-            {med.dose_amount}{'\u00a0'}{med.dose_unit}
+            <span className="nw">
+              {med.dose_amount}{'\u00a0'}{med.dose_unit}
+            </span>
+            {med.purpose && <span data-testid="med-purpose"> · {purposeText(med.purpose)}</span>}
           </span>
           <span className="label-more">
             {isNew && (
@@ -455,6 +459,7 @@ function MedDetails({
           <span className="sheet-sub">
             {med.dose_amount}{'\u00a0'}{med.dose_unit}
             {med.strength ? ` · ${med.strength}` : ''}
+            {med.purpose ? ` · ${purposeText(med.purpose)}` : ''}
           </span>
         </h2>
         {med.emergency && (

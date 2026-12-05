@@ -249,7 +249,7 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
 }
 /* Printed-label caps; wraps between words. Only a name longer than the whole line may split. */
 .label-name { grid-column: 1; font-size: 0.95rem; font-weight: 800; line-height: 1.25; letter-spacing: 0.05em; text-transform: uppercase; margin: 0; min-width: 0; overflow-wrap: break-word; }
-.label-dose { grid-column: 1; justify-self: start; font-size: 1rem; font-weight: 500; color: var(--muted); white-space: nowrap; transform-origin: left center; }
+.label-dose { grid-column: 1; justify-self: start; font-size: 1rem; font-weight: 500; color: var(--muted); transform-origin: left center; }
 .hl { position: relative; isolation: isolate; }
 .hl::after {
   content: ''; position: absolute; z-index: -1; left: -3px; right: -3px; bottom: -0.04em; height: 0.78em; border-radius: 4px;
@@ -372,10 +372,22 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
 .bar-label { position: absolute; left: 50%; transform: translateX(-50%); font-size: 0.85rem; font-weight: 700; white-space: nowrap; }
 .ref-line { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--text); pointer-events: none; }
 
-/* "How does the label say to give it?" */
+/* "How is it given?": three answers, one under another, each with an example. */
+.uses { display: grid; gap: 8px; }
+.uses .seg-opt { padding: 12px 16px; min-height: 48px; }
+.uses .seg-label { font-size: 1.05rem; }
+.uses .seg-eg { font-size: 0.9rem; }
+/* "What is it for?": tap to pick, tap again to clear. */
+.purposes { display: flex; flex-wrap: wrap; gap: 8px; }
+.purpose {
+  min-height: 48px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface);
+  color: var(--text); font: inherit; font-weight: 600; font-size: 0.95rem; cursor: pointer;
+}
+.purpose[aria-pressed='true'] { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
+.purpose-text { margin-top: 8px; }
+.seg-field > .field-hint { margin: 8px 0 0; }
 .seg-field { border: 0; padding: 0; margin: 0 0 14px; }
 .seg-field legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
-.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .seg-opt {
   display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: start; cursor: pointer;
   padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface);
@@ -692,8 +704,8 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
   .sheet[data-via='sticker'] .sheet-title { animation: stamp 640ms 260ms var(--spring) backwards; transform-origin: 24px 60%; }
 
   /* Presses: give under the finger (fast), spring back on release (slow); the glow fades out. */
-  .btn, .icon-btn, .chip-btn, .label-edit, .remind, .link-btn { transition: transform 520ms var(--spring), box-shadow 520ms var(--ease-out), background-color var(--t-short) var(--ease-out), color var(--t-short); }
-  .btn:not(:disabled):active, .icon-btn:active, .chip-btn:active, .label-edit:active, .remind:active, .link-btn:active { transform: scale(0.96); transition-duration: 110ms; transition-timing-function: var(--ease-out); }
+  .btn, .icon-btn, .chip-btn, .purpose, .label-edit, .remind, .link-btn { transition: transform 520ms var(--spring), box-shadow 520ms var(--ease-out), background-color var(--t-short) var(--ease-out), color var(--t-short); }
+  .btn:not(:disabled):active, .icon-btn:active, .chip-btn:active, .purpose:active, .label-edit:active, .remind:active, .link-btn:active { transform: scale(0.96); transition-duration: 110ms; transition-timing-function: var(--ease-out); }
   .btn-primary:not(:disabled):active { box-shadow: 0 1px 1px rgba(0, 0, 0, 0.14), 0 1px 4px color-mix(in srgb, var(--brand) 18%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
   .btn::after { transition: opacity 600ms var(--ease-out); }
   .btn:not(:disabled):active::after { transition-duration: 80ms; }

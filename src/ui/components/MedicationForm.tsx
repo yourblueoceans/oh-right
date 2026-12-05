@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { parseExpiry } from '../../domain/ready';
-import { DOSE_UNITS, MED_FORMS, type DoseUnit, type MedForm, type Medication, type Patient, type ScheduleKind } from '../../domain/types';
+import { DOSE_UNITS, MED_FORMS, type DoseUnit, type MedForm, type Medication, type Patient } from '../../domain/types';
+import { fieldsFor, MED_USES, PURPOSE_MAX, PURPOSES, useOf, type MedUse } from '../../domain/use';
 import type { MedicationInput } from '../../data/repo';
 import { Field } from './Common';
 
@@ -39,14 +40,23 @@ export function MedicationForm({
   // Older medicines have no kind: they open as "something else" with their unit as it was.
   const [form, setForm] = useState<MedForm | null>(initial ? (initial.form ?? 'other') : null);
   const [strength, setStrength] = useState(initial?.strength ?? '');
-  const [emergency, setEmergency] = useState(initial?.emergency ?? false);
   const [expires, setExpires] = useState(initial?.expires ?? '');
   const [place, setPlace] = useState(initial?.place ?? '');
   const kind = MED_FORMS.find((f) => f.form === form);
   const [interval, setInterval] = useState(initial?.interval_hours != null ? String(initial.interval_hours) : '');
   const [maxDay, setMaxDay] = useState(initial?.max_doses_per_day != null ? String(initial.max_doses_per_day) : '');
   const [note, setNote] = useState(initial?.plan_note ?? '');
-  const [schedule, setSchedule] = useState<ScheduleKind | null>(initial?.schedule ?? null);
+  // First question: how is it given? It decides which of the fields below are asked.
+  const [use, setUse] = useState<MedUse | null>(initial ? useOf(initial) : null);
+  const emergency = use === 'emergency';
+  const [purpose, setPurpose] = useState(initial?.purpose ?? '');
+  // A purpose that isn't one of the chips was typed: open the box with it in.
+  const [purposeTyped, setPurposeTyped] = useState(
+    !!initial?.purpose && !Object.values(PURPOSES).some((l) => l.includes(initial.purpose)),
+  );
+  const chips = PURPOSES[use ?? 'scheduled'];
+  // "Every 8 hours" on a schedule; "at least 4 hours apart" for fever medicine.
+  const gapLabel = use === 'as_needed' ? 'At least __ hours apart' : 'Every __ hours';
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -56,14 +66,14 @@ export function MedicationForm({
     const iv = parseOptNumber(interval);
     const mx = parseOptNumber(maxDay);
     if (!patientId) return setError('Choose who this medicine is for.');
+    if (!use) return setError('Choose how it is given: on a schedule, only when needed, or for emergencies.');
     if (!name.trim()) return setError('Enter the medicine name.');
     if (!form) return setError('Choose what kind of medicine it is.');
     if (!(amt > 0)) return setError('Enter the dose amount.');
     if (!unit) return setError('Choose a unit.');
-    if (!schedule) return setError('Choose how the label says to give it.');
-    if (iv === 'bad') return setError('"Every __ hours" must be a number, or leave it empty.');
+    if (!emergency && iv === 'bad') return setError(`"${gapLabel}" must be a number, or leave it empty.`);
     if (emergency && expires.trim() && !parseExpiry(expires)) return setError('Enter the expiry month as it is printed on the box, or leave it empty.');
-    if (mx === 'bad' || (mx != null && !Number.isInteger(mx))) return setError('"Most a day" must be a whole number, or leave it empty.');
+    if (!emergency && (mx === 'bad' || (mx != null && !Number.isInteger(mx)))) return setError('"Most a day" must be a whole number, or leave it empty.');
     setBusy(true);
     try {
       await onSubmit({
@@ -71,17 +81,18 @@ export function MedicationForm({
         name: name.trim(),
         dose_amount: amt,
         dose_unit: unit,
-        interval_hours: iv,
-        max_doses_per_day: mx,
+        // An emergency medicine has no schedule, so nothing warns "too soon" on a second pen.
+        interval_hours: emergency || iv === 'bad' ? null : iv,
+        max_doses_per_day: emergency || mx === 'bad' ? null : mx,
         plan_note: note.trim(),
         form,
         strength: strength.trim(),
-        emergency,
+        purpose: purpose.trim(),
+        ...fieldsFor(use),
         // Kept as typed when it isn't an emergency medicine any more, so turning it back on loses nothing.
         expires: expires.trim(),
         place: place.trim(),
         archived: initial?.archived ?? false,
-        schedule,
       });
     } catch (e) {
       console.error(e);
@@ -106,6 +117,29 @@ export function MedicationForm({
           </select>
         </Field>
       )}
+      <fieldset className="seg-field">
+        <legend>How is it given?</legend>
+        <div className="uses" role="radiogroup">
+          {MED_USES.map((u) => (
+            <label key={u.use} className={`seg-opt ${use === u.use ? 'on' : ''}`}>
+              <input
+                type="radio"
+                name="use"
+                value={u.use}
+                checked={use === u.use}
+                onChange={() => {
+                  setUse(u.use);
+                  // A chip from the other list doesn't fit any more; typed text stays.
+                  if (!purposeTyped && purpose && !PURPOSES[u.use].includes(purpose)) setPurpose('');
+                }}
+                data-testid={`med-schedule-${u.use}`}
+              />
+              <span className="seg-label">{u.label}</span>
+              <span className="seg-eg">{u.eg}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <Field label="Medicine name">
         <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="As written on the label" data-testid="med-name" />
       </Field>
@@ -122,8 +156,8 @@ export function MedicationForm({
                 onChange={() => {
                   setForm(f.form);
                   setUnit(f.unit);
-                  // A new auto-injector is almost always an emergency pen: start it ticked.
-                  if (!initial && f.form === 'injector') setEmergency(true);
+                  // A new auto-injector is almost always an emergency pen.
+                  if (!initial && !use && f.form === 'injector') setUse('emergency');
                 }}
                 data-testid={`med-kind-${f.form}`}
               />
@@ -140,6 +174,54 @@ export function MedicationForm({
           </p>
         )}
       </fieldset>
+      <fieldset className="seg-field">
+        <legend>What is it for?</legend>
+        <div className="purposes">
+          {chips.map((c) => {
+            const on = !purposeTyped && purpose === c;
+            return (
+              <button
+                key={c}
+                type="button"
+                className="purpose"
+                aria-pressed={on}
+                onClick={() => {
+                  setPurposeTyped(false);
+                  setPurpose(on ? '' : c);
+                }}
+                data-testid={`med-purpose-${c}`}
+              >
+                {c}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            className="purpose"
+            aria-pressed={purposeTyped}
+            onClick={() => {
+              setPurposeTyped(!purposeTyped);
+              setPurpose('');
+            }}
+            data-testid="med-purpose-other"
+          >
+            Something else
+          </button>
+        </div>
+        {purposeTyped && (
+          <input
+            className="purpose-text"
+            value={purpose}
+            maxLength={PURPOSE_MAX}
+            autoFocus
+            onChange={(e) => setPurpose(e.target.value)}
+            placeholder="e.g. Ear infection"
+            aria-label="What it's for"
+            data-testid="med-purpose-text"
+          />
+        )}
+        <p className="field-hint">Optional. Shown under the name so two medicines don’t get mixed up.</p>
+      </fieldset>
       {form && (
         <Field label="Strength on the label" hint="Optional. Helps the next person check it's the same medicine.">
           <input
@@ -151,31 +233,22 @@ export function MedicationForm({
           />
         </Field>
       )}
-      {form && (
+      {form && emergency && (
         <div className="emergency-field">
-          <label className="check">
-            <input type="checkbox" checked={emergency} onChange={(e) => setEmergency(e.target.checked)} data-testid="med-emergency" />
-            <span>
-              Emergency medicine
-              <span className="field-hint">Like an EpiPen or rescue inhaler. Home shows its expiry date and where it is kept.</span>
-            </span>
-          </label>
-          {emergency && (
-            <div className="row">
-              <Field label="Expires" hint="Month on the box or pen">
-                <input type="month" value={expires} onChange={(e) => setExpires(e.target.value)} placeholder="2027-03" data-testid="med-expires" />
-              </Field>
-              <Field label="Kept at" hint="Optional">
-                <input value={place} maxLength={30} list="med-places" onChange={(e) => setPlace(e.target.value)} placeholder="School" data-testid="med-place" />
-              </Field>
-              <datalist id="med-places">
-                <option value="Home" />
-                <option value="School" />
-                <option value="Backpack" />
-                <option value="Car" />
-              </datalist>
-            </div>
-          )}
+          <div className="row">
+            <Field label="Expires" hint="Month on the box or pen">
+              <input type="month" value={expires} onChange={(e) => setExpires(e.target.value)} placeholder="2027-03" data-testid="med-expires" />
+            </Field>
+            <Field label="Kept at" hint="Optional">
+              <input value={place} maxLength={30} list="med-places" onChange={(e) => setPlace(e.target.value)} placeholder="School" data-testid="med-place" />
+            </Field>
+            <datalist id="med-places">
+              <option value="Home" />
+              <option value="School" />
+              <option value="Backpack" />
+              <option value="Car" />
+            </datalist>
+          </div>
         </div>
       )}
       {form && (
@@ -204,38 +277,16 @@ export function MedicationForm({
           )}
         </div>
       )}
-      <fieldset className="seg-field">
-        <legend>How does the label say to give it?</legend>
-        <div className="seg" role="radiogroup">
-          {(
-            [
-              ['scheduled', 'At set times', 'e.g. "every 8 hours for 10 days"'],
-              ['as_needed', 'Only when needed', 'e.g. "as needed for fever"'],
-            ] as const
-          ).map(([k, label, eg]) => (
-            <label key={k} className={`seg-opt ${schedule === k ? 'on' : ''}`}>
-              <input
-                type="radio"
-                name="schedule"
-                value={k}
-                checked={schedule === k}
-                onChange={() => setSchedule(k)}
-                data-testid={`med-schedule-${k}`}
-              />
-              <span className="seg-label">{label}</span>
-              <span className="seg-eg">{eg}</span>
-            </label>
-          ))}
+      {!emergency && (
+        <div className="row">
+          <Field label={gapLabel} hint="Optional">
+            <input inputMode="decimal" value={interval} onChange={(e) => setInterval(e.target.value)} data-testid="med-interval" />
+          </Field>
+          <Field label="Most a day" hint="Optional">
+            <input inputMode="numeric" value={maxDay} onChange={(e) => setMaxDay(e.target.value)} data-testid="med-max" />
+          </Field>
         </div>
-      </fieldset>
-      <div className="row">
-        <Field label="Every __ hours" hint="Optional">
-          <input inputMode="decimal" value={interval} onChange={(e) => setInterval(e.target.value)} data-testid="med-interval" />
-        </Field>
-        <Field label="Most a day" hint="Optional">
-          <input inputMode="numeric" value={maxDay} onChange={(e) => setMaxDay(e.target.value)} data-testid="med-max" />
-        </Field>
-      </div>
+      )}
       <Field label="Note" hint='Optional, e.g. "with food, 10 days". The app does not read this.'>
         <input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
       </Field>

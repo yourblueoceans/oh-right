@@ -531,6 +531,8 @@ export interface RecordDoseInput {
   source: DoseSource;
   stickerId: string | null;
   notices: NoticeKind[];
+  /** When it was given, if earlier than now. Defaults to the moment of the tap. */
+  givenAtMs?: number;
 }
 
 /**
@@ -550,7 +552,7 @@ export function recordDose(input: RecordDoseInput, onError: (e: unknown) => void
     caregiver_name: input.caregiverName,
     dose_amount: input.doseAmount,
     dose_unit: input.medication.dose_unit,
-    given_at_ms: clock.now(),
+    given_at_ms: input.givenAtMs ?? clock.now(),
     source: input.source,
     sticker_id: input.stickerId,
     status: 'given',
@@ -610,6 +612,25 @@ export function undoDose(gid: string, doseId: string, myName: string, onError: (
   }).catch(onError);
 }
 
+/** Managers can move a record from the last 24 hours to another time in the last 24 hours. */
+export const TIME_CHANGE_WINDOW_MS = 24 * 3_600_000;
+
+export function changeDoseTime(
+  gid: string,
+  dose: { id: string; givenAtMs: number },
+  toMs: number,
+  myName: string,
+  onError: (e: unknown) => void,
+): void {
+  updateDoc(doc(db, 'groups', gid, 'doses', dose.id), {
+    given_at: Timestamp.fromMillis(toMs),
+    given_at_before: Timestamp.fromMillis(dose.givenAtMs),
+    time_changed_at: serverTimestamp(),
+    time_changed_by: myUid(),
+    time_changed_by_name: myName,
+  }).catch(onError);
+}
+
 // ---------------------------------------------------------------- live group subscription
 
 export interface GroupSnapshot {
@@ -645,6 +666,9 @@ function toDose(s: QueryDocumentSnapshot<DocumentData>): DoseEvent {
     undone_by: d.undone_by ?? null,
     undone_by_name: d.undone_by_name ?? null,
     notices_shown: d.notices_shown ?? [],
+    timeChangedAtMs: tsMs(d.time_changed_at),
+    time_changed_by_name: d.time_changed_by_name ?? null,
+    givenAtBeforeMs: tsMs(d.given_at_before),
     pending: s.metadata.hasPendingWrites,
   };
 }

@@ -329,6 +329,48 @@ describe('dose events', () => {
     await assertFails(updateDoc(doc(db('grandma'), 'groups', GID, 'doses', 'd1'), { dose_amount: 125 }));
   });
 
+  it('a manager can move a recent record to an earlier time, leaving a trace', async () => {
+    await fullFamily();
+    const was = Timestamp.fromMillis(Date.now() - 60_000);
+    await setDoc(doc(db('dad'), 'groups', GID, 'doses', 'd1'), dose('dad', 'd1', { given_at: was }));
+    const to = Timestamp.fromMillis(Date.now() - 2 * 3_600_000);
+    const change = (uid: string, name: string, extra: Record<string, unknown> = {}) => ({
+      given_at: to, given_at_before: was, time_changed_at: serverTimestamp(), time_changed_by: uid, time_changed_by_name: name, ...extra,
+    });
+    // Must name the person changing it, keep the time before, and stay in the last 24 hours.
+    await assertFails(updateDoc(doc(db('mom'), 'groups', GID, 'doses', 'd1'), change('dad', 'Dad')));
+    await assertFails(updateDoc(doc(db('mom'), 'groups', GID, 'doses', 'd1'), change('mom', 'Mom', { given_at_before: to })));
+    await assertFails(updateDoc(doc(db('mom'), 'groups', GID, 'doses', 'd1'), change('mom', 'Mom', { given_at: Timestamp.fromMillis(Date.now() - 25 * 3_600_000) })));
+    await assertFails(updateDoc(doc(db('mom'), 'groups', GID, 'doses', 'd1'), change('mom', 'Mom', { given_at: Timestamp.fromMillis(Date.now() + 3_600_000) })));
+    await assertFails(updateDoc(doc(db('mom'), 'groups', GID, 'doses', 'd1'), change('mom', 'Mom', { dose_amount: 1 })));
+    await assertSucceeds(updateDoc(doc(db('mom'), 'groups', GID, 'doses', 'd1'), change('mom', 'Mom')));
+  });
+
+  it('a helper cannot change a time, and nobody can write a fake "time changed" at create', async () => {
+    await fullFamily();
+    const was = Timestamp.now();
+    await setDoc(doc(db('grandma'), 'groups', GID, 'doses', 'd1'), dose('grandma', 'd1', { given_at: was }));
+    await assertFails(
+      updateDoc(doc(db('grandma'), 'groups', GID, 'doses', 'd1'), {
+        given_at: Timestamp.fromMillis(Date.now() - 3_600_000), given_at_before: was,
+        time_changed_at: serverTimestamp(), time_changed_by: 'grandma', time_changed_by_name: 'Grandma',
+      }),
+    );
+    await assertFails(setDoc(doc(db('dad'), 'groups', GID, 'doses', 'd2'), dose('dad', 'd2', { time_changed_by: 'dad' })));
+  });
+
+  it('records older than 24 hours keep their time', async () => {
+    await fullFamily();
+    const was = Timestamp.fromMillis(Date.now() - 30 * 3_600_000);
+    await setDoc(doc(db('dad'), 'groups', GID, 'doses', 'd1'), dose('dad', 'd1', { given_at: was }));
+    await assertFails(
+      updateDoc(doc(db('mom'), 'groups', GID, 'doses', 'd1'), {
+        given_at: Timestamp.fromMillis(Date.now() - 3_600_000), given_at_before: was,
+        time_changed_at: serverTimestamp(), time_changed_by: 'mom', time_changed_by_name: 'Mom',
+      }),
+    );
+  });
+
   it('nobody can delete a record', async () => {
     await fullFamily();
     await setDoc(doc(db('dad'), 'groups', GID, 'doses', 'd1'), dose('dad', 'd1'));

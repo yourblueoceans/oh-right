@@ -8,6 +8,7 @@ import type { AppCtx } from '../App';
 import { useDialog, useExit, useNow } from '../hooks';
 import { PersonChip, personIndex } from './Common';
 import type { NoticeKind } from '../../domain/types';
+import { WhenPicker, whenMs, whenValid, type When } from './WhenPicker';
 
 const noticeTitle: Record<NoticeKind, string> = {
   too_soon: 'Earlier than your plan',
@@ -40,23 +41,31 @@ export function ConfirmDose({
   const [editing, setEditing] = useState(false);
   const [amountText, setAmountText] = useState(String(med.dose_amount));
   const amount = Number(amountText);
+  // Default is the moment of the tap; "Earlier?" is for a dose given before it was logged.
+  const [when, setWhen] = useState<When>({ kind: 'now' });
+  const [pickingTime, setPickingTime] = useState(false);
+  const givenAt = whenMs(when, now) ?? now;
+  const timeOk = whenValid(when, now);
   const patient = ctx.snap.patients.find((p) => p.id === med.patient_id);
   const myId = ctx.user.uid;
   const manyChildren = new Set(ctx.snap.medications.filter((m) => !m.archived).map((m) => m.patient_id)).size > 1;
 
   const notices = useMemo(
-    () => computeNotices({ medication: med, events: ctx.snap.doses, nowMs: now, myId, enteredAmount: amount }),
-    [med, ctx.snap.doses, now, myId, amount],
+    () => computeNotices({ medication: med, events: ctx.snap.doses, nowMs: now, myId, enteredAmount: amount, givenAtMs: givenAt }),
+    [med, ctx.snap.doses, now, myId, amount, givenAt],
   );
   const last = lastDose(ctx.snap.doses, med.id);
 
   function mark() {
     // One tap records once, even while the sheet is sliding away.
     if (!(amount > 0) || closing) return;
+    const tapMs = clock.now();
+    if (!whenValid(when, tapMs)) return;
+    const at = when.kind === 'now' ? undefined : whenMs(when, tapMs)!;
     // A short tap of the motor where the phone supports it (Android); iPhone browsers ignore it.
     navigator.vibrate?.(12);
     // Re-check at the exact moment of the tap so the saved notices match what was on screen.
-    const shown = computeNotices({ medication: med, events: ctx.snap.doses, nowMs: clock.now(), myId, enteredAmount: amount });
+    const shown = computeNotices({ medication: med, events: ctx.snap.doses, nowMs: tapMs, myId, enteredAmount: amount, givenAtMs: at });
     const gid = ctx.snap.group!.id;
     const id = recordDose(
       {
@@ -67,6 +76,7 @@ export function ConfirmDose({
         source,
         stickerId,
         notices: shown.map((n) => n.kind),
+        givenAtMs: at,
       },
       (e) => {
         console.error(e);
@@ -78,7 +88,7 @@ export function ConfirmDose({
     );
     ctx.showToast({
       key: Date.now(),
-      text: `Recorded · ${med.name} ${amount} ${med.dose_unit}`,
+      text: `${at == null ? 'Recorded' : `Recorded for ${formatClock(at)}`}\u00a0· ${med.name} ${amount} ${med.dose_unit}`,
       // Spec [guess]: helpers can't undo, not even their own record.
       onUndo: ctx.isManager ? () => undoDose(gid, id, ctx.me.display_name, console.error) : undefined,
     });
@@ -131,6 +141,18 @@ export function ConfirmDose({
             'No doses logged yet.'
           )}
         </p>
+        {pickingTime ? (
+          <WhenPicker value={when} onChange={setWhen} nowMs={now} />
+        ) : (
+          <p className="sheet-when" data-testid="confirm-when">
+            <span>
+              Given <b>now</b>
+            </span>
+            <button type="button" className="link-btn" onClick={() => setPickingTime(true)} data-testid="change-time">
+              Earlier?
+            </button>
+          </p>
+        )}
         {med.interval_hours == null && med.max_doses_per_day == null && <p className="muted small">No schedule set</p>}
 
         {notices.length > 0 && (
@@ -147,7 +169,7 @@ export function ConfirmDose({
         {med.plan_note && <p className="muted small">Note: {med.plan_note}</p>}
 
         <div className={`sheet-actions${overflowing ? ' is-floating' : ''}`}>
-          <button className="btn btn-primary btn-xl" onClick={mark} disabled={!(amount > 0) || closing} data-testid="mark-given">
+          <button className="btn btn-primary btn-xl" onClick={mark} disabled={!(amount > 0) || !timeOk || closing} data-testid="mark-given">
             Mark as given
           </button>
           <div className="sheet-row">

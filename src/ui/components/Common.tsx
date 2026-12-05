@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DISCLAIMER_CHECKBOX, DISCLAIMER_TEXT } from '../../config';
 import type { ConnState } from '../hooks';
 import type { Member } from '../../domain/types';
@@ -144,4 +144,45 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
       {hint && <span className="field-hint">{hint}</span>}
     </label>
   );
+}
+
+/** What each rolling number last showed, so a card that re-mounts for a new record still rolls. */
+const lastShown = new Map<string, string>();
+
+/**
+ * Text whose digits roll into place when they change (the minute ticking over, a count going
+ * up when a record arrives), the way a clock face turns. Only the digits that changed move;
+ * nothing moves the first time a number is shown, and nothing at all under Reduce Motion (CSS).
+ * `id` names the number (for example a medicine's count today) so the change is seen even when
+ * the element is new.
+ */
+export function Roll({ text, id }: { text: string; id?: string }) {
+  const shown = useRef(false);
+  const [before] = useState(() => (id ? lastShown.get(id) : undefined));
+  useEffect(() => {
+    shown.current = true;
+  }, []);
+  useEffect(() => {
+    if (id) lastShown.set(id, text);
+  }, [id, text]);
+  const chars = Array.from(text);
+  const prev = before == null ? null : Array.from(before);
+  return (
+    <span className="roll">
+      {chars.map((ch, i) => {
+        const fromRight = chars.length - i;
+        const changedSinceLast = !!prev && prev[prev.length - fromRight] !== ch;
+        // Keyed from the right, so 9 → 10 rolls the new tens digit and the ones digit, and 10 → 11 only the ones.
+        return <RollChar key={`${fromRight}:${ch}`} ch={ch} animate={shown.current || changedSinceLast} />;
+      })}
+    </span>
+  );
+}
+
+function RollChar({ ch, animate }: { ch: string; animate: boolean }) {
+  // Decided once, when this character first appears.
+  const [rolls] = useState(animate);
+  // Only digits roll; words stay plain text so they wrap and read as before.
+  if (!/[0-9]/.test(ch)) return <>{ch}</>;
+  return <span className={rolls ? 'roll-ch roll-in' : 'roll-ch'}>{ch}</span>;
 }

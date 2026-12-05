@@ -84,3 +84,35 @@ test('a new toast that replaces one mid-exit keeps its own Undo window', async (
   await mom.waitForTimeout(1000);
   await expect(mom.getByTestId('toast').getByRole('button', { name: 'Undo' })).toBeVisible();
 });
+
+test('opening the app plays the read-back only on a card with a dose you have not seen', async ({ browser }) => {
+  const { mom, dad } = await setUp(browser, 'no-preference');
+  // Nothing new: the screen stays still.
+  await mom.reload();
+  await expect(mom.getByTestId('med-card-Amoxicillin')).toBeVisible();
+  await expect(mom.locator('.label.look')).toHaveCount(0);
+  await expect(mom.locator('.look-title')).toHaveCount(0);
+  // Dad gives a dose while Mom's app is closed; when she opens it, that card reads itself back.
+  const ctx = mom.context();
+  await mom.close();
+  await give(dad);
+  await expect(dad.getByTestId('timeline-item')).toHaveCount(1);
+  const again = await ctx.newPage();
+  await again.goto('/home');
+  await expect(again.getByTestId('med-card-Amoxicillin')).toHaveAttribute('data-new', 'true', { timeout: 5000 });
+  await expect(again.getByTestId('med-card-Amoxicillin')).toHaveClass(/\blook\b/);
+});
+
+test('a count that goes up rolls only its changed digit, and the record lands in its card', async ({ browser }) => {
+  const { mom, dad } = await setUp(browser, 'no-preference');
+  const count = dad.getByTestId('med-card-Amoxicillin').getByTestId('today-count');
+  await give(mom);
+  await expect(count).toHaveText('1 today', { timeout: 3000 });
+  await give(mom);
+  await expect(count).toHaveText('2 today', { timeout: 3000 });
+  // Only the "2" rolled in; the words are plain text and read the same as before.
+  await expect(count.locator('.roll-in')).toHaveText('2');
+  // On Mom's phone the sheet is gone and the card shows her dose.
+  await expect(mom.getByTestId('confirm')).toHaveCount(0);
+  await expect(mom.getByTestId('med-card-Amoxicillin').getByTestId('card-last')).toContainText('Mom');
+});

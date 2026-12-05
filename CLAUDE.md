@@ -64,7 +64,7 @@ Never give or imply a dose recommendation; warnings stay soft ("Logged 3 times t
 - Touch targets at least 48×48px, primary action within thumb reach at the bottom.
 - Every dialog: Esc closes, focus moves in, and returns to the button that opened it.
 - Visible focus ring (`--ring`) on everything focusable.
-- Motion only shows cause and effect: a dose landing, a record arriving from the other phone, a sheet opening, the read-back of a card when the app opens. Use the springs in `styles.css` (`--spring`, `--spring-calm`, about 1% overshoot or none); never a visible bounce. Presses give under the finger fast (~110ms) and settle back slower. Nothing moves under `prefers-reduced-motion`.
+- Motion only shows cause and effect: a dose landing in its card, a record arriving from the other phone, a number rolling when it changes, a sheet opening, a sticker's label pressing on, and the read-back of a card that has a dose you haven't seen yet. Opening the app with nothing new moves nothing. Use the springs in `styles.css` (`--spring`, `--spring-calm`, about 1% overshoot or none); never a visible bounce. Presses give under the finger fast (~110ms) and settle back slower. Nothing moves under `prefers-reduced-motion`.
 - Night mode is dim and warm; check contrast in both schemes (WCAG AA, 4.5:1 for text).
 
 ## Before you open a UI pull request

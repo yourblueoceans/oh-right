@@ -621,17 +621,13 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Each look (opening the app, or back after a while): the cards come up into place one by
-     one, then the medicine name and dose get a soft wash of colour: read this first. */
-  .label.look { animation: card-in var(--t-long) calc(60ms + var(--i, 0) * 90ms) var(--spring) backwards; }
-  /* Then a read-back, in the order a parent checks a label: who, which medicine, how much,
-     when last, how many today. Each one lifts a little in brand colour and settles back. */
-  .look-title { animation: emph-title 1300ms 160ms var(--ease-out) backwards; }
+  /* Opening the app with a dose you haven't seen (given on the other phone while yours was
+     away): that card reads itself back once, in the order a parent checks a label. The name
+     gets a marker stroke, then the time lifts in brand colour, then who gave it. Cards with
+     nothing new stay still, so a tired parent opening the app at 3 AM isn't shown a show. */
   .label.look .hl::after { animation: marker 1900ms calc(480ms + var(--i, 0) * 160ms) var(--ease-out) backwards; }
-  .label.look .label-dose { animation: emph-pop 1000ms calc(760ms + var(--i, 0) * 160ms) var(--ease-out) backwards; }
-  .label.look .ago { animation: emph-pop 1000ms calc(940ms + var(--i, 0) * 160ms) var(--ease-out) backwards; }
-  .label.look .today-count { animation: chip-pop 900ms calc(1100ms + var(--i, 0) * 160ms) var(--spring) backwards; }
-  .label.look .plan-txt .due { animation: due-glow 1600ms calc(1240ms + var(--i, 0) * 160ms) var(--ease-out) backwards; }
+  .label.look .ago { animation: emph-pop 1000ms calc(760ms + var(--i, 0) * 160ms) var(--ease-out) backwards; }
+  .label.look .who .chip { animation: chip-in 700ms calc(980ms + var(--i, 0) * 160ms) var(--spring) backwards; }
   /* Just recorded: the time lifts once while the check draws. */
   .last-row.fresh .ago { animation: emph-pop 1000ms 160ms var(--ease-out) backwards; }
 
@@ -680,6 +676,21 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
   .report-med { animation: card-in var(--t-long) var(--spring) backwards; }
   .report-med + .report-med { animation-delay: 120ms; }
 
+  /* Numbers that change roll into place: the minute ticking over, a count going up. */
+  .roll-in { animation: roll-in 420ms var(--spring) backwards; }
+
+  /* Mark as given: the sheet drops away and its medicine line lands in the card it belongs to
+     (a view transition, where the browser has one). Then the card's check draws. */
+  ::view-transition-group(dose-land) { animation-duration: 640ms; animation-timing-function: var(--spring); }
+  ::view-transition-old(dose-land) { animation: land-out 150ms 300ms var(--ease-in) both; }
+  ::view-transition-new(dose-land) { animation: land-in 180ms 290ms var(--ease-out) both; }
+  ::view-transition-old(dose-sheet) { animation: sheet-out 320ms var(--ease-in) both; }
+  html[data-nav='land']::view-transition-old(root) { animation: land-dim 320ms var(--ease-in) both; }
+  html[data-nav='land']::view-transition-new(root) { animation: none; }
+
+  /* Opened from a sticker: the label is pressed on once, the way a sticker goes down. */
+  .sheet[data-via='sticker'] .sheet-title { animation: stamp 640ms 260ms var(--spring) backwards; transform-origin: 24px 60%; }
+
   /* Presses: give under the finger (fast), spring back on release (slow); the glow fades out. */
   .btn, .icon-btn, .chip-btn, .label-edit, .remind, .link-btn { transition: transform 520ms var(--spring), box-shadow 520ms var(--ease-out), background-color var(--t-short) var(--ease-out), color var(--t-short); }
   .btn:not(:disabled):active, .icon-btn:active, .chip-btn:active, .label-edit:active, .remind:active, .link-btn:active { transform: scale(0.96); transition-duration: 110ms; transition-timing-function: var(--ease-out); }
@@ -693,14 +704,9 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 }
 
 @keyframes card-in { from { opacity: 0; transform: translateY(18px) scale(0.985); filter: blur(4px); } }
-@keyframes emph-title {
-  0% { color: var(--text); transform: scale(1); }
-  28% { color: var(--brand); transform: scale(1.045); }
-  100% { color: var(--text); transform: scale(1); }
-}
 @keyframes emph-pop {
   0% { color: inherit; transform: scale(1); }
-  30% { color: var(--brand); transform: scale(1.12); }
+  30% { color: var(--brand); transform: scale(1.06); }
   100% { color: inherit; transform: scale(1); }
 }
 @keyframes marker {
@@ -709,17 +715,20 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
   70% { opacity: 1; transform: scaleX(1); }
   100% { opacity: 0; transform: scaleX(1); }
 }
-@keyframes chip-pop {
-  0% { transform: scale(0.7); opacity: 0; }
-  60% { box-shadow: 0 0 0 4px var(--ring); }
-  100% { box-shadow: 0 0 0 0 transparent; }
-}
-@keyframes due-glow {
-  0% { box-shadow: 0 0 0 0 var(--notice-bar); }
-  35% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--notice-bar) 35%, transparent); }
-  100% { box-shadow: 0 0 0 0 transparent; }
+@keyframes chip-in {
+  0% { transform: translateX(-8px) scale(0.85); opacity: 0; }
+  100% { transform: none; opacity: 1; }
 }
 
+@keyframes roll-in { from { transform: translateY(0.45em); opacity: 0; } }
+@keyframes land-out { to { opacity: 0; } }
+@keyframes land-in { from { opacity: 0; } }
+@keyframes land-dim { to { opacity: 0; } }
+@keyframes stamp {
+  0% { transform: scale(1.08) rotate(-2deg); opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
 @keyframes focus-in { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } }
 @keyframes mark-in { from { transform: scale(0.6); } }
 @keyframes draw { to { stroke-dashoffset: 0; } }
@@ -748,6 +757,9 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 @keyframes out-right { to { transform: translateX(6%); opacity: 0; } }
 @keyframes in-left { from { transform: translateX(-8%); opacity: 0; } }
 
+.roll-ch { display: inline-block; }
+/* A number and its unit never split across lines. */
+.roll, .ago-part { white-space: nowrap; }
 .ago-wrap { display: inline-flex; align-items: center; gap: 8px; }
 .done-mark { width: 26px; height: 26px; fill: none; stroke: var(--brand); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .toast { overflow: hidden; }

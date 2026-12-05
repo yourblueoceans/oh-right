@@ -311,7 +311,7 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
 .stat + .stat { border-left: 1px solid var(--line); padding-left: 12px; }
 .stat-n { white-space: nowrap; font-size: 1.75rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
 .stat-n small { font-size: 0.95rem; font-weight: 700; color: var(--muted); letter-spacing: 0; }
-.stat-l { text-wrap: balance; font-size: 0.85rem; color: var(--muted); line-height: 1.25; }
+.stat-l { font-size: 0.8rem; color: var(--muted); line-height: 1.25; }
 .stat.warn .stat-n { color: var(--notice-ink); }
 .stat.warn .stat-n::after { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--notice-bar); margin-left: 6px; vertical-align: 0.35em; }
 .report-gap { margin: 4px 0 0; font-size: 0.9rem; color: var(--muted); }

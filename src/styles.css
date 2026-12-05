@@ -30,6 +30,7 @@
   --wash: rgba(30, 91, 76, 0.1);
   --ring: rgba(30, 91, 76, 0.18);
   --shadow: 0 1px 2px rgba(24, 33, 29, 0.05), 0 6px 20px rgba(24, 33, 29, 0.06);
+  --glass: rgba(245, 243, 237, 0.72);
   /* A pharmacist's highlighter on the label. */
   --marker: rgba(62, 178, 138, 0.42);
   color-scheme: light dark;
@@ -54,6 +55,7 @@
     --wash: rgba(127, 195, 173, 0.12);
     --ring: rgba(127, 195, 173, 0.22);
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+    --glass: rgba(13, 17, 16, 0.7);
     --marker: rgba(127, 195, 173, 0.34);
     --notice-bg: #2e2711;
     --notice-ink: #f0da98;
@@ -96,13 +98,16 @@ p { margin: 0 0 0.75rem; text-wrap: pretty; }
 .mono { font-family: ui-monospace, Menlo, monospace; }
 .error { color: var(--danger); font-weight: 700; }
 .kicker { font-size: 0.9rem; font-weight: 700; color: var(--muted); }
+.kicker-row { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 
 /* header */
 .header {
   position: sticky; top: 0; z-index: 5;
   display: flex; align-items: center; gap: 8px;
   padding: calc(10px + env(safe-area-inset-top)) 18px 10px; margin-inline: -18px;
-  background: var(--bg); border-bottom: 1px solid var(--line);
+  /* Glass bar over the content, as in iOS 26: content scrolls softly beneath it. */
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5);
   margin-bottom: 8px;
 }
 .brand { font-weight: 800; color: var(--brand); }
@@ -141,6 +146,15 @@ p { margin: 0 0 0.75rem; text-wrap: pretty; }
   font: inherit; font-weight: 800; padding: 12px 18px; min-height: 48px;
   position: relative; overflow: hidden; isolation: isolate; -webkit-tap-highlight-color: transparent;
 }
+/* Press glow: a soft light where the finger lands (position set in main.tsx). */
+.btn::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at var(--px, 50%) var(--py, 50%), rgba(255, 255, 255, 0.3), transparent 62%);
+}
+.btn-ghost::after, .btn-outline::after, .btn-secondary::after, .btn-danger-soft::after {
+  background: radial-gradient(circle at var(--px, 50%) var(--py, 50%), var(--wash), transparent 62%);
+}
+.btn:not(:disabled):active::after { opacity: 1; }
 .btn:disabled { cursor: default; background: var(--track); color: var(--muted); border-color: transparent; }
 .btn-primary {
   background: var(--brand); color: var(--brand-ink); width: 100%;
@@ -202,11 +216,13 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
 .card { padding: 14px; }
 .label { overflow: hidden; }
 .label-head {
-  display: flex; justify-content: space-between; align-items: center; gap: 10px;
-  padding: 14px 16px 10px; border-bottom: 2px solid var(--text);
+  /* Printed Rx label: drug name, strength under it; Edit sits at the right across both lines. */
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; row-gap: 2px;
+  padding: 12px 16px 10px; border-bottom: 2px solid var(--text);
 }
-.label-name { font-size: 1.1rem; font-weight: 800; line-height: 1.2; overflow-wrap: break-word; margin: 0; min-width: 0; }
-.label-dose { font-weight: 800; white-space: nowrap; margin-left: auto; display: inline-block; transform-origin: right center; }
+/* Printed-label caps; wraps between words. Only a name longer than the whole line may split. */
+.label-name { grid-column: 1; font-size: 0.95rem; font-weight: 800; line-height: 1.25; letter-spacing: 0.05em; text-transform: uppercase; margin: 0; min-width: 0; overflow-wrap: break-word; }
+.label-dose { grid-column: 1; justify-self: start; font-size: 1.05rem; font-weight: 800; white-space: nowrap; transform-origin: left center; }
 .hl { position: relative; isolation: isolate; }
 .hl::after {
   content: ''; position: absolute; z-index: -1; left: -3px; right: -3px; bottom: -0.04em; height: 0.78em; border-radius: 4px;
@@ -215,6 +231,7 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
 .kicker-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .today-count {
   margin-left: auto; padding: 2px 9px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-weight: 800;
+  font-size: 0.9rem; letter-spacing: 0; text-transform: none;
   white-space: nowrap; display: inline-block;
 }
 .today-count.zero { background: var(--track); color: var(--muted); }
@@ -223,14 +240,14 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
 .ago { display: inline-block; }
 /* Edit: small and in the corner, far from "Log a dose", so a sleepy thumb doesn't hit it. */
 .label-edit {
-  position: relative; align-self: center; flex: none; margin: -10px -8px -10px 2px; min-height: 44px; min-width: 44px; padding: 0 10px;
+  position: relative; grid-column: 2; grid-row: 1 / span 2; align-self: stretch; margin: -12px -16px -10px 0; min-height: 48px; min-width: 64px; padding: 0 16px;
   background: none; border: 0; border-left: 1px solid var(--line); color: var(--brand); font: inherit; font-size: 0.9rem; font-weight: 800; cursor: pointer;
 }
 .label-head { position: relative; overflow: hidden; }
 .label-new { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand), var(--shadow); }
 .new-tag {
   display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; vertical-align: 1px;
-  background: var(--brand); color: var(--brand-ink); font-size: 0.85rem; font-weight: 800;
+  background: var(--brand); color: var(--brand-ink); font-size: 0.85rem; font-weight: 800; letter-spacing: 0; text-transform: none;
 }
 .plan-changed {
   margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--notice-bar) 45%, transparent);
@@ -281,7 +298,7 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
  * One rhythm: 4/8/12/16/24 px. Labels are muted and sentence case; values are body size.
  */
 .facts { display: grid; grid-template-columns: 4.9rem 1fr; gap: 6px 12px; margin: 0 0 16px; font-size: 0.94rem; }
-.facts dt { font-size: 0.9rem; font-weight: 700; color: var(--muted); padding-top: 1px; }
+.facts dt { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
 .facts dd { margin: 0; }
 .facts-people { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .report-person { display: inline-flex; align-items: center; gap: 6px; }
@@ -301,7 +318,7 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
 
 .chart { margin: 0 0 20px; }
 .chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 8px; flex-wrap: wrap; margin-bottom: 22px; }
-.chart-title { font-size: 0.9rem; font-weight: 700; color: var(--muted); }
+.chart-title { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .chart-key { display: inline-flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--muted); }
 .key-dash { display: inline-block; width: 14px; border-top: 1.5px dashed var(--text); }
 .key-amber { display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: var(--notice-bar); margin-left: 8px; }
@@ -397,7 +414,8 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 
 /* bottom sheet */
 .sheet-backdrop {
-  position: fixed; inset: 0; z-index: 20; background: rgba(12, 18, 16, 0.45);
+  position: fixed; inset: 0; z-index: 20; background: rgba(12, 18, 16, 0.4);
+  backdrop-filter: blur(6px) saturate(0.9); -webkit-backdrop-filter: blur(6px) saturate(0.9);
   display: flex; align-items: flex-end; justify-content: center;
 }
 .sheet {
@@ -466,7 +484,8 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
   bottom: calc(18px + env(safe-area-inset-bottom));
   width: calc(100% - 36px); max-width: 524px;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  background: var(--toast-bg); color: var(--toast-ink);
+  background: color-mix(in srgb, var(--toast-bg) 88%, transparent); color: var(--toast-ink);
+  backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4);
   border-radius: 18px; padding: 10px 10px 10px 18px; font-weight: 700;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
@@ -581,10 +600,12 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
   .report-med { animation: card-in var(--t-long) var(--spring) backwards; }
   .report-med + .report-med { animation-delay: 120ms; }
 
-  /* Presses: give under the finger (fast), spring back on release (slow). */
+  /* Presses: give under the finger (fast), spring back on release (slow); the glow fades out. */
   .btn, .icon-btn, .chip-btn, .label-edit, .remind, .link-btn { transition: transform 520ms var(--spring), box-shadow 520ms var(--ease-out), background-color var(--t-short) var(--ease-out), color var(--t-short); }
   .btn:not(:disabled):active, .icon-btn:active, .chip-btn:active, .label-edit:active, .remind:active, .link-btn:active { transform: scale(0.96); transition-duration: 110ms; transition-timing-function: var(--ease-out); }
   .btn-primary:not(:disabled):active { box-shadow: 0 1px 1px rgba(0, 0, 0, 0.14), 0 1px 4px color-mix(in srgb, var(--brand) 18%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+  .btn::after { transition: opacity 600ms var(--ease-out); }
+  .btn:not(:disabled):active::after { transition-duration: 80ms; }
   /* The card gives a touch with its main button, so the press feels physical. */
   .label { transition: transform 620ms var(--spring); }
   .label:has(.btn-primary:not(:disabled):active) { transform: scale(0.99); transition-duration: 140ms; transition-timing-function: var(--ease-out); }
@@ -628,8 +649,8 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
   40% { box-shadow: 0 0 0 8px var(--ring), 0 0 0 1px var(--brand); }
   100% { box-shadow: 0 0 0 14px transparent, 0 0 0 1px var(--brand); }
 }
-@keyframes backdrop-in { from { background-color: rgba(0, 0, 0, 0); } }
-@keyframes backdrop-out { to { background-color: rgba(0, 0, 0, 0); } }
+@keyframes backdrop-in { from { background-color: rgba(0, 0, 0, 0); backdrop-filter: blur(0); -webkit-backdrop-filter: blur(0); } }
+@keyframes backdrop-out { to { background-color: rgba(0, 0, 0, 0); backdrop-filter: blur(0); -webkit-backdrop-filter: blur(0); } }
 @keyframes sheet-in { from { transform: translateY(100%); } }
 @keyframes sheet-out { to { transform: translateY(100%); } }
 @keyframes arrive {

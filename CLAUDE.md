@@ -22,8 +22,16 @@ landing page.
 - One family: Atkinson Hyperlegible Next. Don't add a second font or a display face.
 - Numbers use `tabular-nums` (already on `:root`). Times read `2h 10m ago`, not `2 hours and 10 minutes ago`.
 - Use real typography: `…` not `...`, curly quotes in copy, a non-breaking space between a number and its unit (`5 mL`).
-- Body text at least 1rem; nothing a parent must read under 0.85rem.
-- Plain American English, sentence case. Same word for the same thing everywhere ("care team", never "care group").
+- Body text at least 1rem; nothing a parent must read under 0.85rem. Printed-label caps (below) may go to 0.8rem because capitals read larger.
+- Plain American English, sentence case in copy, buttons and headings. Same word for the same thing everywhere ("care team", never "care group").
+
+### The pharmacy label is our one signature
+Inside a medicine card (home and report), the drug name and short field labels
+(`LAST GIVEN`, `PLAN`, `GIVEN BY`, `DOSE TIMES`) are printed-label caps: 800 weight,
+0.05–0.06em tracking, muted ink for labels. That's what makes it look like a label and
+not a template. Use caps nowhere else: not on screen headings, chips, buttons or a
+child's name. The card head is always two lines, name then strength, with Edit at the
+right across both, so every card lines up whatever the name length.
 
 ### Copy that reads like a person wrote it
 Ban these in UI text: "Seamlessly", "Effortlessly", "Elevate", "Unlock", "Empower",
@@ -35,7 +43,8 @@ Never give or imply a dose recommendation; warnings stay soft ("Logged 3 times t
 ### Things that make a screen look AI-made (don't add more of them)
 - Colored side-tab borders (`border-left: 4px solid`) on cards or notices.
 - Gradient text, purple or blue gradients, glows behind cards, neon on dark.
-- A small uppercase, wide-tracked "eyebrow" label above every heading.
+- Glass cards. Glass is only for surfaces that float over scrolling content, as iOS 26 does: the sticky header, the toast, and the dimmed page behind a sheet.
+- A small uppercase, wide-tracked "eyebrow" label above every heading (field labels on the medicine card are the exception above).
 - "Big number + tiny label + three stat cards" as a default layout. Use it only where the number is the answer (the "last given" time).
 - Cards inside cards; every section in its own rounded box with a shadow.
 - Icons beside every heading or list item; emoji as icons.
@@ -52,7 +61,7 @@ Never give or imply a dose recommendation; warnings stay soft ("Logged 3 times t
 - Touch targets at least 48×48px, primary action within thumb reach at the bottom.
 - Every dialog: Esc closes, focus moves in, and returns to the button that opened it.
 - Visible focus ring (`--ring`) on everything focusable.
-- Motion only shows cause and effect (a dose landing on the list, a sheet opening): 150–250ms, ease-out, and nothing moves under `prefers-reduced-motion`.
+- Motion only shows cause and effect: a dose landing, a record arriving from the other phone, a sheet opening, the read-back of a card when the app opens. Use the springs in `styles.css` (`--spring`, `--spring-calm`, about 1% overshoot or none); never a visible bounce. Presses give under the finger fast (~110ms) and settle back slower. Nothing moves under `prefers-reduced-motion`.
 - Night mode is dim and warm; check contrast in both schemes (WCAG AA, 4.5:1 for text).
 
 ## Before you open a UI pull request

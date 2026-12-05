@@ -26,10 +26,10 @@ async function setUpWithEpiPen(page: Page, child = 'Jun') {
   await page.getByTestId('med-name').fill('EpiPen Jr');
   await page.getByTestId('med-kind-injector').check({ force: true });
   await page.getByTestId('med-amount').fill('1');
-  await page.getByTestId('med-emergency').check();
+  // An auto-injector is taken to be an emergency pen.
+  await expect(page.getByTestId('med-schedule-emergency')).toBeChecked();
   await page.getByTestId('med-expires').fill('2027-03');
   await page.getByTestId('med-place').fill('School');
-  await page.getByTestId('med-schedule-as_needed').check().catch(() => {});
   await page.getByTestId('med-save').click();
   await expect(page.getByTestId('open-school')).toBeVisible();
 }

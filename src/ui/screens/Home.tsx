@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { DoseEvent, Medication } from '../../domain/types';
 import { concurrentNotice, dedupeEvents, dosesToday, lastDose, nextPerPlan } from '../../domain/notices';
 import { elapsedParts, formatAgo, formatClock, isSameLocalDay, joinNames, startOfLocalDay } from '../../domain/time';
-import { undoDose } from '../../data/repo';
+import { TIME_CHANGE_WINDOW_MS, undoDose } from '../../data/repo';
+import { ChangeDoseTime } from '../components/ChangeDoseTime';
 import type { AppCtx } from '../App';
 import { ConfirmDose } from '../components/ConfirmDose';
 import { EditMedicine } from '../components/EditMedicine';
@@ -383,6 +384,7 @@ function addReminder(ctx: AppCtx, med: Medication, last: DoseEvent, at: number) 
 
 function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: number }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [moving, setMoving] = useState<DoseEvent | null>(null);
   const today = doses.filter((d) => d.givenAtMs >= startOfLocalDay(now));
   // When each record first appeared here. Records already on screen when it opened count as old,
   // so only ones that arrive later get the short "new" glow (kept while re-renders happen).
@@ -404,6 +406,8 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
       <ul data-testid="timeline">
         {today.map((d) => {
           const canUndo = ctx.isManager && d.status === 'given';
+          // Moving a record's time: managers, records from the last day that have reached the server.
+          const canMove = canUndo && !d.pending && now - d.givenAtMs < TIME_CHANGE_WINDOW_MS;
           return (
             <li
               key={d.id}
@@ -452,8 +456,26 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
                   Undone by {d.undone_by_name ?? 'someone'}
                 </span>
               )}
+              {d.status === 'given' && d.timeChangedAtMs != null && d.givenAtBeforeMs != null && (
+                <span className="tl-undone" data-testid="time-changed-by">
+                  Time changed by {d.time_changed_by_name ?? 'someone'}, was <span className="nw">{formatClock(d.givenAtBeforeMs)}</span>
+                </span>
+              )}
               {open === d.id && canUndo && (
                 <div className="tl-actions">
+                  {canMove && (
+                    <button
+                      className="btn btn-secondary"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setMoving(d);
+                        setOpen(null);
+                      }}
+                      data-testid="change-time-item"
+                    >
+                      Change time
+                    </button>
+                  )}
                   <button
                     className="btn btn-danger-soft"
                     onClick={(e) => {
@@ -471,6 +493,7 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
           );
         })}
       </ul>
+      {moving && <ChangeDoseTime ctx={ctx} dose={moving} onDone={() => setMoving(null)} />}
     </section>
   );
 }

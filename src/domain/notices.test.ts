@@ -42,6 +42,9 @@ function ev(p: Partial<DoseEvent> & { givenAtMs: number }): DoseEvent {
     undone_by: null,
     undone_by_name: null,
     notices_shown: [],
+    timeChangedAtMs: null,
+    time_changed_by_name: null,
+    givenAtBeforeMs: null,
     pending: false,
     ...p,
   };
@@ -151,5 +154,35 @@ describe('idempotency & helpers', () => {
   it('p95', () => {
     expect(p95([])).toBeNull();
     expect(p95(Array.from({ length: 20 }, (_, i) => i + 1))).toBe(19);
+  });
+});
+
+describe('computeNotices for an earlier time ("forgot to log it")', () => {
+  it('compares with the dose before that time, not the latest one', () => {
+    const events = [ev({ givenAtMs: NOW - 1 * H, caregiver_id: 'me' }), ev({ givenAtMs: NOW - 12 * H, caregiver_id: 'me' })];
+    // 9 h after the 12-h-ago dose and 2 h before the 1-h-ago one: closer than 8 h to the later dose.
+    const r = computeNotices({ medication: amox, events, nowMs: NOW, myId: 'me', enteredAmount: 250, givenAtMs: NOW - 3 * H });
+    expect(kinds(r)).toEqual(['too_soon']);
+    expect(r[0].text).toBe('Dad logged a dose at 2:00 PM, 2 h after this time. Your plan: every 8 hours.');
+  });
+
+  it('no gap notice when the earlier time fits the plan on both sides', () => {
+    const events = [ev({ givenAtMs: NOW - 20 * H, caregiver_id: 'me' })];
+    const r = computeNotices({ medication: amox, events, nowMs: NOW, myId: 'me', enteredAmount: 250, givenAtMs: NOW - 10 * H });
+    expect(r.find((x) => x.kind === 'too_soon')).toBeUndefined();
+  });
+
+  it('counts the day of the chosen time for the daily plan', () => {
+    const y = NOW - 24 * H; // yesterday 15:00
+    const events = [ev({ givenAtMs: y - 6 * H }), ev({ givenAtMs: y - 3 * H }), ev({ givenAtMs: y + 2 * H })];
+    const r = computeNotices({ medication: { ...amox, interval_hours: null }, events, nowMs: NOW, myId: 'me', enteredAmount: 250, givenAtMs: y + 6 * H });
+    const daily = r.find((x) => x.kind === 'over_daily');
+    expect(daily?.text).toBe('This would be dose 4 that day. Your plan: up to 3 a day.');
+  });
+
+  it('also_logged looks around the chosen time', () => {
+    const events = [ev({ givenAtMs: NOW - 2 * H + 2 * MIN, medication_id: 'tyl', caregiver_id: 'dad', caregiver_name: 'Dad' })];
+    const r = computeNotices({ medication: noPlan, events, nowMs: NOW, myId: 'me', enteredAmount: 5, givenAtMs: NOW - 2 * H });
+    expect(kinds(r)).toEqual(['also_logged']);
   });
 });

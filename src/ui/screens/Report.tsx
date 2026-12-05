@@ -99,7 +99,7 @@ export function Report({ ctx }: { ctx: AppCtx }) {
       lines.push(dayFmt(day));
       for (const e of [...list].reverse())
         lines.push(
-          `  ${formatClock(e.givenAtMs)}  ${e.medication_name} ${e.dose_amount} ${e.dose_unit}  ${e.caregiver_name}${e.status === 'undone' ? ' (undone)' : ''}`,
+          `  ${formatClock(e.givenAtMs)}  ${e.medication_name} ${e.dose_amount} ${e.dose_unit}  ${e.caregiver_name}${e.status === 'undone' ? ' (undone)' : ''}${timeNote(e) ? ` (${timeNote(e)})` : ''}`,
         );
     }
     return lines.join('\n');
@@ -192,6 +192,7 @@ export function Report({ ctx }: { ctx: AppCtx }) {
                     <td>
                       {e.medication_name}
                       {e.status === 'undone' && <span className="mar-undone"> Undone by {e.undone_by_name ?? 'someone'}</span>}
+                      {timeNote(e) && <span className="mar-undone"> {timeNote(e)}</span>}
                     </td>
                     <td className="mar-dose">
                       {e.dose_amount} {e.dose_unit}
@@ -512,4 +513,10 @@ function MedSummary({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
       </div>
     </article>
   );
+}
+
+/** "Time changed by Mom, was 9:10 PM" for a record moved to its real time afterwards. */
+function timeNote(e: DoseEvent): string | null {
+  if (e.status !== 'given' || e.timeChangedAtMs == null || e.givenAtBeforeMs == null) return null;
+  return `Time changed by ${e.time_changed_by_name ?? 'someone'}, was ${formatClock(e.givenAtBeforeMs)}`;
 }

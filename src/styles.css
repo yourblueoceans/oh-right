@@ -388,7 +388,8 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 .chip-3 { background: var(--p3); } .chip-4 { background: var(--p4); } .chip-5 { background: var(--p5); }
 
 /* today's log */
-.timeline h2 { font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 22px 0 6px; }
+/* Only the section's own heading: the Change time sheet opens inside the section. */
+.timeline > .tl-head h2 { font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 22px 0 6px; }
 .timeline ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .tl-item {
   padding: 11px 0; border-bottom: 1px solid var(--line);
@@ -404,7 +405,8 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 .tl-item.undone .tl-time, .tl-item.undone .tl-text { text-decoration: line-through; color: var(--muted); }
 .tl-item.undone .chip { opacity: 0.5; }
 .tl-undone { display: block; font-size: 0.84rem; color: var(--muted); margin: 2px 0 0 86px; }
-.tl-actions { margin: 8px 0 0 86px; }
+.tl-actions { margin: 8px 0 0 86px; display: flex; flex-wrap: wrap; gap: 8px; }
+.tl-actions .btn { min-height: 44px; padding: 8px 14px; }
 .tag { font-size: 0.75rem; border-radius: 999px; padding: 2px 8px; font-weight: 800; margin-left: 86px; display: inline-block; margin-top: 4px; }
 .tag-pending { background: var(--notice-bg); color: var(--notice-ink); }
 
@@ -445,6 +447,17 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .sheet-last { display: flex; align-items: center; gap: 8px; color: var(--muted); margin-bottom: 12px; }
 .sheet-row { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.sheet-sub { display: block; font-size: 1rem; font-weight: 700; color: var(--muted); margin-top: 4px; line-height: 1.35; }
+/* When it was given: "now" by default, a quiet way to say "earlier". */
+.sheet-when { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: -4px 0 10px; padding: 0 0 10px; border-bottom: 1px solid var(--line); }
+.sheet-when .link-btn { min-height: 40px; }
+.when { margin: 0 0 12px; }
+.when-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.when-grid .chip-btn { padding: 6px 4px; white-space: nowrap; }
+.when-at { display: block; margin-top: 8px; }
+.when-at input { font-weight: 700; }
+.when-read { margin: 8px 0 0; font-weight: 700; }
+.when-read.is-error { color: var(--danger); }
 .dose-edit { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 800; font-size: 1.2rem; }
 .dose-edit input { font-size: 1.6rem; font-weight: 800; max-width: 170px; }
 .qr { display: block; width: 240px; height: 240px; margin: 8px auto 16px; image-rendering: pixelated; background: #fff; padding: 8px; border-radius: 8px; }

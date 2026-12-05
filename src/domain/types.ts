@@ -91,6 +91,10 @@ export interface DoseEvent {
   undone_by: string | null;
   undone_by_name: string | null;
   notices_shown: NoticeKind[];
+  /** Set when someone moved the time afterwards ("forgot to log it"): who, when, and the time before. */
+  timeChangedAtMs: number | null;
+  time_changed_by_name: string | null;
+  givenAtBeforeMs: number | null;
   /** Local-only: write not yet confirmed by the server. */
   pending: boolean;
 }

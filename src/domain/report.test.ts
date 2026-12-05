@@ -12,7 +12,7 @@ let n = 0;
 const dose = (atMs: number, over: Partial<DoseEvent> = {}): DoseEvent => ({
   id: `d${n++}`, patient_id: 'mia', medication_id: 'amox', medication_name: 'Amoxicillin', caregiver_id: 'mom',
   caregiver_name: 'Mom', dose_amount: 5, dose_unit: 'mL', givenAtMs: atMs, receivedAtMs: atMs, source: 'button',
-  sticker_id: null, status: 'given', undoneAtMs: null, undone_by: null, undone_by_name: null, notices_shown: [],
+  sticker_id: null, status: 'given', undoneAtMs: null, undone_by: null, undone_by_name: null, notices_shown: [], timeChangedAtMs: null, time_changed_by_name: null, givenAtBeforeMs: null,
   pending: false, ...over,
 });
 

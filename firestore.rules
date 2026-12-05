@@ -281,7 +281,9 @@ service cloud.firestore {
         && (data().sticker_id == null || data().sticker_id is string)
         && data().status == 'given'
         && data().undone_at == null && data().undone_by == null
-        && data().notices_shown is list && data().notices_shown.size() <= 4;
+        && data().notices_shown is list && data().notices_shown.size() <= 4
+        // "Time changed by ..." is only ever written by a later change, never at create.
+        && !data().keys().hasAny(['given_at_before', 'time_changed_at', 'time_changed_by', 'time_changed_by_name']);
 
       allow update: if
         // Undo: managers only (their own or anyone's record). Leaves a trace.
@@ -292,6 +294,21 @@ service cloud.firestore {
           && data().undone_by == me()
           && data().undone_at == request.time
           && validName(data().undone_by_name))
+        // Change the time ("forgot to log it"): managers only, a record still given, from the last
+        // 24 hours to a time in the last 24 hours. Leaves a trace with the time before.
+        || (isManager(gid)
+          && resource.data.status == 'given'
+          && data().status == 'given'
+          && changed().hasOnly(['given_at', 'given_at_before', 'time_changed_at', 'time_changed_by', 'time_changed_by_name'])
+          && resource.data.given_at > request.time - duration.value(24, 'h')
+          && data().given_at is timestamp
+          && data().given_at > request.time - duration.value(24, 'h')
+          && data().given_at <= request.time + duration.value(2, 'm')
+          && data().given_at != resource.data.given_at
+          && data().given_at_before == resource.data.given_at
+          && data().time_changed_by == me()
+          && data().time_changed_at == request.time
+          && validName(data().time_changed_by_name))
         // A network retry of the same create (idempotency): only the server receive time may differ.
         || (isMember(gid) && resource.data.caregiver_id == me()
           && changed().hasOnly(['received_at']) && data().received_at == request.time);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeNotices, concurrentNotice, dedupeEvents, dosesToday, nextPerPlan, p95 } from './notices';
+import { computeNotices, concurrentNotice, dedupeEvents, dosesOnDay, dosesToday, nextPerPlan, p95 } from './notices';
 import type { DoseEvent, Medication } from './types';
 
 const H = 3_600_000;
@@ -184,5 +184,16 @@ describe('computeNotices for an earlier time ("forgot to log it")', () => {
     const events = [ev({ givenAtMs: NOW - 2 * H + 2 * MIN, medication_id: 'tyl', caregiver_id: 'dad', caregiver_name: 'Dad' })];
     const r = computeNotices({ medication: noPlan, events, nowMs: NOW, myId: 'me', enteredAmount: 5, givenAtMs: NOW - 2 * H });
     expect(kinds(r)).toEqual(['also_logged']);
+  });
+});
+
+describe('dosesOnDay', () => {
+  it('ends at the next local midnight, also on a 25-hour day', () => {
+    // Uses the machine's zone; in a zone with DST, Nov 1 2026 has 25 hours.
+    const day = new Date(2026, 10, 1, 12, 0, 0).getTime();
+    const lastMinute = new Date(2026, 10, 1, 23, 59, 0).getTime();
+    const nextDay = new Date(2026, 10, 2, 0, 1, 0).getTime();
+    const events = [ev({ givenAtMs: lastMinute }), ev({ givenAtMs: nextDay })];
+    expect(dosesOnDay(events, 'amox', day)).toBe(1);
   });
 });

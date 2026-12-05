@@ -31,7 +31,10 @@ export function dosesToday(events: DoseEvent[], medicationId: string, nowMs: num
 /** Doses on the whole local day containing `ms` (for a dose logged for an earlier time). */
 export function dosesOnDay(events: DoseEvent[], medicationId: string, ms: number): number {
   const start = startOfLocalDay(ms);
-  const end = start + 24 * 3_600_000;
+  // The next local midnight, not +24 h: a day can be 23 or 25 hours when the clocks change.
+  const next = new Date(start);
+  next.setDate(next.getDate() + 1);
+  const end = next.getTime();
   return activeFor(events, medicationId).filter((e) => e.givenAtMs >= start && e.givenAtMs < end).length;
 }
 

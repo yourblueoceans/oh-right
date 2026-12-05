@@ -151,7 +151,7 @@ export function App() {
       screen = <Report ctx={ctx} />;
       break;
     case 'school':
-      screen = <School ctx={ctx} />;
+      screen = <School ctx={ctx} search={search} />;
       break;
     case 'root':
       queueMicrotask(() => navigate('/home', { replace: true }));

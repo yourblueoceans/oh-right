@@ -51,6 +51,7 @@ import type {
   Sticker,
 } from '../domain/types';
 import { MED_FORM_KEYS } from '../domain/types';
+import { HANDOFF_KINDS, HANDOFF_TO_MAX, type Handoff, type Suggestion } from '../domain/handoff';
 
 // ---------------------------------------------------------------- auth
 
@@ -644,6 +645,104 @@ export function changeDoseTime(
   }).catch(onError);
 }
 
+// ---------------------------------------------------------------- school handoff
+
+/**
+ * Put things on a child's school list for a school year. Managers only (rules).
+ * Optimistic like a dose: shows at once, goes out when online.
+ */
+export function addHandoffs(
+  gid: string,
+  patientId: string,
+  year: string,
+  items: Suggestion[],
+  onError: (e: unknown) => void,
+): string[] {
+  const b = writeBatch(db);
+  const ids: string[] = [];
+  for (const it of items) {
+    const ref = doc(collection(db, 'groups', gid, 'handoffs'));
+    ids.push(ref.id);
+    b.set(ref, {
+      group_id: gid,
+      patient_id: patientId,
+      school_year: year,
+      label: it.label,
+      kind: it.kind,
+      medication_id: it.medication_id,
+      added_by: myUid(),
+      added_at: serverTimestamp(),
+      removed: false,
+      handed_to: null,
+      handed_at: null,
+      handed_by: null,
+      handed_by_name: null,
+      handed_recorded_at: null,
+      undone_by: null,
+      undone_by_name: null,
+      undone_at: null,
+    });
+  }
+  b.commit().catch(onError);
+  return ids;
+}
+
+/** "Nurse Kim took it": anyone in the care team, always as themselves. */
+export function markHandedOver(
+  gid: string,
+  id: string,
+  args: { to: string; atMs: number; myName: string },
+  onError: (e: unknown) => void,
+): void {
+  updateDoc(doc(db, 'groups', gid, 'handoffs', id), {
+    handed_to: args.to.trim().replace(/\s+/g, ' ').slice(0, HANDOFF_TO_MAX),
+    handed_at: Timestamp.fromMillis(args.atMs),
+    handed_by: myUid(),
+    handed_by_name: args.myName,
+    handed_recorded_at: serverTimestamp(),
+  }).catch(onError);
+}
+
+/** Take a handoff back (logged by mistake). Managers only; leaves who did it and when. */
+export function undoHandover(gid: string, id: string, myName: string, onError: (e: unknown) => void): void {
+  updateDoc(doc(db, 'groups', gid, 'handoffs', id), {
+    handed_to: null,
+    handed_at: null,
+    handed_by: null,
+    handed_by_name: null,
+    handed_recorded_at: null,
+    undone_by: myUid(),
+    undone_by_name: myName,
+    undone_at: serverTimestamp(),
+  }).catch(onError);
+}
+
+/** Take an item off the list, or put it back. Only while it hasn't been handed over. */
+export function setHandoffRemoved(gid: string, id: string, removed: boolean, onError: (e: unknown) => void): void {
+  updateDoc(doc(db, 'groups', gid, 'handoffs', id), { removed }).catch(onError);
+}
+
+function toHandoff(s: QueryDocumentSnapshot<DocumentData>): Handoff {
+  const d = s.data({ serverTimestamps: 'estimate' });
+  const handedAt = tsMs(d.handed_at);
+  return {
+    id: s.id,
+    patient_id: d.patient_id,
+    school_year: d.school_year,
+    label: d.label ?? '',
+    kind: HANDOFF_KINDS.includes(d.kind) ? d.kind : 'other',
+    medication_id: typeof d.medication_id === 'string' ? d.medication_id : null,
+    addedAtMs: tsMs(d.added_at) ?? 0,
+    removed: d.removed === true,
+    handed:
+      typeof d.handed_to === 'string' && handedAt != null
+        ? { to: d.handed_to, atMs: handedAt, by_id: d.handed_by ?? '', by_name: d.handed_by_name ?? '' }
+        : null,
+    undone: typeof d.undone_by_name === 'string' ? { by_name: d.undone_by_name, atMs: tsMs(d.undone_at) ?? 0 } : null,
+    pending: s.metadata.hasPendingWrites,
+  };
+}
+
 // ---------------------------------------------------------------- live group subscription
 
 export interface GroupSnapshot {
@@ -653,6 +752,8 @@ export interface GroupSnapshot {
   medications: Medication[];
   doses: DoseEvent[];
   stickers: Sticker[];
+  /** School handoff items, every school year (a handful a year). */
+  handoffs: Handoff[];
   /** True while any listener is still showing cached (possibly stale) data. */
   fromCache: boolean;
   loaded: boolean;
@@ -769,6 +870,7 @@ export function subscribeGroup(
     medications: [],
     doses: [],
     stickers: [],
+    handoffs: [],
     fromCache: true,
     loaded: false,
     removed: false,
@@ -776,7 +878,7 @@ export function subscribeGroup(
   const cacheFlags: Record<string, boolean> = {};
   const seen = new Set<string>();
   const emit = () => {
-    state.fromCache = Object.values(cacheFlags).some(Boolean) || Object.keys(cacheFlags).length < 6;
+    state.fromCache = Object.values(cacheFlags).some(Boolean) || Object.keys(cacheFlags).length < 7;
     cb({ ...state });
   };
   const onErr = (e: unknown) => {
@@ -859,6 +961,14 @@ export function subscribeGroup(
         medication_id: t.get('medication_id'),
         label: t.get('label') ?? '',
       }));
+      emit();
+    }, onErr),
+  );
+
+  unsubs.push(
+    onSnapshot(collection(db, 'groups', gid, 'handoffs'), opts, (s) => {
+      cacheFlags.handoffs = s.metadata.fromCache;
+      state.handoffs = s.docs.map(toHandoff);
       emit();
     }, onErr),
   );

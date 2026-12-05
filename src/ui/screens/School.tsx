@@ -1,221 +1,301 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { AppCtx } from '../App';
-import { Header } from '../components/Common';
+import { Header, OfflineBanner } from '../components/Common';
 import { useDialog, useExit, useSheetDismiss } from '../hooks';
-import { formatExpiry } from '../../domain/ready';
-import { formatClock } from '../../domain/time';
+import { readiness } from '../../domain/ready';
+import { formatClock, isSameLocalDay } from '../../domain/time';
+import { clock } from '../../data/clock';
+import {
+  carryOver,
+  cleanLabel,
+  schoolYear,
+  schoolYearLabel,
+  schoolYearStartMs,
+  suggestions,
+  summary,
+  yearList,
+  dayClock,
+  HANDOFF_TO_MAX,
+  type Handoff,
+  type Suggestion,
+} from '../../domain/handoff';
+import { addHandoffs, isPermissionDenied, markHandedOver, setHandoffRemoved, undoHandover } from '../../data/repo';
 import { haptic } from '../haptics';
 
 /**
- * MOCKUP: "School handoff", a list of what the school should have from you this school year,
- * with who at school took each thing and when. State lives in this browser only for now.
+ * School handoff: what the school has from you this school year, who at school took each
+ * thing, and when. The answer to "We never got an EpiPen for him."
  */
-
-export type HandoffKind = 'medicine' | 'form' | 'copy' | 'other';
-export interface Handoff {
-  id: string;
-  label: string;
-  kind: HandoffKind;
-  medication_id: string | null;
-  handed: { to: string; atMs: number; by_name: string } | null;
-}
-
-const FORMS = ['Allergy action plan', 'Medicine authorization form', 'Self-carry form'];
-const COPIES = ['Plan for the teacher', 'Plan for the bus', 'Plan for after-school care'];
-
-/** The school year a date falls in: Aug 1 starts a new one. "2026–27". */
-export function schoolYear(ms: number): string {
-  const d = new Date(ms);
-  const start = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1;
-  return `${start}–${String((start + 1) % 100).padStart(2, '0')}`;
-}
-
-const key = (pid: string) => `ohr.school.mock.${pid}`;
-
-export function loadHandoffs(pid: string): Handoff[] {
-  try {
-    return JSON.parse(localStorage.getItem(key(pid)) ?? '[]') as Handoff[];
-  } catch {
-    return [];
-  }
-}
-
-function useHandoffs(pid: string): [Handoff[], (next: Handoff[]) => void] {
-  const [items, setItems] = useState<Handoff[]>(() => loadHandoffs(pid));
-  useEffect(() => setItems(loadHandoffs(pid)), [pid]);
-  const save = (next: Handoff[]) => {
-    localStorage.setItem(key(pid), JSON.stringify(next));
-    setItems(next);
-  };
-  return [items, save];
-}
-
-export function School({ ctx }: { ctx: AppCtx }) {
+export function School({ ctx, search }: { ctx: AppCtx; search: string }) {
   const { snap } = ctx;
-  const patient = snap.patients[0];
-  const pid = patient?.id ?? 'none';
-  const [items, save] = useHandoffs(pid);
+  const gid = snap.group!.id;
+  const wanted = new URLSearchParams(search).get('p');
+  const patient = snap.patients.find((p) => p.id === wanted) ?? snap.patients[0];
+  const pid = patient?.id ?? '';
+  const now = clock.now();
+  const year = schoolYear(now);
+  const list = yearList(snap.handoffs, pid, year);
+  const emergency = snap.medications.filter((m) => !m.archived && m.patient_id === pid && m.emergency);
+  const pool = suggestions(emergency, list);
+  const left = pool.reduce((n, g) => n + g.items.length, 0);
+  const lastYear = list.length === 0 ? carryOver(snap.handoffs, pid, year) : [];
+  const count = summary(list).text;
   const [handing, setHanding] = useState<Handoff | null>(null);
+  const [editing, setEditing] = useState(false);
   const [other, setOther] = useState('');
-  const me = snap.members.find((m) => m.caregiver_id === ctx.user.uid)?.display_name ?? 'You';
-  const emergency = snap.medications.filter((m) => !m.archived && m.emergency && m.patient_id === pid);
-  const has = (label: string) => items.some((i) => i.label.toLowerCase() === label.toLowerCase());
 
-  const pool: Array<{ group: string; chips: Array<Omit<Handoff, 'id' | 'handed'>> }> = [
-    {
-      group: 'Medicine',
-      chips: [
-        ...emergency.map((m) => ({ label: m.name, kind: 'medicine' as const, medication_id: m.id })),
-        ...(emergency.length ? [] : [{ label: 'Auto-injector', kind: 'medicine' as const, medication_id: null }]),
-        { label: 'Antihistamine', kind: 'medicine' as const, medication_id: null },
-      ],
-    },
-    { group: 'Forms', chips: FORMS.map((label) => ({ label, kind: 'form' as const, medication_id: null })) },
-    { group: 'Copies of the plan', chips: COPIES.map((label) => ({ label, kind: 'copy' as const, medication_id: null })) },
-  ]
-    .map((g) => ({ ...g, chips: g.chips.filter((c) => !has(c.label)) }))
-    .filter((g) => g.chips.length > 0);
-  const left = pool.reduce((n, g) => n + g.chips.length, 0);
-
-  const add = (c: Omit<Handoff, 'id' | 'handed'>[]) => {
-    haptic(6);
-    save([...items, ...c.map((x) => ({ ...x, id: Math.random().toString(36).slice(2, 10), handed: null }))]);
+  const fail = (e: unknown) => {
+    console.error(e);
+    ctx.showToast({
+      key: Date.now(),
+      text: isPermissionDenied(e) ? "That change wasn't accepted. You may no longer be in this group." : "That change couldn't be saved.",
+    });
   };
-  const handedCount = items.filter((i) => i.handed).length;
+  const add = (items: Suggestion[]) => {
+    if (!items.length) return;
+    haptic(6);
+    addHandoffs(gid, pid, year, items, fail);
+  };
+  const remove = (h: Handoff) => {
+    setHandoffRemoved(gid, h.id, true, fail);
+    ctx.showToast({ key: Date.now(), text: `Took ${h.label} off the list`, onUndo: () => setHandoffRemoved(gid, h.id, false, fail) });
+  };
+  const undo = (h: Handoff) => undoHandover(gid, h.id, ctx.me.display_name, fail);
+  const pastNames = [...new Set(snap.handoffs.flatMap((h) => (h.handed ? [h.handed.to] : [])))];
 
   return (
     <main className="page">
       <Header title="School handoff" back="/home" conn={ctx.conn} />
-      <p className="handoff-for">
-        {patient?.display_name ?? ''} · {schoolYear(Date.now())} school year
+      <OfflineBanner conn={ctx.conn} />
+      <p className="handoff-for" data-testid="handoff-year">
+        {patient?.display_name ?? ''} · {schoolYearLabel(year)} school year
       </p>
       <p className="handoff-intro">What the school has from you, who took it, and when.</p>
 
-      {items.length > 0 && (
-        <section data-testid="handoff-list">
+      {list.length > 0 && (
+        <section data-testid="handoff-list" aria-labelledby="handoff-h">
           <div className="tl-head">
-            <h2 className="group-h flush">To hand over</h2>
-            <span className="handoff-count" data-testid="handoff-count">
-              {handedCount} of {items.length} handed over
-            </span>
+            <h2 className="group-h flush" id="handoff-h">
+              To hand over
+            </h2>
+            {ctx.isManager && (
+              <button className="link-btn" onClick={() => setEditing(!editing)} aria-pressed={editing} data-testid="edit-handoffs">
+                {editing ? 'Done' : 'Edit'}
+              </button>
+            )}
           </div>
+          <p className="handoff-count" data-testid="handoff-count">
+            {count}
+          </p>
           <ul className="handoff-list">
-            {items.map((i) => {
-              const med = i.medication_id ? snap.medications.find((m) => m.id === i.medication_id) : null;
-              const exp = med?.expires ? formatExpiry(med.expires) : '';
-              return (
-                <li key={i.id} className="handoff-item" data-state={i.handed ? 'handed' : 'waiting'} data-testid={`handoff-${i.label}`}>
-                  <div className="handoff-main">
-                    <span className="handoff-name">{i.label}</span>
-                    {i.handed ? (
-                      <>
-                        <span className="handoff-took">
-                          <CheckIcon />
-                          <span>
-                            <b>{i.handed.to}</b> took it
-                          </span>
-                        </span>
-                        <span className="handoff-meta">
-                          From {i.handed.by_name} · <span className="nw">{dayClock(i.handed.atMs)}</span>
-                        </span>
-                      </>
-                    ) : (
-                      <span className="handoff-meta">
-                        Not handed over yet
-                        {exp && (
-                          <>
-                            {' · '}
-                            <span className="nw">Expires {exp}</span>
-                          </>
-                        )}
-                      </span>
-                    )}
-                  </div>
-                  {!i.handed && (
-                    <button className="btn btn-tonal handoff-btn" onClick={() => setHanding(i)} data-testid="hand-over">
-                      Handed over
-                    </button>
-                  )}
-                </li>
-              );
-            })}
+            {list.map((h) => (
+              <HandoffRow
+                key={h.id}
+                ctx={ctx}
+                item={h}
+                now={now}
+                editing={editing}
+                onHand={() => setHanding(h)}
+                onRemove={() => remove(h)}
+                onUndo={() => undo(h)}
+              />
+            ))}
           </ul>
         </section>
       )}
 
-      <section className="handoff-pool" data-testid="handoff-pool">
-        <div className="tl-head">
-          <h2 className="group-h flush">{items.length ? 'Add more' : 'Usual items'}</h2>
-          {left > 1 && (
-            <button className="link-btn" onClick={() => add(pool.flatMap((g) => g.chips))} data-testid="add-all">
-              Add all {left}
-            </button>
-          )}
-        </div>
-        {items.length === 0 && <p className="handoff-hint">Tap to add. Most schools ask for these each year.</p>}
-        {pool.map((g) => (
-          <div key={g.group} className="pool-group">
-            <h3 className="pool-h">{g.group}</h3>
-            <div className="chips">
-              {g.chips.map((c) => (
-                <button key={c.label} className="chip-btn add-chip" onClick={() => add([c])} data-testid={`add-${c.label}`}>
-                  <span aria-hidden className="add-plus">+</span>
-                  <span className="vh">Add </span>
-                  {c.label}
-                </button>
-              ))}
+      {ctx.isManager ? (
+        <section className="handoff-pool" data-testid="handoff-pool" aria-labelledby="pool-h">
+          {lastYear.length > 0 && (
+            <div className="handoff-carry">
+              <p className="handoff-hint">
+                Last school year’s list had {lastYear.length} {lastYear.length === 1 ? 'thing' : 'things'}. Schools usually
+                ask for them again.
+              </p>
+              <button className="btn btn-tonal handoff-carry-btn" onClick={() => add(lastYear)} data-testid="carry-over">
+                Add last year’s list
+              </button>
             </div>
+          )}
+          <div className="tl-head">
+            <h2 className="group-h flush" id="pool-h">
+              {list.length ? 'Add more' : 'Usual things'}
+            </h2>
+            {left > 1 && (
+              <button className="link-btn" onClick={() => add(pool.flatMap((g) => g.items))} data-testid="add-all">
+                Add all {left}
+              </button>
+            )}
           </div>
-        ))}
-        <form
-          className="pool-other"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const label = other.trim();
-            if (!label || has(label)) return;
-            add([{ label, kind: 'other', medication_id: null }]);
-            setOther('');
-          }}
-        >
-          <input value={other} maxLength={40} onChange={(e) => setOther(e.target.value)} placeholder="Something else" aria-label="Something else to hand over" />
-          <button className="btn btn-secondary" type="submit" disabled={!other.trim()}>
-            Add
-          </button>
-        </form>
-      </section>
+          {list.length === 0 && <p className="handoff-hint">Tap to add. Most schools ask for these each year.</p>}
+          {pool.map((g) => (
+            <div key={g.title} className="pool-group">
+              <h3 className="pool-h">{g.title}</h3>
+              <div className="chips">
+                {g.items.map((s) => (
+                  <button key={s.label} className="chip-btn add-chip" onClick={() => add([s])} data-testid={`add-${s.label}`}>
+                    <span aria-hidden className="add-plus">
+                      +
+                    </span>
+                    <span className="vh">Add </span>
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <form
+            className="pool-other"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const label = cleanLabel(other, list);
+              if (!label) return;
+              add([{ label, kind: 'other', medication_id: null }]);
+              setOther('');
+            }}
+          >
+            <input
+              value={other}
+              maxLength={60}
+              onChange={(e) => setOther(e.target.value)}
+              placeholder="Something else"
+              aria-label="Something else to hand over"
+              data-testid="add-other"
+            />
+            <button className="btn btn-secondary" type="submit" disabled={!cleanLabel(other, list)} data-testid="add-other-save">
+              Add
+            </button>
+          </form>
+        </section>
+      ) : (
+        list.length === 0 && <p className="muted">Nothing on the list yet. A manager in the care team adds what the school needs.</p>
+      )}
 
-      <p className="handoff-foot">The list starts over on Aug 1 for the new school year. This year's record stays in the report.</p>
+      <p className="handoff-foot">A new list starts each Aug 1 for the new school year. Past years stay in History &amp; report.</p>
 
       {handing && (
         <HandOver
           item={handing}
           childName={patient?.display_name ?? ''}
-          names={[...new Set(items.flatMap((i) => (i.handed ? [i.handed.to] : [])))]}
-          onDone={(to) => {
-            if (to) {
-              haptic(12);
-              save(items.map((i) => (i.id === handing.id ? { ...i, handed: { to, atMs: Date.now(), by_name: me } } : i)));
-            }
-            setHanding(null);
+          year={year}
+          names={pastNames}
+          onSave={(to, atMs) => {
+            haptic(12);
+            markHandedOver(gid, handing.id, { to, atMs, myName: ctx.me.display_name }, fail);
+            ctx.showToast({
+              key: Date.now(),
+              text: `${handing.label}: ${to.trim()} took it`,
+              onUndo: ctx.isManager ? () => undo(handing) : undefined,
+            });
           }}
+          onDone={() => setHanding(null)}
         />
       )}
     </main>
   );
 }
 
-function HandOver({ item, childName, names, onDone }: { item: Handoff; childName: string; names: string[]; onDone: (to: string | null) => void }) {
+function HandoffRow({
+  ctx,
+  item,
+  now,
+  editing,
+  onHand,
+  onRemove,
+  onUndo,
+}: {
+  ctx: AppCtx;
+  item: Handoff;
+  now: number;
+  editing: boolean;
+  onHand: () => void;
+  onRemove: () => void;
+  onUndo: () => void;
+}) {
+  const med = item.medication_id ? ctx.snap.medications.find((m) => m.id === item.medication_id) : null;
+  const ready = med?.emergency && med.expires ? readiness(med.expires, now) : null;
+  const tookBack = !item.handed && item.undone && now - item.undone.atMs < 7 * DAY_MS ? item.undone : null;
+  return (
+    <li className="handoff-item" data-state={item.handed ? 'handed' : 'waiting'} data-testid={`handoff-${item.label}`}>
+      <div className="handoff-main">
+        <span className="handoff-name">{item.label}</span>
+        {item.handed ? (
+          <>
+            <span className="handoff-took" data-testid="handoff-took">
+              <CheckIcon />
+              <span>
+                <b>{item.handed.to}</b> <span className="nw">took it</span>
+              </span>
+            </span>
+            <span className="handoff-meta">
+              From {item.handed.by_name} · <span className="nw">{dayClock(item.handed.atMs)}</span>
+            </span>
+          </>
+        ) : (
+          <span className="handoff-meta">
+            {tookBack ? `Taken back by ${tookBack.by_name}` : 'Not handed over yet'}
+            {ready && (
+              <>
+                {' · '}
+                <span className={`nw ${ready.state === 'soon' || ready.state === 'expired' ? 'handoff-due' : ''}`}>{ready.text}</span>
+              </>
+            )}
+          </span>
+        )}
+      </div>
+      {editing ? (
+        item.handed ? (
+          <button className="btn btn-ghost handoff-btn" onClick={onUndo} data-testid="undo-handoff">
+            Take back
+          </button>
+        ) : (
+          <button className="btn btn-ghost handoff-btn handoff-remove" onClick={onRemove} data-testid="remove-handoff">
+            Remove
+          </button>
+        )
+      ) : (
+        !item.handed && (
+          <button className="btn btn-tonal handoff-btn" onClick={onHand} data-testid="hand-over">
+            Handed over
+          </button>
+        )
+      )}
+    </li>
+  );
+}
+
+const DAY_MS = 86_400_000;
+const isoDay = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+function HandOver({
+  item,
+  childName,
+  year,
+  names,
+  onSave,
+  onDone,
+}: {
+  item: Handoff;
+  childName: string;
+  year: string;
+  names: string[];
+  onSave: (to: string, atMs: number) => void;
+  onDone: () => void;
+}) {
   const [to, setTo] = useState('');
-  const [result, setResult] = useState<string | null>(null);
-  const [closing, close] = useExit(() => onDone(result));
+  const [day, setDay] = useState<string | null>(null);
+  const [closing, close] = useExit(onDone);
   const sheetRef = useDialog<HTMLDivElement>(close);
   useSheetDismiss(sheetRef, close);
-  const suggestions = [...new Set([...names, 'School nurse', 'Front office'])].slice(0, 3);
-  const done = () => {
-    setResult(to.trim());
-    // Close after the result is in state.
-    setTimeout(close, 0);
-  };
+  const now = clock.now();
+  const quick = [...new Set([...names, 'School nurse', 'Front office'])].slice(0, 3);
+  // Another day: midday that day, so it stays that date in any US time zone.
+  const picked = day ? new Date(`${day}T12:00:00`).getTime() : now;
+  const dayOk = day == null || (!Number.isNaN(picked) && picked >= schoolYearStartMs(year) && picked < now + DAY_MS);
+  const ok = to.trim().length > 0 && dayOk;
   return (
     <div className="sheet-backdrop" data-state={closing ? 'closing' : 'open'} role="dialog" aria-modal="true" aria-label={`Hand over ${item.label}`}>
       <div className="sheet" ref={sheetRef} tabIndex={-1} data-testid="handover-sheet">
@@ -225,27 +305,57 @@ function HandOver({ item, childName, names, onDone }: { item: Handoff; childName
         </h2>
         <label className="field">
           <span className="field-label">Who took it?</span>
-          <input value={to} maxLength={40} onChange={(e) => setTo(e.target.value)} placeholder="Their name, like Nurse Kim" data-testid="handover-to" />
+          <input
+            value={to}
+            maxLength={HANDOFF_TO_MAX}
+            onChange={(e) => setTo(e.target.value)}
+            placeholder="Their name, like Nurse Kim"
+            autoComplete="off"
+            data-testid="handover-to"
+          />
         </label>
         <div className="chips handover-names">
-          {suggestions.map((n) => (
-            <button key={n} type="button" className={`chip-btn ${to === n ? 'on' : ''}`} onClick={() => setTo(n)}>
+          {quick.map((n) => (
+            <button key={n} type="button" className={`chip-btn ${to === n ? 'on' : ''}`} aria-pressed={to === n} onClick={() => setTo(n)}>
               {n}
             </button>
           ))}
         </div>
-        <div className="sheet-when">
-          <span>
-            <span className="muted">When </span>
-            <b className="nw">Today, {formatClock(Date.now())}</b>
-          </span>
-          <button className="link-btn" type="button">
-            Change
-          </button>
-        </div>
-        <p className="handover-tip">Ask for a name. If the school can't find it later, this is your record.</p>
+        {day == null ? (
+          <div className="sheet-when">
+            <span>
+              <span className="muted">When </span>
+              <b className="nw">Today, {formatClock(now)}</b>
+            </span>
+            <button className="link-btn" type="button" onClick={() => setDay(isoDay(now - DAY_MS))} data-testid="handover-earlier">
+              Earlier day
+            </button>
+          </div>
+        ) : (
+          <label className="field handover-day">
+            <span className="field-label">Which day?</span>
+            <input
+              type="date"
+              value={day}
+              min={isoDay(schoolYearStartMs(year))}
+              max={isoDay(now)}
+              onChange={(e) => setDay(e.target.value || null)}
+              data-testid="handover-day"
+            />
+            {!dayOk && <span className="field-hint">Pick a day in this school year, up to today.</span>}
+          </label>
+        )}
+        <p className="handover-tip">Ask for a name. If the school can’t find it later, this is your record.</p>
         <div className="sheet-actions">
-          <button className="btn btn-primary btn-lg" disabled={!to.trim()} onClick={done} data-testid="mark-handed">
+          <button
+            className="btn btn-primary btn-lg"
+            disabled={!ok}
+            onClick={() => {
+              onSave(to, day && !isSameLocalDay(picked, now) ? picked : now);
+              close();
+            }}
+            data-testid="mark-handed"
+          >
             Mark as handed over
           </button>
           <button className="btn btn-ghost" onClick={close}>
@@ -264,9 +374,4 @@ function CheckIcon() {
       <path d="M5.8 10.4l2.8 2.8 5.6-6" stroke="var(--surface)" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
-}
-
-/** "Dec 5, 8:10 AM". */
-function dayClock(ms: number): string {
-  return `${new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${formatClock(ms)}`;
 }

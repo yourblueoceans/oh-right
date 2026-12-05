@@ -797,7 +797,7 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
   .timeline { --tl-col: 4.9rem; }
 }
 
-/* MOCKUP: school handoff. One list, rows split by lines; the school-side name is the answer. */
+/* School handoff: one list, rows split by lines; the name of who took it is the answer. */
 .handoff-link {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%;
   min-height: 64px; padding: 12px 16px; text-align: left; font: inherit; color: var(--text); cursor: pointer;
@@ -810,7 +810,13 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 .handoff-for { color: var(--muted); font-size: 0.95rem; margin: 0 0 4px; }
 .handoff-intro { font-size: 1.05rem; margin: 0 0 8px; }
 .group-h.flush { margin: 0; }
-.handoff-count { color: var(--muted); font-size: 0.95rem; white-space: nowrap; }
+.handoff-count { color: var(--muted); font-size: 0.95rem; margin: 0 0 8px; }
+.handoff-due { color: var(--notice-ink); background: var(--notice-bg); border-radius: 6px; padding: 0 4px; }
+.handoff-remove { color: var(--danger); }
+.handoff-item .btn-ghost.handoff-btn { padding: 0 8px; margin-right: -8px; }
+.handoff-carry { margin: 24px 0 0; }
+.handoff-carry-btn { width: 100%; min-height: 52px; }
+.handover-day { margin: 0 0 12px; }
 .handoff-list {
   list-style: none; margin: 0 0 8px; padding: 0 16px;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
@@ -838,8 +844,15 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 .handover-names { margin: 8px 0 16px; }
 .handover-names .chip-btn { min-height: 44px; }
 .handover-tip { color: var(--muted); font-size: 0.95rem; }
+/* A narrow phone: the button goes under the name, on the same left edge. */
 @media (max-width: 359px) {
   .handoff-item { grid-template-columns: 1fr; }
   .handoff-btn { justify-self: start; }
+  .handoff-item .btn-ghost.handoff-btn { margin: -8px 0 0 -8px; }
 }
+.report-handoff { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.report-handoff li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.report-handoff-what { font-weight: 600; overflow-wrap: break-word; }
+.report-handoff-how { color: var(--muted); font-size: 0.92rem; }
+.report-handoff-how b { color: var(--text); font-weight: 600; }
 .sheet-title + .field { margin-top: 12px; }

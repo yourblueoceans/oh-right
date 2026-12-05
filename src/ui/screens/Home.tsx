@@ -14,25 +14,27 @@ import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
 import { navigate } from '../router';
 import { readiness } from '../../domain/ready';
 import { haptic } from '../haptics';
-import { loadHandoffs } from './School';
+import { schoolYear, summary, yearList } from '../../domain/handoff';
+import { clock } from '../../data/clock';
 
-/** MOCKUP: the way into "School handoff", under the emergency medicines it is mostly about. */
-function HandoffLink({ pid }: { pid: string }) {
-  const items = loadHandoffs(pid);
-  const handed = items.filter((i) => i.handed).length;
+/** The way into "School handoff", under the emergency medicines it is mostly about. */
+function HandoffLink({ ctx, pid, many }: { ctx: AppCtx; pid: string; many: boolean }) {
+  const text = summary(yearList(ctx.snap.handoffs, pid, schoolYear(clock.now()))).text;
   return (
-    <button className="handoff-link" onClick={() => navigate('/school', { direction: 'forward' })} data-testid="open-school">
+    <button
+      className="handoff-link"
+      onClick={() => navigate(many ? `/school?p=${encodeURIComponent(pid)}` : '/school', { direction: 'forward' })}
+      data-testid="open-school"
+    >
       <span className="handoff-link-text">
         <span className="handoff-link-name">School handoff</span>
-        <span className="handoff-link-sub">
-          {items.length === 0
-            ? 'What the school has from you this year'
-            : handed === items.length
-              ? `All ${items.length} handed over`
-              : `${handed} of ${items.length} handed over`}
+        <span className="handoff-link-sub" data-testid="school-summary">
+          {text ?? 'What the school has from you this year'}
         </span>
       </span>
-      <span className="label-more" aria-hidden>›</span>
+      <span className="label-more" aria-hidden>
+        ›
+      </span>
     </button>
   );
 }
@@ -125,12 +127,12 @@ export function Home({ ctx }: { ctx: AppCtx }) {
             return (
               <>
                 {everyday.map(card)}
-                {emergency.length > 0 && (
+                {(emergency.length > 0 || yearList(snap.handoffs, p.id, schoolYear(now)).length > 0) && (
                   // Emergency medicines answer a different question: is it in date, and where is it?
                   <div className="emergency-group" data-testid="emergency-group">
                     <h2 className="group-h">For emergencies</h2>
                     {emergency.map(card)}
-                    <HandoffLink pid={p.id} />
+                    <HandoffLink ctx={ctx} pid={p.id} many={withMeds.length > 1} />
                   </div>
                 )}
               </>

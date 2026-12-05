@@ -616,3 +616,99 @@ describe('usability feedback', () => {
     await assertFails(setDoc(doc(anon(), 'feedback', 'f6'), note('mom')));
   });
 });
+
+describe('school handoff', () => {
+  const item = (uid: string, extra: Record<string, unknown> = {}) => ({
+    group_id: GID,
+    patient_id: 'mia',
+    school_year: '2026-27',
+    label: 'EpiPen Jr',
+    kind: 'medicine',
+    medication_id: 'amox',
+    added_by: uid,
+    added_at: serverTimestamp(),
+    removed: false,
+    handed_to: null,
+    handed_at: null,
+    handed_by: null,
+    handed_by_name: null,
+    handed_recorded_at: null,
+    undone_by: null,
+    undone_by_name: null,
+    undone_at: null,
+    ...extra,
+  });
+  const hand = (uid: string, name: string, extra: Record<string, unknown> = {}) => ({
+    handed_to: 'Nurse Kim',
+    handed_at: Timestamp.now(),
+    handed_by: uid,
+    handed_by_name: name,
+    handed_recorded_at: serverTimestamp(),
+    ...extra,
+  });
+  const ref = (uid: string, id = 'h1') => doc(db(uid), 'groups', GID, 'handoffs', id);
+  async function seeded() {
+    await fullFamily();
+    await setDoc(ref('mom'), item('mom'));
+  }
+
+  it('managers add items; helpers and outsiders cannot', async () => {
+    await fullFamily();
+    await assertSucceeds(setDoc(ref('dad', 'a'), item('dad')));
+    await assertFails(setDoc(ref('grandma', 'b'), item('grandma')));
+    await assertFails(setDoc(ref('stranger', 'c'), item('stranger')));
+  });
+
+  it('a new item must start empty, as the person adding it, with no dose fields', async () => {
+    await fullFamily();
+    await assertFails(setDoc(ref('mom', 'a'), item('dad')));
+    await assertFails(setDoc(ref('mom', 'b'), item('mom', hand('mom', 'Mom'))));
+    await assertFails(setDoc(ref('mom', 'c'), item('mom', { dose_amount: 1 })));
+    await assertFails(setDoc(ref('mom', 'd'), item('mom', { label: '' })));
+    await assertFails(setDoc(ref('mom', 'e'), item('mom', { school_year: 'this year' })));
+    await assertFails(setDoc(ref('mom', 'f'), item('mom', { medication_id: 'nope' })));
+  });
+
+  it('anyone in the care team records a handoff, only as themselves', async () => {
+    await seeded();
+    await assertFails(updateDoc(ref('grandma'), hand('mom', 'Mom')));
+    await assertSucceeds(updateDoc(ref('grandma'), hand('grandma', 'Grandma')));
+    await assertFails(updateDoc(ref('stranger'), hand('stranger', 'X')));
+  });
+
+  it('a handoff can not be written over, dated in the future, or left without a name', async () => {
+    await seeded();
+    await assertFails(updateDoc(ref('dad'), hand('dad', 'Dad', { handed_to: '' })));
+    await assertFails(updateDoc(ref('dad'), hand('dad', 'Dad', { handed_at: Timestamp.fromMillis(Date.now() + 3_600_000) })));
+    await assertSucceeds(updateDoc(ref('dad'), hand('dad', 'Dad', { handed_at: Timestamp.fromMillis(Date.now() - 90 * 86_400_000) })));
+    await assertFails(updateDoc(ref('mom'), hand('mom', 'Mom', { handed_to: 'Front office' })));
+  });
+
+  it('only managers take a handoff back, and it leaves who did it', async () => {
+    await seeded();
+    await updateDoc(ref('dad'), hand('dad', 'Dad'));
+    const back = (uid: string, name: string) => ({
+      handed_to: null, handed_at: null, handed_by: null, handed_by_name: null, handed_recorded_at: null,
+      undone_by: uid, undone_by_name: name, undone_at: serverTimestamp(),
+    });
+    await assertFails(updateDoc(ref('grandma'), back('grandma', 'Grandma')));
+    await assertFails(updateDoc(ref('mom'), back('dad', 'Dad')));
+    await assertSucceeds(updateDoc(ref('mom'), back('mom', 'Mom')));
+  });
+
+  it('an item comes off the list only before it was handed over, and is never deleted', async () => {
+    await seeded();
+    await assertFails(updateDoc(ref('grandma'), { removed: true }));
+    await assertSucceeds(updateDoc(ref('mom'), { removed: true }));
+    await assertSucceeds(updateDoc(ref('mom'), { removed: false }));
+    await updateDoc(ref('dad'), hand('dad', 'Dad'));
+    await assertFails(updateDoc(ref('mom'), { removed: true }));
+    await assertFails(deleteDoc(ref('mom')));
+  });
+
+  it('only the care team can read it', async () => {
+    await seeded();
+    await assertSucceeds(getDoc(ref('grandma')));
+    await assertFails(getDoc(ref('stranger')));
+  });
+});

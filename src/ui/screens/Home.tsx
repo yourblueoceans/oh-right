@@ -18,12 +18,13 @@ import { schoolYear, summary, yearList } from '../../domain/handoff';
 import { clock } from '../../data/clock';
 
 /** The way into "School handoff", under the emergency medicines it is mostly about. */
-function HandoffLink({ ctx, pid, many }: { ctx: AppCtx; pid: string; many: boolean }) {
+function HandoffLink({ ctx, pid }: { ctx: AppCtx; pid: string }) {
   const text = summary(yearList(ctx.snap.handoffs, pid, schoolYear(clock.now()))).text;
   return (
     <button
       className="handoff-link"
-      onClick={() => navigate(many ? `/school?p=${encodeURIComponent(pid)}` : '/school', { direction: 'forward' })}
+      // Always name the child: the list belongs to this card's child, whichever one it is.
+      onClick={() => navigate(`/school?p=${encodeURIComponent(pid)}`, { direction: 'forward' })}
       data-testid="open-school"
     >
       <span className="handoff-link-text">
@@ -132,7 +133,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
                   <div className="emergency-group" data-testid="emergency-group">
                     <h2 className="group-h">For emergencies</h2>
                     {emergency.map(card)}
-                    <HandoffLink ctx={ctx} pid={p.id} many={withMeds.length > 1} />
+                    <HandoffLink ctx={ctx} pid={p.id} />
                   </div>
                 )}
               </>

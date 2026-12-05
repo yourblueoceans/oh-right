@@ -30,8 +30,10 @@ Inside a medicine card (home and report), the drug name and short field labels
 (`LAST GIVEN`, `PLAN`, `GIVEN BY`, `DOSE TIMES`) are printed-label caps: 800 weight,
 0.05–0.06em tracking, muted ink for labels. That's what makes it look like a label and
 not a template. Use caps nowhere else: not on screen headings, chips, buttons or a
-child's name. The card head is always two lines, name then strength, with Edit at the
-right across both, so every card lines up whatever the name length.
+child's name. The card head is always two lines, name then strength, with a `›` at the
+right across both, so every card lines up whatever the name length. The head opens the
+medicine's details (plan, reminder, Edit); the home card itself shows only the last
+dose, who gave it, today's count and next time, and one Log dose button.
 
 ### Copy that reads like a person wrote it
 Ban these in UI text: "Seamlessly", "Effortlessly", "Elevate", "Unlock", "Empower",

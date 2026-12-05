@@ -63,7 +63,7 @@ export function ConnPill({ conn }: { conn: ConnState }) {
   if (conn === 'online') return null;
   return (
     <span className={`conn conn-${conn}`} data-testid="conn" role="status">
-      <span className="dot" aria-hidden />
+      <span className="conn-dot" aria-hidden />
       {connLabel[conn]}
     </span>
   );

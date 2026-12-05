@@ -22,7 +22,7 @@ landing page.
 - One family: Atkinson Hyperlegible Next. Don't add a second font or a display face.
 - Numbers use `tabular-nums` (already on `:root`). Times read `2h 10m ago`, not `2 hours and 10 minutes ago`.
 - Use real typography: `…` not `...`, curly quotes in copy, a non-breaking space between a number and its unit (`5 mL`).
-- Body text at least 1rem; nothing a parent must read under 0.85rem (the 0.72rem chart and fact labels are on the cleanup list).
+- Body text at least 1rem; nothing a parent must read under 0.85rem.
 - Plain American English, sentence case. Same word for the same thing everywhere ("care team", never "care group").
 
 ### Copy that reads like a person wrote it

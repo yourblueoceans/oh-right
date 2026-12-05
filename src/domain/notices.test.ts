@@ -19,6 +19,8 @@ const amox: Medication = {
   archived: false,
   schedule: 'scheduled',
   last_change: null,
+  form: null,
+  strength: '',
 };
 const noPlan: Medication = { ...amox, id: 'tyl', name: "Children's Tylenol", dose_amount: 5, dose_unit: 'mL', interval_hours: null, max_doses_per_day: null };
 

@@ -40,6 +40,7 @@ import type {
   DoseEvent,
   DoseSource,
   DoseUnit,
+  MedForm,
   Medication,
   Member,
   NoticeKind,
@@ -49,6 +50,7 @@ import type {
   Role,
   Sticker,
 } from '../domain/types';
+import { MED_FORM_KEYS } from '../domain/types';
 
 // ---------------------------------------------------------------- auth
 
@@ -444,6 +446,8 @@ export interface MedicationInput {
   plan_note: string;
   archived: boolean;
   schedule: ScheduleKind | null;
+  form: MedForm | null;
+  strength: string;
 }
 
 /**
@@ -831,6 +835,8 @@ export function subscribeGroup(
           archived: !!d.archived,
           schedule: d.schedule === 'scheduled' || d.schedule === 'as_needed' ? d.schedule : null,
           last_change: toPlanChange(m.data({ serverTimestamps: 'estimate' }).last_change),
+          form: MED_FORM_KEYS.includes(d.form) ? d.form : null,
+          strength: typeof d.strength === 'string' ? d.strength : '',
         };
       });
       // A steady order (by name) so cards don't swap places between phones or visits.

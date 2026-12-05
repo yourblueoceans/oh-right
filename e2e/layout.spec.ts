@@ -40,8 +40,8 @@ test('small phones and large text: no sideways scroll, confirm buttons stay on s
   await page.getByTestId('child-name').fill(LONG_CHILD);
   await page.getByTestId('child-save').click();
   await page.getByTestId('med-name').fill(LONG_MED);
+  await page.getByTestId('med-kind-liquid').click();
   await page.getByTestId('med-amount').fill('12.5');
-  await page.getByTestId('med-unit').selectOption('mL');
   await page.getByTestId('med-schedule-scheduled').check();
   await page.getByTestId('med-interval').fill('8');
   await page.getByTestId('med-max').fill('3');
@@ -98,6 +98,7 @@ test('confirm sheet: Escape closes it and focus goes back to the button that ope
   await page.getByTestId('child-name').fill('Mia');
   await page.getByTestId('child-save').click();
   await page.getByTestId('med-name').fill('Amoxicillin');
+  await page.getByTestId('med-kind-other').click();
   await page.getByTestId('med-amount').fill('250');
   await page.getByTestId('med-unit').selectOption('mg');
   await page.getByTestId('med-schedule-scheduled').check();

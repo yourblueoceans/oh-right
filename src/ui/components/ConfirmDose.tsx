@@ -118,6 +118,7 @@ export function ConfirmDose({
               <span className="sheet-name">{med.name}</span>
               <span className="vh"> · </span>
               <span className="sheet-dose">{`${amountText} ${med.dose_unit}`}</span>
+              {med.strength && <span className="sheet-strength">{med.strength}</span>}
             </>
           )}
         </h2>

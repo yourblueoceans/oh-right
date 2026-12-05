@@ -11,6 +11,7 @@ test('a manager moves to a new browser with a move link', async ({ browser }) =>
   await old.getByTestId('child-name').fill('Mia');
   await old.getByTestId('child-save').click();
   await old.getByTestId('med-name').fill('Amoxicillin');
+  await old.getByTestId('med-kind-other').click();
   await old.getByTestId('med-amount').fill('250');
   await old.getByTestId('med-unit').selectOption('mg');
   await old.getByTestId('med-schedule-scheduled').check();

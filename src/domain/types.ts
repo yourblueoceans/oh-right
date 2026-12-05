@@ -1,6 +1,18 @@
 export type Role = 'manager' | 'helper';
-export type DoseUnit = 'mg' | 'mL' | 'tablet' | 'drop';
-export const DOSE_UNITS: DoseUnit[] = ['mg', 'mL', 'tablet', 'drop'];
+export type DoseUnit = 'mg' | 'mL' | 'tablet' | 'drop' | 'puff' | 'pen';
+export const DOSE_UNITS: DoseUnit[] = ['mg', 'mL', 'tablet', 'drop', 'puff', 'pen'];
+
+/** What kind of medicine it is. Picking one sets the unit, so a liquid is always logged in mL. */
+export type MedForm = 'liquid' | 'tablet' | 'chewable' | 'drops' | 'inhaler' | 'injector' | 'other';
+export const MED_FORMS: Array<{ form: Exclude<MedForm, 'other'>; label: string; unit: DoseUnit; strengthEg: string }> = [
+  { form: 'liquid', label: 'Liquid', unit: 'mL', strengthEg: '160 mg per 5 mL' },
+  { form: 'tablet', label: 'Tablet or capsule', unit: 'tablet', strengthEg: '250 mg' },
+  { form: 'chewable', label: 'Chewable', unit: 'tablet', strengthEg: '80 mg' },
+  { form: 'drops', label: 'Eye or ear drops', unit: 'drop', strengthEg: '0.3%' },
+  { form: 'inhaler', label: 'Inhaler', unit: 'puff', strengthEg: '90 mcg per puff' },
+  { form: 'injector', label: 'Auto-injector', unit: 'pen', strengthEg: '0.15 mg' },
+];
+export const MED_FORM_KEYS: MedForm[] = [...MED_FORMS.map((f) => f.form), 'other'];
 export type DoseSource = 'button' | 'nfc' | 'qr';
 export type NoticeKind = 'too_soon' | 'over_daily' | 'dose_differs' | 'also_logged';
 
@@ -63,6 +75,10 @@ export interface Medication {
   archived: boolean;
   schedule: ScheduleKind | null;
   last_change: PlanChange | null;
+  /** Null for medicines added before kinds existed. */
+  form: MedForm | null;
+  /** As printed on the label ("160 mg per 5 mL"). Empty when not given. */
+  strength: string;
 }
 
 export interface Sticker {

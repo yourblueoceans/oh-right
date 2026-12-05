@@ -23,6 +23,7 @@ async function createGroupWithAmox(page: Page, name: string) {
   await page.getByTestId('child-name').fill('Mia');
   await page.getByTestId('child-save').click();
   await page.getByTestId('med-name').fill('Amoxicillin');
+  await page.getByTestId('med-kind-other').click();
   await page.getByTestId('med-amount').fill('250');
   await page.getByTestId('med-unit').selectOption('mg');
   await page.getByTestId('med-schedule-scheduled').check();
@@ -36,8 +37,8 @@ async function addTylenolNoPlan(page: Page) {
   await page.getByTestId('open-settings').click();
   await page.getByTestId('add-med').click();
   await page.getByTestId('med-name').fill("Children's Tylenol");
+  await page.getByTestId('med-kind-liquid').click();
   await page.getByTestId('med-amount').fill('5');
-  await page.getByTestId('med-unit').selectOption('mL');
   await page.getByTestId('med-schedule-scheduled').check();
   await page.getByTestId('med-save').click();
   await page.getByRole('button', { name: 'Back' }).click();

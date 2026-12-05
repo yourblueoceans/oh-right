@@ -32,7 +32,7 @@ service cloud.firestore {
     function data() { return request.resource.data; }
     function validName(n) { return n is string && n.size() >= 1 && n.size() <= 20; }
     function optPositive(v) { return v == null || (v is number && v > 0 && v <= 1000); }
-    function units() { return ['mg', 'mL', 'tablet', 'drop']; }
+    function units() { return ['mg', 'mL', 'tablet', 'drop', 'puff', 'pen']; }
 
     // ---------- usability feedback ----------
     // Write-only from the app; read in the Firebase console. One short note per write.
@@ -253,6 +253,9 @@ service cloud.firestore {
         && data().plan_note is string && data().plan_note.size() <= 200
         && data().archived is bool
         && (!('schedule' in data()) || data().schedule == null || data().schedule in ['scheduled', 'as_needed'])
+        && (!('form' in data()) || data().form == null
+            || data().form in ['liquid', 'tablet', 'chewable', 'drops', 'inhaler', 'injector', 'other'])
+        && (!('strength' in data()) || (data().strength is string && data().strength.size() <= 40))
         // "Changed by ..." can only name the person making the change, at the time of the change.
         && (request.method == 'create'
             ? (!('last_change' in data()) || data().last_change == null)

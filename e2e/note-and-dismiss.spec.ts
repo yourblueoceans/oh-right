@@ -11,6 +11,7 @@ async function setUp(browser: Browser) {
   await mom.getByTestId('child-name').fill('Mia');
   await mom.getByTestId('child-save').click();
   await mom.getByTestId('med-name').fill('Amoxicillin');
+  await mom.getByTestId('med-kind-other').click();
   await mom.getByTestId('med-amount').fill('250');
   await mom.getByTestId('med-unit').selectOption('mg');
   await mom.getByTestId('med-schedule-scheduled').check();
@@ -100,4 +101,28 @@ test('sheets close by tapping the page behind or pulling down; a short pull sett
   await expect(mom.getByTestId('confirm')).toHaveCount(0);
   // Nothing was logged by closing.
   await expect(mom.getByTestId('timeline-item')).toHaveCount(0);
+});
+
+test('picking what kind of medicine it is sets the unit; the strength shows when logging', async ({ browser }) => {
+  const { mom } = await setUp(browser);
+  await mom.getByTestId('open-settings').click();
+  await mom.getByTestId('add-med').click();
+  await mom.getByTestId('med-name').fill('Albuterol');
+  // Nothing to type a dose into until the kind is chosen; the app suggests no dose.
+  await expect(mom.getByTestId('med-amount')).toHaveCount(0);
+  await mom.getByTestId('med-kind-liquid').click();
+  await expect(mom.getByTestId('med-unit-fixed')).toHaveText('mL');
+  await mom.getByTestId('med-kind-inhaler').click();
+  await expect(mom.getByTestId('med-unit-fixed')).toHaveText('puff');
+  await expect(mom.getByTestId('med-amount')).toHaveValue('');
+  await expect(mom.getByTestId('med-unit')).toHaveCount(0);
+  await mom.getByTestId('med-strength').fill('90 mcg per puff');
+  await mom.getByTestId('med-amount').fill('2');
+  await mom.getByTestId('med-schedule-as_needed').check();
+  await mom.getByTestId('med-save').click();
+  await mom.getByRole('button', { name: 'Back' }).click();
+  const card = mom.getByTestId('med-card-Albuterol');
+  await expect(card.locator('.label-dose')).toHaveText('2 puff');
+  await card.getByTestId('log-dose').click();
+  await expect(mom.getByTestId('confirm-title')).toContainText('90 mcg per puff');
 });

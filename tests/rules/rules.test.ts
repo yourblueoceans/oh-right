@@ -258,6 +258,12 @@ describe('editing the plan', () => {
     const base = { group_id: GID, patient_id: 'mia', name: 'X', dose_amount: 5, dose_unit: 'mL', interval_hours: 8, max_doses_per_day: null, plan_note: '', archived: false };
     await assertSucceeds(setDoc(doc(db('mom'), 'groups', GID, 'medications', 's1'), { ...base, schedule: 'scheduled', last_change: null }));
     await assertFails(setDoc(doc(db('mom'), 'groups', GID, 'medications', 's2'), { ...base, schedule: 'sometimes' }));
+    // Kind of medicine and the strength on the label (both optional; older medicines have neither).
+    await assertSucceeds(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'k1'), { ...base, form: 'liquid', strength: '160 mg per 5 mL' }));
+    await assertSucceeds(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'k2'), { ...base, dose_unit: 'puff', form: 'inhaler', strength: '' }));
+    await assertSucceeds(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'k3'), { ...base, dose_unit: 'pen', form: null }));
+    await assertFails(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'k4'), { ...base, form: 'gummy' }));
+    await assertFails(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'k5'), { ...base, strength: 'x'.repeat(41) }));
     const from = { name: 'X', dose_amount: 5, dose_unit: 'mL', interval_hours: 8, max_doses_per_day: null };
     // A new medicine can't arrive with a fake history.
     await assertFails(setDoc(doc(db('mom'), 'groups', GID, 'medications', 's3'), { ...base, last_change: { by_id: 'mom', by_name: 'Mom', at: serverTimestamp(), from } }));

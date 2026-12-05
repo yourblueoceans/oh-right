@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DOSE_UNITS, type DoseUnit, type Medication, type Patient, type ScheduleKind } from '../../domain/types';
+import { DOSE_UNITS, MED_FORMS, type DoseUnit, type MedForm, type Medication, type Patient, type ScheduleKind } from '../../domain/types';
 import type { MedicationInput } from '../../data/repo';
 import { Field } from './Common';
 
@@ -35,6 +35,10 @@ export function MedicationForm({
   const [name, setName] = useState(initial?.name ?? '');
   const [amount, setAmount] = useState(initial ? String(initial.dose_amount) : '');
   const [unit, setUnit] = useState<DoseUnit | ''>(initial?.dose_unit ?? '');
+  // Older medicines have no kind: they open as "something else" with their unit as it was.
+  const [form, setForm] = useState<MedForm | null>(initial ? (initial.form ?? 'other') : null);
+  const [strength, setStrength] = useState(initial?.strength ?? '');
+  const kind = MED_FORMS.find((f) => f.form === form);
   const [interval, setInterval] = useState(initial?.interval_hours != null ? String(initial.interval_hours) : '');
   const [maxDay, setMaxDay] = useState(initial?.max_doses_per_day != null ? String(initial.max_doses_per_day) : '');
   const [note, setNote] = useState(initial?.plan_note ?? '');
@@ -49,6 +53,7 @@ export function MedicationForm({
     const mx = parseOptNumber(maxDay);
     if (!patientId) return setError('Choose who this medicine is for.');
     if (!name.trim()) return setError('Enter the medicine name.');
+    if (!form) return setError('Choose what kind of medicine it is.');
     if (!(amt > 0)) return setError('Enter the dose amount.');
     if (!unit) return setError('Choose a unit.');
     if (!schedule) return setError('Choose how the label says to give it.');
@@ -64,6 +69,8 @@ export function MedicationForm({
         interval_hours: iv,
         max_doses_per_day: mx,
         plan_note: note.trim(),
+        form,
+        strength: strength.trim(),
         archived: initial?.archived ?? false,
         schedule,
       });
@@ -93,21 +100,72 @@ export function MedicationForm({
       <Field label="Medicine name">
         <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="As written on the label" data-testid="med-name" />
       </Field>
-      <div className="row">
-        <Field label="Dose">
-          <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} data-testid="med-amount" />
+      <fieldset className="seg-field">
+        <legend>What kind is it?</legend>
+        <div className="kinds" role="radiogroup">
+          {MED_FORMS.map((f) => (
+            <label key={f.form} className={`kind ${form === f.form ? 'on' : ''}`}>
+              <input
+                type="radio"
+                name="form"
+                value={f.form}
+                checked={form === f.form}
+                onChange={() => {
+                  setForm(f.form);
+                  setUnit(f.unit);
+                }}
+                data-testid={`med-kind-${f.form}`}
+              />
+              {f.label}
+            </label>
+          ))}
+        </div>
+        {form !== 'other' && (
+          <p className="kind-other">
+            Something else?{' '}
+            <button type="button" className="link-btn" onClick={() => setForm('other')} data-testid="med-kind-other">
+              Choose a unit
+            </button>
+          </p>
+        )}
+      </fieldset>
+      {form && (
+        <Field label="Strength on the label" hint="Optional. Helps the next person check it's the same medicine.">
+          <input
+            value={strength}
+            maxLength={40}
+            onChange={(e) => setStrength(e.target.value)}
+            placeholder={kind ? `e.g. ${kind.strengthEg}` : 'As printed on the label'}
+            data-testid="med-strength"
+          />
         </Field>
-        <Field label="Unit">
-          <select value={unit} onChange={(e) => setUnit(e.target.value as DoseUnit)} data-testid="med-unit">
-            <option value="">Choose…</option>
-            {DOSE_UNITS.map((u) => (
-              <option key={u} value={u}>
-                {u}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </div>
+      )}
+      {form && (
+        <div className="row">
+          <Field label="Dose" hint={form === 'liquid' ? 'Liquids are logged in mL, the same as the syringe or cup.' : undefined}>
+            <span className="dose-entry">
+              <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} data-testid="med-amount" />
+              {kind && (
+                <span className="dose-unit" data-testid="med-unit-fixed">
+                  {kind.unit}
+                </span>
+              )}
+            </span>
+          </Field>
+          {form === 'other' && (
+            <Field label="Unit">
+              <select value={unit} onChange={(e) => setUnit(e.target.value as DoseUnit)} data-testid="med-unit">
+                <option value="">Choose…</option>
+                {DOSE_UNITS.map((u) => (
+                  <option key={u} value={u}>
+                    {u}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+        </div>
+      )}
       <fieldset className="seg-field">
         <legend>How does the label say to give it?</legend>
         <div className="seg" role="radiogroup">

@@ -12,6 +12,7 @@ async function setUp(browser: Browser) {
   await mom.getByTestId('child-name').fill('Mia');
   await mom.getByTestId('child-save').click();
   await mom.getByTestId('med-name').fill('Amoxicillin');
+  await mom.getByTestId('med-kind-other').click();
   await mom.getByTestId('med-amount').fill('250');
   await mom.getByTestId('med-unit').selectOption('mg');
   await mom.getByTestId('med-schedule-scheduled').check();
@@ -37,7 +38,8 @@ async function give(p: Page) {
 
 test('a dose change is read back before saving, and the other phone sees what changed', async ({ browser }) => {
   const { mom, dad } = await setUp(browser);
-  await card(mom).getByTestId('edit-med').click();
+  await card(mom).getByTestId('med-details').click();
+  await mom.getByTestId('edit-med').click();
   await mom.getByTestId('med-amount').fill('500');
   await mom.getByTestId('med-save').click();
   await expect(mom.getByTestId('plan-diff')).toContainText('250 mg');
@@ -58,7 +60,8 @@ test('a dose change is read back before saving, and the other phone sees what ch
 
 test('saving with no plan change needs no read-back', async ({ browser }) => {
   const { mom } = await setUp(browser);
-  await card(mom).getByTestId('edit-med').click();
+  await card(mom).getByTestId('med-details').click();
+  await mom.getByTestId('edit-med').click();
   await mom.getByTestId('med-save').click();
   await expect(mom.getByTestId('edit-sheet')).toHaveCount(0);
   await expect(card(mom).getByTestId('plan-changed')).toHaveCount(0);
@@ -77,9 +80,13 @@ test('a dose given by the other caregiver since your last look is marked New', a
 
 test('"Remind me" gives a calendar file with an alarm at the plan time', async ({ browser }) => {
   const { mom } = await setUp(browser);
-  await expect(card(mom).getByTestId('remind-me')).toHaveCount(0); // nothing given yet
+  // The reminder lives with the plan, in the medicine's details.
+  await card(mom).getByTestId('med-details').click();
+  await expect(mom.getByTestId('remind-me')).toHaveCount(0); // nothing given yet
+  await mom.getByTestId('details-close').click();
   await give(mom);
-  const [download] = await Promise.all([mom.waitForEvent('download'), card(mom).getByTestId('remind-me').click()]);
+  await card(mom).getByTestId('med-details').click();
+  const [download] = await Promise.all([mom.waitForEvent('download'), mom.getByTestId('remind-me').click()]);
   expect(download.suggestedFilename()).toBe('oh-right-reminder.ics');
   const text = readFileSync((await download.path())!, 'utf8');
   expect(text).toContain('BEGIN:VALARM');
@@ -105,7 +112,8 @@ test('the report counts doses per medicine and lists every record', async ({ bro
 
 test('changing only "how to give" is read back and shown to the other phone', async ({ browser }) => {
   const { mom, dad } = await setUp(browser);
-  await card(mom).getByTestId('edit-med').click();
+  await card(mom).getByTestId('med-details').click();
+  await mom.getByTestId('edit-med').click();
   await mom.getByTestId('med-schedule-as_needed').check();
   await mom.getByTestId('med-save').click();
   await expect(mom.getByTestId('plan-diff')).toContainText('only when needed');

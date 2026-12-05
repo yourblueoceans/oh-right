@@ -4,7 +4,7 @@ import { planDiffs } from '../../domain/plan';
 import { saveMedication, setMedicationHidden, type MedicationInput } from '../../data/repo';
 import type { AppCtx } from '../App';
 import { MedicationForm } from './MedicationForm';
-import { useDialog, useExit } from '../hooks';
+import { useDialog, useExit, useSheetDismiss } from '../hooks';
 
 /**
  * Edit a medicine from its card. A change to the dose or schedule is shown back before it is
@@ -14,6 +14,7 @@ export function EditMedicine({ ctx, med, onDone }: { ctx: AppCtx; med: Medicatio
   const gid = ctx.snap.group!.id;
   const [closing, close] = useExit(onDone);
   const sheetRef = useDialog<HTMLDivElement>(close);
+  useSheetDismiss(sheetRef, close);
   const [pending, setPending] = useState<MedicationInput | null>(null);
   // What was typed, kept when going Back from the check step.
   const [draft, setDraft] = useState<MedicationInput | null>(null);

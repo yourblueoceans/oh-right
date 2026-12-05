@@ -99,7 +99,7 @@ export function Report({ ctx }: { ctx: AppCtx }) {
       lines.push(dayFmt(day));
       for (const e of [...list].reverse())
         lines.push(
-          `  ${formatClock(e.givenAtMs)}  ${e.medication_name} ${e.dose_amount} ${e.dose_unit}  ${e.caregiver_name}${e.status === 'undone' ? ' (undone)' : ''}${timeNote(e) ? ` (${timeNote(e)})` : ''}`,
+          `  ${formatClock(e.givenAtMs)}  ${e.medication_name} ${e.dose_amount} ${e.dose_unit}  ${e.caregiver_name}${e.status === 'undone' ? ' (undone)' : ''}${timeNote(e) ? ` (${timeNote(e)})` : ''}${e.note ? `\n    Note: ${e.note}` : ''}`,
         );
     }
     return lines.join('\n');
@@ -193,6 +193,7 @@ export function Report({ ctx }: { ctx: AppCtx }) {
                       {e.medication_name}
                       {e.status === 'undone' && <span className="mar-undone"> Undone by {e.undone_by_name ?? 'someone'}</span>}
                       {timeNote(e) && <span className="mar-undone"> {timeNote(e)}</span>}
+                      {e.note && <span className="mar-note">“{e.note}”</span>}
                     </td>
                     <td className="mar-dose">
                       {e.dose_amount} {e.dose_unit}

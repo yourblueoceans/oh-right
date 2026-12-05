@@ -4,7 +4,7 @@ import { formatClock } from '../../domain/time';
 import { clock } from '../../data/clock';
 import { changeDoseTime, isPermissionDenied } from '../../data/repo';
 import type { AppCtx } from '../App';
-import { useDialog, useExit, useNow } from '../hooks';
+import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
 import { WhenPicker, whenMs, whenText, whenValid, type When } from './WhenPicker';
 
 /**
@@ -15,6 +15,7 @@ export function ChangeDoseTime({ ctx, dose, onDone }: { ctx: AppCtx; dose: DoseE
   const now = useNow(5_000);
   const [closing, close] = useExit(onDone);
   const sheetRef = useDialog<HTMLDivElement>(close);
+  useSheetDismiss(sheetRef, close);
   const [when, setWhen] = useState<When>({ kind: 'at', ms: dose.givenAtMs });
   const to = whenMs(when, now);
   const same = to != null && Math.abs(to - dose.givenAtMs) < 60_000;

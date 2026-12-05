@@ -28,6 +28,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await axe(page, 'setup-child');
     await page.getByTestId('child-save').click();
     await page.getByTestId('med-name').fill('Amoxicillin');
+    await page.getByTestId('med-kind-other').click();
     await page.getByTestId('med-amount').fill('250');
     await page.getByTestId('med-unit').selectOption('mg');
     await page.getByTestId('med-schedule-scheduled').check();
@@ -42,7 +43,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByTestId('notices')).toBeVisible();
     await axe(page, 'confirm');
     await page.getByTestId('not-now').click();
-    await page.getByTestId('med-card-Amoxicillin').getByTestId('edit-med').click();
+    await page.getByTestId('med-card-Amoxicillin').getByTestId('med-details').click();
+    await expect(page.getByTestId('med-sheet')).toBeVisible();
+    await axe(page, 'details');
+    await page.getByTestId('edit-med').click();
     await axe(page, 'edit');
     await page.getByTestId('med-amount').fill('500');
     await page.getByTestId('med-save').click();

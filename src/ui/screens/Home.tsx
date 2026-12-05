@@ -10,7 +10,7 @@ import { EditMedicine } from '../components/EditMedicine';
 import { PLAN_CHANGE_SHOWN_MS, planDiffs } from '../../domain/plan';
 import { buildIcs } from '../../domain/ics';
 import { ConnPill, GearIcon, OfflineBanner, PersonChip, personIndex } from '../components/Common';
-import { useNow } from '../hooks';
+import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
 import { navigate } from '../router';
 
 const sourceLabel = { button: 'App', nfc: 'Sticker', qr: 'QR code' } as const;
@@ -19,6 +19,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
   const now = useNow();
   const [confirming, setConfirming] = useState<Medication | null>(null);
   const [editing, setEditing] = useState<Medication | null>(null);
+  const [details, setDetails] = useState<Medication | null>(null);
   const { snap } = ctx;
   const look = useLook(snap.group!.id);
   const [sweep] = useState(() => {
@@ -92,13 +93,26 @@ export function Home({ ctx }: { ctx: AppCtx }) {
                   navigator.vibrate?.(8);
                   setConfirming(m);
                 }}
-                onEdit={() => setEditing(m)}
+                onDetails={() => setDetails(m)}
               />
             ))}
         </section>
       ))}
 
       <Timeline ctx={ctx} doses={doses} now={now} />
+
+      {details && (
+        <MedDetails
+          ctx={ctx}
+          med={snap.medications.find((m) => m.id === details.id) ?? details}
+          doses={doses}
+          onEdit={() => {
+            setDetails(null);
+            setEditing(details);
+          }}
+          onDone={() => setDetails(null)}
+        />
+      )}
 
       {editing && <EditMedicine ctx={ctx} med={editing} onDone={() => setEditing(null)} />}
 
@@ -219,7 +233,7 @@ function MedCard({
   sweep,
   index,
   onLog,
-  onEdit,
+  onDetails,
 }: {
   ctx: AppCtx;
   med: Medication;
@@ -229,7 +243,7 @@ function MedCard({
   sweep: boolean;
   index: number;
   onLog: () => void;
-  onEdit: () => void;
+  onDetails: () => void;
 }) {
   const last = lastDose(doses, med.id);
   const isNew = !!last && look.prevSeenMs > 0 && last.caregiver_id !== ctx.user.uid && last.givenAtMs > look.prevSeenMs;
@@ -243,58 +257,127 @@ function MedCard({
   const fresh = !!last && now - last.givenAtMs < 60_000;
   // The parent's own plan time has passed (scheduled medicines only). A fact, not an instruction.
   const due = !asNeeded && !!next && next <= now;
-  const share = last && med.interval_hours ? Math.min(1, (now - last.givenAtMs) / (med.interval_hours * 3_600_000)) : null;
+  const planLine = [
+    med.max_doses_per_day != null ? `${today} of ${med.max_doses_per_day} today` : today > 0 ? `${today} today` : null,
+  ].filter(Boolean);
 
   return (
     <article
-      className={`label ${isNew ? 'label-new' : ''} ${sweep ? 'look' : ''}`}
+      className={`label label-compact ${isNew ? 'label-new' : ''} ${sweep ? 'look' : ''}`}
       data-testid={`med-card-${med.name}`}
       data-new={isNew || undefined}
       style={{ ['--i' as string]: Math.min(index, 4) }}
     >
-      <div className="label-head">
-        <h3 className="label-name">
-          <span className="hl">{med.name}</span>
-        </h3>
-        <span className="label-dose">
-          {med.dose_amount} {med.dose_unit}
-        </span>
-        {ctx.isManager && (
-          <button className="label-edit" onClick={onEdit} aria-label={`Edit ${med.name}`} data-testid="edit-med">
-            Edit
-          </button>
-        )}
-      </div>
+      {/* The head opens the medicine's details: plan, reminder, Edit. */}
+      <h3 className="label-h">
+        <button className="label-head" onClick={onDetails} data-testid="med-details">
+          <span className="label-name">
+            <span className="hl">{med.name}</span>
+          </span>
+          <span className="label-dose">
+            {med.dose_amount}{'\u00a0'}{med.dose_unit}
+          </span>
+          <span className="label-more">
+            <span aria-hidden>›</span>
+            <span className="vh">Details</span>
+          </span>
+        </button>
+      </h3>
       <div className="label-body">
         <PlanChanged ctx={ctx} med={med} now={now} />
-        <div className="kicker kicker-row">
-          Last given
-          {isNew && (
-            <span className="new-tag" data-testid="new-tag">
-              New
+        <div className="label-main">
+          {/* Keyed by the dose: a new record (yours or from another phone) re-mounts and settles in once. */}
+          <div className={`last-row ${fresh ? 'fresh' : ''}`} data-testid="card-last" key={last?.id ?? 'none'}>
+            {last ? (
+              <>
+                <span className="ago-wrap">
+                  <BigAgo ms={now - last.givenAtMs} />
+                  {fresh && <DoneMark />}
+                </span>
+                <span className="who">
+                  <PersonChip name={last.caregiver_name} index={personIndex(ctx.snap.members, last.caregiver_id)} />
+                  <span>
+                    {last.caregiver_name} · <span className="nw">{formatClock(last.givenAtMs)}</span>
+                  </span>
+                  {isNew && (
+                    <span className="new-tag" data-testid="new-tag">
+                      New
+                    </span>
+                  )}
+                </span>
+              </>
+            ) : (
+              <span className="ago none">Not yet logged</span>
+            )}
+            <span className="label-plan" data-testid="card-plan">
+              {planLine.length > 0 && (
+                <span className="today-count" data-testid="today-count">
+                  {planLine[0]}
+                </span>
+              )}
+              {planLine.length > 0 && (noPlan || next) ? <span aria-hidden> · </span> : null}
+              {noPlan ? (
+                <span>{asNeeded ? 'Only when needed' : 'No schedule set'}</span>
+              ) : next && (!asNeeded || next > now) ? (
+                <span className={`nw${due ? ' due' : ''}`} data-due={due || undefined}>
+                  {asNeeded ? 'Not before' : 'Next'} <b className="nw">{clockWithDay(next, now)}</b>
+                </span>
+              ) : asNeeded && planLine.length === 0 ? (
+                <span>Only when needed</span>
+              ) : null}
             </span>
-          )}
-          <span className={`today-count ${today === 0 ? 'zero' : ''}`} data-testid="today-count">
-            {med.max_doses_per_day != null ? `${today} of ${med.max_doses_per_day} today` : today === 0 ? 'None today' : `${today} today`}
+          </div>
+          <button className="btn btn-primary label-log" onClick={onLog} data-testid="log-dose">
+            Log dose
+          </button>
+        </div>
+        {together && (
+          <p className="notice" data-kind="also_logged" data-testid="card-also-logged">
+            {together}
+          </p>
+        )}
+      </div>
+    </article>
+  );
+}
+
+/** Everything about one medicine that isn't needed to log a dose: the plan, a reminder, Edit. */
+function MedDetails({
+  ctx,
+  med,
+  doses,
+  onEdit,
+  onDone,
+}: {
+  ctx: AppCtx;
+  med: Medication;
+  doses: DoseEvent[];
+  onEdit: () => void;
+  onDone: () => void;
+}) {
+  const now = useNow();
+  const [closing, close] = useExit(onDone);
+  const sheetRef = useDialog<HTMLDivElement>(close);
+  useSheetDismiss(sheetRef, close);
+  const patient = ctx.snap.patients.find((p) => p.id === med.patient_id);
+  const last = lastDose(doses, med.id);
+  const next = nextPerPlan(med, doses);
+  const noPlan = med.interval_hours == null && med.max_doses_per_day == null;
+  const asNeeded = med.schedule === 'as_needed';
+  const due = !asNeeded && !!next && next <= now;
+  const share = last && med.interval_hours ? Math.min(1, (now - last.givenAtMs) / (med.interval_hours * 3_600_000)) : null;
+  return (
+    <div className="sheet-backdrop" data-state={closing ? 'closing' : 'open'} role="dialog" aria-modal="true" aria-label={`${med.name} details`}>
+      <div className="sheet" ref={sheetRef} tabIndex={-1} data-testid="med-sheet">
+        <p className="sheet-kicker">{patient?.display_name ?? ''}</p>
+        <h2 className="sheet-title">
+          <span className="sheet-name">{med.name}</span>
+          <span className="vh"> · </span>
+          <span className="sheet-sub">
+            {med.dose_amount}{'\u00a0'}{med.dose_unit}
+            {med.strength ? ` · ${med.strength}` : ''}
           </span>
-        </div>
-        {/* Keyed by the dose: a new record (yours or from another phone) re-mounts and settles in once. */}
-        <div className={`last-row ${fresh ? 'fresh' : ''}`} data-testid="card-last" key={last?.id ?? 'none'}>
-          {last ? (
-            <>
-              <span className="ago-wrap">
-                <BigAgo ms={now - last.givenAtMs} />
-                {fresh && <DoneMark />}
-              </span>
-              <span className="who">
-                <PersonChip name={last.caregiver_name} index={personIndex(ctx.snap.members, last.caregiver_id)} />
-                {last.caregiver_name} · {formatClock(last.givenAtMs)}
-              </span>
-            </>
-          ) : (
-            <span className="ago none">Not yet logged</span>
-          )}
-        </div>
+        </h2>
         <div className="plan">
           {share != null && (
             <div className="track" aria-hidden>
@@ -311,30 +394,35 @@ function MedCard({
                     : `Your plan: every ${med.interval_hours} h`
                   : `Your plan: up to ${med.max_doses_per_day} a day`}
             </span>
-            {/* "Only when needed" medicines get the earliest time, never a time to give it. */}
             {next && (!asNeeded || next > now) && (
-              <span className={due ? 'due' : undefined} data-due={due || undefined}>
+              <span className={due ? 'due' : undefined}>
                 {asNeeded ? 'Not before' : 'Plan time'} {clockWithDay(next, now)}
               </span>
             )}
           </div>
         </div>
+        {med.plan_note && <p className="muted">Note: {med.plan_note}</p>}
         {med.schedule === 'scheduled' && last && next && next > now && (
           <button className="remind" onClick={() => addReminder(ctx, med, last, next)} data-testid="remind-me">
             <BellIcon />
             Remind me at {clockWithDay(next, now)}
           </button>
         )}
-        {together && (
-          <p className="notice" data-kind="also_logged" data-testid="card-also-logged">
-            {together}
-          </p>
-        )}
-        <button className="btn btn-primary btn-lg" onClick={onLog} data-testid="log-dose">
-          Log a dose
-        </button>
+        <div className="sheet-actions">
+          {ctx.isManager && (
+            <button className="btn btn-secondary btn-lg" onClick={onEdit} data-testid="edit-med">
+              Edit medicine
+            </button>
+          )}
+          <div className="sheet-row">
+            <span />
+            <button className="btn btn-ghost" onClick={close} data-testid="details-close">
+              Close
+            </button>
+          </div>
+        </div>
       </div>
-    </article>
+    </div>
   );
 }
 
@@ -446,6 +534,11 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
                 </span>
                 <span className="tl-src">{sourceLabel[d.source] ?? d.source}</span>
               </div>
+              {d.note && (
+                <span className="tl-note" data-testid="dose-note-shown">
+                  “{d.note}”
+                </span>
+              )}
               {d.pending && (
                 <span className="tag tag-pending" data-testid="pending-tag">
                   {offline ? 'Waiting to send' : 'Sending'}

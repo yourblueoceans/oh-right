@@ -9,6 +9,7 @@ test('a tester can send feedback from Settings', async ({ page }) => {
   await page.getByTestId('child-name').fill('Mia');
   await page.getByTestId('child-save').click();
   await page.getByTestId('med-name').fill('Amoxicillin');
+  await page.getByTestId('med-kind-other').click();
   await page.getByTestId('med-amount').fill('250');
   await page.getByTestId('med-unit').selectOption('mg');
   await page.getByTestId('med-schedule-scheduled').check();

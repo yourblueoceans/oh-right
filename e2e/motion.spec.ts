@@ -11,6 +11,7 @@ async function setUp(browser: Browser, reducedMotion: 'reduce' | 'no-preference'
   await mom.getByTestId('child-name').fill('Mia');
   await mom.getByTestId('child-save').click();
   await mom.getByTestId('med-name').fill('Amoxicillin');
+  await mom.getByTestId('med-kind-other').click();
   await mom.getByTestId('med-amount').fill('250');
   await mom.getByTestId('med-unit').selectOption('mg');
   await mom.getByTestId('med-schedule-scheduled').check();

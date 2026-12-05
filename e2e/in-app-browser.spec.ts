@@ -17,6 +17,7 @@ test('joining from KakaoTalk in-app browser shows the Safari hint and still work
   await a.getByTestId('child-name').fill('Mia');
   await a.getByTestId('child-save').click();
   await a.getByTestId('med-name').fill('Amoxicillin');
+  await a.getByTestId('med-kind-other').click();
   await a.getByTestId('med-amount').fill('250');
   await a.getByTestId('med-unit').selectOption('mg');
   await a.getByTestId('med-schedule-scheduled').check();
@@ -52,6 +53,7 @@ test('a dose tapped just before the app closes is not lost (memory-only cache)',
   await p.getByTestId('child-name').fill('Mia');
   await p.getByTestId('child-save').click();
   await p.getByTestId('med-name').fill('Amoxicillin');
+  await p.getByTestId('med-kind-other').click();
   await p.getByTestId('med-amount').fill('250');
   await p.getByTestId('med-unit').selectOption('mg');
   await p.getByTestId('med-schedule-scheduled').check();

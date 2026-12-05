@@ -40,6 +40,7 @@ import type {
   DoseEvent,
   DoseSource,
   DoseUnit,
+  MedForm,
   Medication,
   Member,
   NoticeKind,
@@ -49,6 +50,7 @@ import type {
   Role,
   Sticker,
 } from '../domain/types';
+import { MED_FORM_KEYS } from '../domain/types';
 
 // ---------------------------------------------------------------- auth
 
@@ -444,6 +446,8 @@ export interface MedicationInput {
   plan_note: string;
   archived: boolean;
   schedule: ScheduleKind | null;
+  form: MedForm | null;
+  strength: string;
 }
 
 /**
@@ -531,6 +535,8 @@ export interface RecordDoseInput {
   source: DoseSource;
   stickerId: string | null;
   notices: NoticeKind[];
+  /** Optional note for the care team, trimmed; at most DOSE_NOTE_MAX characters. */
+  note?: string;
   /** When it was given, if earlier than now. Defaults to the moment of the tap. */
   givenAtMs?: number;
 }
@@ -539,6 +545,8 @@ export interface RecordDoseInput {
  * Optimistic: returns immediately with the event id. The SDK shows it locally at once (S2),
  * keeps it if offline and re-sends on reconnect (S3). The id is the idempotency key (S4).
  */
+export const DOSE_NOTE_MAX = 200;
+
 export function recordDose(input: RecordDoseInput, onError: (e: unknown) => void): string {
   const id = newDoseId();
   const uid = myUid();
@@ -560,6 +568,8 @@ export function recordDose(input: RecordDoseInput, onError: (e: unknown) => void
     undone_by: null,
     undone_by_name: null,
     notices_shown: input.notices,
+    // Only written when there is one, so older records and the rules stay as they were.
+    ...(input.note?.trim() ? { note: input.note.trim().slice(0, DOSE_NOTE_MAX) } : {}),
   };
   // Kept on the phone first, so closing the app right after the tap can't lose it.
   outboxPut(id, { gid: input.gid, uid, data });
@@ -666,6 +676,7 @@ function toDose(s: QueryDocumentSnapshot<DocumentData>): DoseEvent {
     undone_by: d.undone_by ?? null,
     undone_by_name: d.undone_by_name ?? null,
     notices_shown: d.notices_shown ?? [],
+    note: typeof d.note === 'string' ? d.note : '',
     timeChangedAtMs: tsMs(d.time_changed_at),
     time_changed_by_name: d.time_changed_by_name ?? null,
     givenAtBeforeMs: tsMs(d.given_at_before),
@@ -824,6 +835,8 @@ export function subscribeGroup(
           archived: !!d.archived,
           schedule: d.schedule === 'scheduled' || d.schedule === 'as_needed' ? d.schedule : null,
           last_change: toPlanChange(m.data({ serverTimestamps: 'estimate' }).last_change),
+          form: MED_FORM_KEYS.includes(d.form) ? d.form : null,
+          strength: typeof d.strength === 'string' ? d.strength : '',
         };
       });
       // A steady order (by name) so cards don't swap places between phones or visits.

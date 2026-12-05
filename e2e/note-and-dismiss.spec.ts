@@ -31,8 +31,8 @@ async function setUp(browser: Browser) {
 const open = (p: Page) => p.getByTestId('med-card-Amoxicillin').getByTestId('log-dose').click();
 
 /** A finger pulling the sheet down by `dy` pixels in six moves, `stepMs` apart. */
-async function pull(p: Page, dy: number, stepMs: number) {
-  await p.getByTestId('confirm').evaluate(async (el, [dy, stepMs]) => {
+async function pull(p: Page, dy: number, stepMs: number, holdMs = 0) {
+  await p.getByTestId('confirm').evaluate(async (el, [dy, stepMs, holdMs]) => {
     const r = el.getBoundingClientRect();
     const x = r.left + r.width / 2;
     const y0 = r.top + 40;
@@ -51,8 +51,9 @@ async function pull(p: Page, dy: number, stepMs: number) {
       await new Promise((r) => setTimeout(r, stepMs));
       fire('touchmove', y0 + (dy * i) / 6);
     }
+    if (holdMs) await new Promise((r) => setTimeout(r, holdMs));
     fire('touchend', y0 + dy);
-  }, [dy, stepMs]);
+  }, [dy, stepMs, holdMs]);
 }
 
 test('a note logged on one phone shows on the other, in the list and the report', async ({ browser }) => {
@@ -89,6 +90,11 @@ test('sheets close by tapping the page behind or pulling down; a short pull sett
   await mom.waitForTimeout(400);
   await expect(mom.getByTestId('confirm')).toBeVisible();
   await expect.poll(() => mom.getByTestId('confirm').evaluate((el) => (el as HTMLElement).style.translate)).toBe('');
+
+  // A quick short pull, then holding still before letting go: settles back, not a flick.
+  await pull(mom, 60, 8, 600);
+  await mom.waitForTimeout(400);
+  await expect(mom.getByTestId('confirm')).toBeVisible();
 
   await pull(mom, 320, 16);
   await expect(mom.getByTestId('confirm')).toHaveCount(0);

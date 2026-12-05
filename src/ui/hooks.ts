@@ -158,12 +158,14 @@ export function useSheetDismiss(ref: RefObject<HTMLElement | null>, onDismiss: (
       lastT = e.timeStamp;
       sheet.style.translate = `0 ${Math.max(0, dy)}px`;
     };
-    const onEnd = () => {
+    const onEnd = (e: TouchEvent) => {
       const was = dragging;
       tracking = dragging = false;
       if (!was) return;
       const dy = lastY - startY;
-      if (dy > Math.min(200, sheet.offsetHeight / 3) || (speed > 0.5 && dy > 24)) {
+      // A finger that stopped before letting go isn't a flick, however fast it moved before.
+      const flick = speed > 0.5 && dy > 24 && e.timeStamp - lastT < 100;
+      if (dy > Math.min(200, sheet.offsetHeight / 3) || flick) {
         dismiss.current();
         return;
       }

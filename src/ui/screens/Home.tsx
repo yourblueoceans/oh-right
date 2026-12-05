@@ -15,6 +15,31 @@ import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
 import { navigate } from '../router';
 import { readiness } from '../../domain/ready';
 import { haptic } from '../haptics';
+import { schoolYear, summary, yearList } from '../../domain/handoff';
+import { clock } from '../../data/clock';
+
+/** The way into "School handoff", under the emergency medicines it is mostly about. */
+function HandoffLink({ ctx, pid }: { ctx: AppCtx; pid: string }) {
+  const text = summary(yearList(ctx.snap.handoffs, pid, schoolYear(clock.now()))).text;
+  return (
+    <button
+      className="handoff-link"
+      // Always name the child: the list belongs to this card's child, whichever one it is.
+      onClick={() => navigate(`/school?p=${encodeURIComponent(pid)}`, { direction: 'forward' })}
+      data-testid="open-school"
+    >
+      <span className="handoff-link-text">
+        <span className="handoff-link-name">School handoff</span>
+        <span className="handoff-link-sub" data-testid="school-summary">
+          {text ?? 'What the school has from you this year'}
+        </span>
+      </span>
+      <span className="label-more" aria-hidden>
+        ›
+      </span>
+    </button>
+  );
+}
 
 const sourceLabel = { button: 'App', nfc: 'Sticker', qr: 'QR code' } as const;
 
@@ -104,11 +129,12 @@ export function Home({ ctx }: { ctx: AppCtx }) {
             return (
               <>
                 {everyday.map(card)}
-                {emergency.length > 0 && (
+                {(emergency.length > 0 || yearList(snap.handoffs, p.id, schoolYear(now)).length > 0) && (
                   // Emergency medicines answer a different question: is it in date, and where is it?
                   <div className="emergency-group" data-testid="emergency-group">
                     <h2 className="group-h">For emergencies</h2>
                     {emergency.map(card)}
+                    <HandoffLink ctx={ctx} pid={p.id} />
                   </div>
                 )}
               </>

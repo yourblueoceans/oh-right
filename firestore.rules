@@ -13,6 +13,7 @@ rules_version = '2';
 //   groups/{gid}/patients/{id}
 //   groups/{gid}/medications/{id}
 //   groups/{gid}/doses/{id}          append-only log; undo = status change
+//   groups/{gid}/handoffs/{id}       school handoff: what the school has, who took it, when
 //   stickers/{sid}                   top-level so /t/<sid> can be resolved; members only
 //   transfers/{code}                 one-time "move me to this browser" link, 15 minutes
 service cloud.firestore {
@@ -324,6 +325,67 @@ service cloud.firestore {
         // A network retry of the same create (idempotency): only the server receive time may differ.
         || (isMember(gid) && resource.data.caregiver_id == me()
           && changed().hasOnly(['received_at']) && data().received_at == request.time);
+
+      allow delete: if false;
+    }
+
+    // ---------- school handoff ----------
+    // Managers keep the list; anyone in the care team records a handoff, always as themselves.
+    // Never deleted: an item can be taken off the list only before it was handed over, and a
+    // handoff taken back leaves who did it and when.
+    function handoffFields() {
+      return ['handed_to', 'handed_at', 'handed_by', 'handed_by_name', 'handed_recorded_at'];
+    }
+    match /groups/{gid}/handoffs/{hid} {
+      allow read: if isMember(gid);
+      allow create: if isManager(gid)
+        && data().keys().hasOnly(['group_id', 'patient_id', 'school_year', 'label', 'kind', 'medication_id',
+             'added_by', 'added_at', 'removed', 'handed_to', 'handed_at', 'handed_by', 'handed_by_name',
+             'handed_recorded_at', 'undone_by', 'undone_by_name', 'undone_at'])
+        && data().group_id == gid
+        && data().patient_id is string
+        && exists(/databases/$(database)/documents/groups/$(gid)/patients/$(data().patient_id))
+        && data().school_year is string && data().school_year.matches('^20[0-9]{2}-[0-9]{2}$')
+        && data().label is string && data().label.size() >= 1 && data().label.size() <= 60
+        && data().kind in ['medicine', 'form', 'copy', 'other']
+        && (data().medication_id == null
+            || (data().medication_id is string
+                && exists(/databases/$(database)/documents/groups/$(gid)/medications/$(data().medication_id))))
+        && data().added_by == me()
+        && data().added_at == request.time
+        && data().removed == false
+        && data().handed_to == null && data().handed_at == null && data().handed_by == null
+        && data().handed_by_name == null && data().handed_recorded_at == null
+        && data().undone_by == null && data().undone_by_name == null && data().undone_at == null;
+
+      allow update: if
+        // Handed over: who at school took it, when (not in the future, not over a year back), by me.
+        (isMember(gid)
+          && resource.data.handed_to == null
+          && resource.data.removed == false
+          && changed().hasOnly(handoffFields())
+          && data().handed_to is string && data().handed_to.size() >= 1 && data().handed_to.size() <= 40
+          && data().handed_at is timestamp
+          && data().handed_at <= request.time + duration.value(2, 'm')
+          && data().handed_at > request.time - duration.value(400, 'd')
+          && data().handed_by == me()
+          && validName(data().handed_by_name)
+          && data().handed_recorded_at == request.time)
+        // Taken back (logged by mistake): managers only, leaves a trace.
+        || (isManager(gid)
+          && resource.data.handed_to != null
+          && changed().hasOnly(['handed_to', 'handed_at', 'handed_by', 'handed_by_name', 'handed_recorded_at',
+               'undone_by', 'undone_by_name', 'undone_at'])
+          && data().handed_to == null && data().handed_at == null && data().handed_by == null
+          && data().handed_by_name == null && data().handed_recorded_at == null
+          && data().undone_by == me()
+          && validName(data().undone_by_name)
+          && data().undone_at == request.time)
+        // Off the list, or back on it: managers only, and only before it was handed over.
+        || (isManager(gid)
+          && resource.data.handed_to == null
+          && changed().hasOnly(['removed'])
+          && data().removed is bool);
 
       allow delete: if false;
     }

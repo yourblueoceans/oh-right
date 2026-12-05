@@ -8,6 +8,7 @@ import { formatClock, startOfLocalDay } from '../../domain/time';
 import { MAX_REPORT_RECORDS, fetchDoses } from '../../data/repo';
 import { clock } from '../../data/clock';
 import type { AppCtx } from '../App';
+import { dayClock, schoolYearLabel, yearList, yearsWithItems, type Handoff } from '../../domain/handoff';
 import { Header, PersonChip, personIndex } from '../components/Common';
 
 const RANGES = [
@@ -96,6 +97,11 @@ export function Report({ ctx }: { ctx: AppCtx }) {
       const c = rep.med.last_change;
       if (c) for (const d of planDiffs(c.from, rep.med)) lines.push(`  Changed ${dayFmt(c.atMs)} by ${c.by_name}: ${d.what.toLowerCase()} was ${d.from}`);
     }
+    for (const year of yearsWithItems(snap.handoffs, patientId)) {
+      lines.push('', `School handoff, ${schoolYearLabel(year)} school year`);
+      for (const h of yearList(snap.handoffs, patientId, year))
+        lines.push(h.handed ? `  ${h.label}: ${h.handed.to} took it, ${dayClock(h.handed.atMs)}, from ${h.handed.by_name}` : `  ${h.label}: not handed over`);
+    }
     lines.push('');
     for (const [day, list] of byDay) {
       lines.push(dayFmt(day));
@@ -172,6 +178,8 @@ export function Report({ ctx }: { ctx: AppCtx }) {
           <MedSummary key={rep.med.id} ctx={ctx} rep={rep} />
         ))}
 
+        <SchoolHandoff handoffs={snap.handoffs} patientId={patientId} />
+
         <h2 className="report-h2">All records</h2>
         {byDay.length === 0 && <p className="muted">No records in this time.</p>}
         {byDay.map(([day, list]) => (
@@ -223,6 +231,37 @@ export function Report({ ctx }: { ctx: AppCtx }) {
 }
 
 /** The live copy of a record (e.g. one undone since the report loaded) wins over the fetched one. */
+/** School handoff, every school year with items, newest first: the record to show the school. */
+function SchoolHandoff({ handoffs, patientId }: { handoffs: Handoff[]; patientId: string }) {
+  const years = yearsWithItems(handoffs, patientId);
+  if (years.length === 0) return null;
+  return (
+    <>
+      {years.map((year) => (
+        <div key={year} className="report-day" data-testid="report-handoff">
+          <h2 className="report-h2">School handoff, {schoolYearLabel(year)}</h2>
+          <ul className="report-handoff">
+            {yearList(handoffs, patientId, year).map((h) => (
+              <li key={h.id} data-testid="report-handoff-row">
+                <span className="report-handoff-what">{h.label}</span>
+                <span className="report-handoff-how">
+                  {h.handed ? (
+                    <>
+                      <b>{h.handed.to}</b> took it · <span className="nw">{dayClock(h.handed.atMs)}</span> · from {h.handed.by_name}
+                    </>
+                  ) : (
+                    'Not handed over'
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </>
+  );
+}
+
 function mergeLive(fetched: DoseEvent[], live: DoseEvent[]): DoseEvent[] {
   const byId = new Map(fetched.map((e) => [e.id, e]));
   for (const e of dedupeEvents(live)) byId.set(e.id, e);

@@ -131,6 +131,7 @@ test('two caregivers: invite, 3-second sync both ways, notices, undo, stickers, 
   await addTylenolNoPlan(mom.page);
   await expect(dad.page.getByTestId("med-card-Children's Tylenol")).toBeVisible({ timeout: SYNC_MS });
   await expect(dad.page.getByTestId("med-card-Children's Tylenol")).toContainText('No schedule set');
+  const beforeTylenol = await items(dad.page).count();
   for (let i = 0; i < 4; i++) {
     await dad.page.getByTestId("med-card-Children's Tylenol").getByTestId('log-dose').click();
     await expect(dad.page.getByTestId('notices')).toHaveCount(0);
@@ -138,8 +139,10 @@ test('two caregivers: invite, 3-second sync both ways, notices, undo, stickers, 
   }
 
   // AC8 (S6): near-simultaneous logs by both → both saved, both cards show also_logged.
-  // Wait until Mom's phone has all of Dad's Tylenol logs before counting.
-  const momCount = await items(dad.page).count();
+  // Wait until both phones have all four of Dad's Tylenol logs before counting:
+  // count() doesn't wait, so reading it right after the last tap can miss the fourth.
+  const momCount = beforeTylenol + 4;
+  await expect(items(dad.page)).toHaveCount(momCount, { timeout: SYNC_MS });
   await expect(items(mom.page)).toHaveCount(momCount, { timeout: SYNC_MS });
   await Promise.all([logFromCard(mom.page, "Children's Tylenol"), logFromCard(dad.page, "Children's Tylenol")]);
   await expect(items(mom.page)).toHaveCount(momCount + 2, { timeout: SYNC_MS });

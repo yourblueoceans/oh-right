@@ -97,9 +97,8 @@ p { margin: 0 0 0.75rem; text-wrap: pretty; }
 .small { font-size: 0.85rem; }
 .mono { font-family: ui-monospace, Menlo, monospace; }
 .error { color: var(--danger); font-weight: 700; }
-.kicker {
-  font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
-}
+.kicker { font-size: 0.9rem; font-weight: 700; color: var(--muted); }
+.kicker-row { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 
 /* header */
 .header {
@@ -120,8 +119,8 @@ p { margin: 0 0 0.75rem; text-wrap: pretty; }
   min-width: 48px; min-height: 48px; border-radius: 24px; cursor: pointer;
 }
 .icon-btn svg { width: 24px; height: 24px; }
-.conn { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 700; color: var(--notice-ink); background: var(--notice-bg); border-radius: 999px; padding: 4px 10px; }
-.conn .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--notice-bar); }
+.conn { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 700; color: var(--notice-ink); background: var(--notice-bg); border-radius: 999px; padding: 4px 10px; }
+.conn-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--notice-bar); }
 
 /* home title block */
 .home-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(12px + env(safe-area-inset-top)) 0 14px; }
@@ -131,12 +130,12 @@ p { margin: 0 0 0.75rem; text-wrap: pretty; }
 
 /* banners & notices */
 .banner { padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; font-size: 0.95rem; }
-.banner-offline, .banner-warn { background: var(--notice-bg); color: var(--notice-ink); border-left: 4px solid var(--notice-bar); }
+.banner-offline, .banner-warn { background: var(--notice-bg); color: var(--notice-ink); border: 1px solid color-mix(in srgb, var(--notice-bar) 45%, transparent); }
 .notices { margin: 12px 0; }
 .notice {
   background: var(--notice-bg); color: var(--notice-ink);
-  border-left: 4px solid var(--notice-bar);
-  border-radius: 8px; padding: 10px 12px; margin: 0 0 8px; font-size: 0.98rem;
+  border: 1px solid color-mix(in srgb, var(--notice-bar) 45%, transparent);
+  border-radius: 10px; padding: 10px 12px; margin: 0 0 8px; font-size: 0.98rem;
 }
 .notice-title { display: block; font-weight: 800; margin-bottom: 2px; }
 .notice-foot { font-size: 0.88rem; color: var(--muted); margin: 0; }
@@ -173,7 +172,7 @@ p { margin: 0 0 0.75rem; text-wrap: pretty; }
 .form { display: flex; flex-direction: column; gap: 14px; margin: 12px 0; }
 .field { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
 .field-label { font-weight: 800; font-size: 0.95rem; }
-.field-hint { font-size: 0.84rem; color: var(--muted); }
+.field-hint { font-size: 0.85rem; color: var(--muted); }
 input, select, textarea {
   font: inherit; color: var(--text); background: var(--surface);
   border: 1.5px solid var(--line); border-radius: 10px; padding: 12px; min-height: 50px; width: 100%;
@@ -217,11 +216,13 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
 .card { padding: 14px; }
 .label { overflow: hidden; }
 .label-head {
-  display: flex; justify-content: space-between; align-items: center; gap: 10px;
-  padding: 14px 16px 10px; border-bottom: 2px solid var(--text);
+  /* Printed Rx label: drug name, strength under it; Edit sits at the right across both lines. */
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; row-gap: 2px;
+  padding: 12px 16px 10px; border-bottom: 2px solid var(--text);
 }
-.label-name { font-size: 0.95rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; overflow-wrap: break-word; hyphens: auto; margin: 0; min-width: 0; }
-.label-dose { font-weight: 800; white-space: nowrap; margin-left: auto; display: inline-block; transform-origin: right center; }
+/* Printed-label caps; wraps between words. Only a name longer than the whole line may split. */
+.label-name { grid-column: 1; font-size: 0.95rem; font-weight: 800; line-height: 1.25; letter-spacing: 0.05em; text-transform: uppercase; margin: 0; min-width: 0; overflow-wrap: break-word; }
+.label-dose { grid-column: 1; justify-self: start; font-size: 1.05rem; font-weight: 800; white-space: nowrap; transform-origin: left center; }
 .hl { position: relative; isolation: isolate; }
 .hl::after {
   content: ''; position: absolute; z-index: -1; left: -3px; right: -3px; bottom: -0.04em; height: 0.78em; border-radius: 4px;
@@ -229,8 +230,9 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
 }
 .kicker-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .today-count {
-  margin-left: auto; padding: 2px 9px; border-radius: 999px; background: var(--brand-soft); color: var(--brand);
-  letter-spacing: 0.04em; white-space: nowrap; display: inline-block;
+  margin-left: auto; padding: 2px 9px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-weight: 800;
+  font-size: 0.9rem; letter-spacing: 0; text-transform: none;
+  white-space: nowrap; display: inline-block;
 }
 .today-count.zero { background: var(--track); color: var(--muted); }
 .plan-txt .due { color: var(--notice-ink); background: var(--notice-bg); padding: 0 6px; border-radius: 6px; font-weight: 700; }
@@ -238,17 +240,17 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
 .ago { display: inline-block; }
 /* Edit: small and in the corner, far from "Log a dose", so a sleepy thumb doesn't hit it. */
 .label-edit {
-  position: relative; align-self: center; flex: none; margin: -10px -8px -10px 2px; min-height: 44px; min-width: 44px; padding: 0 10px;
+  position: relative; grid-column: 2; grid-row: 1 / span 2; align-self: stretch; margin: -12px -16px -10px 0; min-height: 48px; min-width: 64px; padding: 0 16px;
   background: none; border: 0; border-left: 1px solid var(--line); color: var(--brand); font: inherit; font-size: 0.9rem; font-weight: 800; cursor: pointer;
 }
 .label-head { position: relative; overflow: hidden; }
 .label-new { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand), var(--shadow); }
 .new-tag {
   display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; vertical-align: 1px;
-  background: var(--brand); color: var(--brand-ink); font-size: 0.72rem; letter-spacing: 0.06em;
+  background: var(--brand); color: var(--brand-ink); font-size: 0.85rem; font-weight: 800; letter-spacing: 0; text-transform: none;
 }
 .plan-changed {
-  margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; border-left: 4px solid var(--notice-bar);
+  margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--notice-bar) 45%, transparent);
   background: var(--notice-bg); color: var(--notice-ink); font-size: 0.95rem;
 }
 .plan-changed-row { display: block; }
@@ -276,27 +278,27 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
 .report-head h1 { font-size: 1.5rem; margin: 0 0 2px; }
 .report-range { font-weight: 800; margin: 0 0 4px; }
 .report-head { margin-bottom: 14px; }
-.report-h2 { font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 22px 0 6px; }
+.report-h2 { font-size: 1rem; font-weight: 800; color: var(--text); margin: 22px 0 6px; }
 .report-day h3 { font-size: 1rem; margin: 14px 0 4px; }
 .mar { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-.mar th { text-align: left; font-size: 0.75rem; color: var(--muted); font-weight: 700; padding: 4px 6px 4px 0; border-bottom: 1px solid var(--line); }
+.mar th { text-align: left; font-size: 0.85rem; color: var(--muted); font-weight: 700; padding: 4px 6px 4px 0; border-bottom: 1px solid var(--line); }
 .mar td { padding: 8px 6px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 .mar-time { font-weight: 800; white-space: nowrap; }
 .mar-dose { white-space: nowrap; }
-.mar-src { color: var(--muted); font-size: 0.82rem; }
+.mar-src { color: var(--muted); font-size: 0.85rem; }
 .mar tr.undone td { color: var(--muted); }
 .mar tr.undone td:not(:nth-child(2)) { text-decoration: line-through; }
-.mar-undone { display: block; font-size: 0.8rem; }
+.mar-undone { display: block; font-size: 0.85rem; }
 .report-actions { display: grid; gap: 8px; margin: 20px 0 8px; }
 
 
 
 
 /* ---------- report: facts, numbers, charts ----------
- * One rhythm: 4/8/12/16/24 px. Labels are small caps in muted ink; values are body size.
+ * One rhythm: 4/8/12/16/24 px. Labels are muted and sentence case; values are body size.
  */
 .facts { display: grid; grid-template-columns: 4.9rem 1fr; gap: 6px 12px; margin: 0 0 16px; font-size: 0.94rem; }
-.facts dt { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.facts dt { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
 .facts dd { margin: 0; }
 .facts-people { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .report-person { display: inline-flex; align-items: center; gap: 6px; }
@@ -309,23 +311,23 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
 .stat + .stat { border-left: 1px solid var(--line); padding-left: 12px; }
 .stat-n { white-space: nowrap; font-size: 1.75rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
 .stat-n small { font-size: 0.95rem; font-weight: 700; color: var(--muted); letter-spacing: 0; }
-.stat-l { font-size: 0.78rem; color: var(--muted); line-height: 1.25; }
+.stat-l { font-size: 0.8rem; color: var(--muted); line-height: 1.25; }
 .stat.warn .stat-n { color: var(--notice-ink); }
 .stat.warn .stat-n::after { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--notice-bar); margin-left: 6px; vertical-align: 0.35em; }
 .report-gap { margin: 4px 0 0; font-size: 0.9rem; color: var(--muted); }
 
 .chart { margin: 0 0 20px; }
 .chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 8px; flex-wrap: wrap; margin-bottom: 22px; }
-.chart-title { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
-.chart-key { display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--muted); }
+.chart-title { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.chart-key { display: inline-flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--muted); }
 .key-dash { display: inline-block; width: 14px; border-top: 1.5px dashed var(--text); }
 .key-amber { display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: var(--notice-bar); margin-left: 8px; }
 .plot { display: grid; grid-template-columns: 3rem 1fr; column-gap: 8px; }
 .plot-y { position: relative; }
-.plot-y span { position: absolute; right: 0; transform: translateY(50%); font-size: 0.7rem; color: var(--muted); white-space: nowrap; line-height: 1; }
+.plot-y span { position: absolute; right: 0; transform: translateY(50%); font-size: 0.85rem; color: var(--muted); white-space: nowrap; line-height: 1; }
 .plot-area { position: relative; border-bottom: 1px solid var(--muted); }
 .plot-x { position: relative; height: 18px; }
-.plot-x span { position: absolute; top: 4px; transform: translateX(-50%); font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
+.plot-x span { position: absolute; top: 4px; transform: translateX(-50%); font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
 .plot-x span.first { transform: none; }
 .plot-x span.last { transform: translateX(-100%); }
 .grid-v { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--line); }
@@ -340,7 +342,7 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
 .bar { width: 100%; max-width: 22px; background: var(--brand); border-radius: 3px 3px 0 0; transform-origin: bottom; }
 .bar.late { background: var(--notice-bar); }
 .bar-zero { width: 100%; max-width: 22px; height: 2px; background: var(--track); }
-.bar-label { position: absolute; left: 50%; transform: translateX(-50%); font-size: 0.7rem; font-weight: 800; white-space: nowrap; }
+.bar-label { position: absolute; left: 50%; transform: translateX(-50%); font-size: 0.85rem; font-weight: 800; white-space: nowrap; }
 .ref-line { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--text); pointer-events: none; }
 
 /* "How does the label say to give it?" */
@@ -354,7 +356,7 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
 .seg-opt input { grid-row: 1 / span 2; grid-column: 1; margin: 3px 0 0; accent-color: var(--brand); width: 18px; height: 18px; }
 .seg-opt.on { border-color: var(--brand); background: var(--brand-soft); }
 .seg-label { grid-row: 1; grid-column: 2; font-weight: 800; line-height: 1.25; }
-.seg-eg { grid-row: 2; grid-column: 2; margin-top: 2px; font-size: 0.82rem; color: var(--muted); }
+.seg-eg { grid-row: 2; grid-column: 2; margin-top: 2px; font-size: 0.85rem; color: var(--muted); }
 /* "Check the change" */
 .diff-list { list-style: none; padding: 0; margin: 8px 0 14px; border-top: 1px solid var(--line); }
 .diff-list li { display: grid; grid-template-columns: 6.5em auto auto 1fr; gap: 10px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--line); }
@@ -389,7 +391,7 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 
 /* today's log */
 /* Only the section's own heading: the Change time sheet opens inside the section. */
-.timeline > .tl-head h2 { font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 22px 0 6px; }
+.timeline > .tl-head h2 { font-size: 1rem; font-weight: 800; color: var(--text); margin: 22px 0 6px; }
 .timeline ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .tl-item {
   padding: 11px 0; border-bottom: 1px solid var(--line);
@@ -399,17 +401,17 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 .tl-time { font-weight: 800; white-space: nowrap; font-size: 0.94rem; }
 .tl-what { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tl-text { overflow-wrap: break-word; hyphens: auto; line-height: 1.25; }
-.tl-who { display: block; font-size: 0.84rem; color: var(--muted); }
+.tl-who { display: block; font-size: 0.85rem; color: var(--muted); }
 .tl-src { font-size: 0.8rem; color: var(--muted); text-align: right; }
 .tl-src-inline { display: none; white-space: nowrap; }
 .tl-item.undone .tl-time, .tl-item.undone .tl-text { text-decoration: line-through; color: var(--muted); }
 .tl-item.undone .chip { opacity: 0.5; }
-.tl-undone { display: block; font-size: 0.84rem; color: var(--muted); margin: 2px 0 0 86px; }
+.tl-undone { display: block; font-size: 0.85rem; color: var(--muted); margin: 2px 0 0 86px; }
 .tl-note { display: block; margin: 4px 0 0 86px; font-size: 0.95rem; overflow-wrap: break-word; }
 .mar-note { display: block; font-size: 0.88rem; margin-top: 2px; overflow-wrap: break-word; }
 .tl-actions { margin: 8px 0 0 86px; display: flex; flex-wrap: wrap; gap: 8px; }
 .tl-actions .btn { min-height: 44px; padding: 8px 14px; }
-.tag { font-size: 0.75rem; border-radius: 999px; padding: 2px 8px; font-weight: 800; margin-left: 86px; display: inline-block; margin-top: 4px; }
+.tag { font-size: 0.85rem; border-radius: 999px; padding: 2px 8px; font-weight: 800; margin-left: 86px; display: inline-block; margin-top: 4px; }
 .tag-pending { background: var(--notice-bg); color: var(--notice-ink); }
 
 /* bottom sheet */
@@ -442,7 +444,7 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
   background: linear-gradient(to bottom, transparent, var(--bg));
 }
 .sheet::before { content: ''; display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 14px; }
-.sheet-kicker { color: var(--muted); font-weight: 800; font-size: 0.82rem; letter-spacing: 0.07em; text-transform: uppercase; margin: 0; }
+.sheet-kicker { font-size: 0.9rem; font-weight: 700; color: var(--muted); margin: 0; }
 .sheet-title { font-size: 1.5rem; margin: 4px 0 8px; }
 .sheet-name { display: block; font-size: 1.25rem; }
 .sheet-dose { display: block; font-size: 2.6rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; margin-top: 4px; }
@@ -478,8 +480,8 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 .list-row.archived { opacity: 0.6; }
 .list-row .form { width: 100%; }
 .row-actions { display: flex; gap: 4px; }
-.role { font-size: 0.8rem; color: var(--muted); }
-.premium { font-size: 0.72rem; background: var(--notice-bg); color: var(--notice-ink); padding: 2px 8px; border-radius: 999px; vertical-align: middle; font-weight: 800; }
+.role { font-size: 0.85rem; color: var(--muted); }
+.premium { font-size: 0.85rem; background: var(--notice-bg); color: var(--notice-ink); padding: 2px 8px; border-radius: 999px; vertical-align: middle; font-weight: 800; }
 .debug { margin-top: 24px; color: var(--muted); }
 
 /* toast */
@@ -604,7 +606,6 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
   .report-med { animation: card-in var(--t-long) var(--spring) backwards; }
   .report-med + .report-med { animation-delay: 120ms; }
 
-  /* Presses: give a little, spring back. */
   /* Presses: give under the finger (fast), spring back on release (slow); the glow fades out. */
   .btn, .icon-btn, .chip-btn, .label-edit, .remind, .link-btn { transition: transform 520ms var(--spring), box-shadow 520ms var(--ease-out), background-color var(--t-short) var(--ease-out), color var(--t-short); }
   .btn:not(:disabled):active, .icon-btn:active, .chip-btn:active, .label-edit:active, .remind:active, .link-btn:active { transform: scale(0.96); transition-duration: 110ms; transition-timing-function: var(--ease-out); }
@@ -700,7 +701,7 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
   .mar td:nth-child(1) { grid-column: 1; grid-row: 1; }
   .mar td:nth-child(2) { grid-column: 2; grid-row: 1; overflow-wrap: break-word; hyphens: auto; }
   .mar td:nth-child(3) { grid-column: 3; grid-row: 1; text-align: right; }
-  .mar td:nth-child(4) { grid-column: 2; grid-row: 2; color: var(--muted); font-size: 0.84rem; }
+  .mar td:nth-child(4) { grid-column: 2; grid-row: 2; color: var(--muted); font-size: 0.85rem; }
   .mar td:nth-child(5) { grid-column: 3; grid-row: 2; text-align: right; }
   /* Today list: narrower time column, and the source joins the name line. */
   .tl-main { grid-template-columns: 4.9rem 1fr; }

@@ -435,7 +435,7 @@ function MedSummary({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
   const longest = rep.longGaps?.length ? rep.longGaps.reduce((a, b) => (b.hours > a.hours ? b : a)) : null;
   const change = rep.med.last_change ? planDiffs(rep.med.last_change.from, rep.med) : [];
   const stats: Array<{ n: React.ReactNode; l: string; id?: string; warn?: boolean }> = [
-    { n: rep.given.length, l: 'doses given', id: 'stat-doses' },
+    { n: rep.given.length, l: rep.given.length === 1 ? 'dose given' : 'doses given', id: 'stat-doses' },
     {
       n: (
         <>
@@ -446,8 +446,8 @@ function MedSummary({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
       l: 'days with a dose',
     },
   ];
-  if (rep.longGaps) stats.push({ n: rep.longGaps.length, l: 'gaps over plan', id: 'stat-gaps', warn: rep.longGaps.length > 0 });
-  if (rep.daysOverLimit) stats.push({ n: rep.daysOverLimit.length, l: 'days over limit', id: 'stat-over', warn: rep.daysOverLimit.length > 0 });
+  if (rep.longGaps) stats.push({ n: rep.longGaps.length, l: rep.longGaps.length === 1 ? 'gap over plan' : 'gaps over plan', id: 'stat-gaps', warn: rep.longGaps.length > 0 });
+  if (rep.daysOverLimit) stats.push({ n: rep.daysOverLimit.length, l: rep.daysOverLimit.length === 1 ? 'day over limit' : 'days over limit', id: 'stat-over', warn: rep.daysOverLimit.length > 0 });
 
   return (
     <article className="label report-med" data-testid={`report-med-${rep.med.name}`}>

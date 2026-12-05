@@ -1,3 +1,4 @@
+import { purposeText } from '../../domain/use';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { prefersReducedMotion } from '../router';
@@ -125,7 +126,9 @@ export function ConfirmDose({
               </span>
               <span className="vh"> · </span>
               <span className="sheet-dose">{`${amountText} ${med.dose_unit}`}</span>
-              {med.strength && <span className="sheet-strength">{med.strength}</span>}
+              {(med.strength || med.purpose) && (
+                <span className="sheet-strength">{[med.strength, purposeText(med.purpose)].filter(Boolean).join(' · ')}</span>
+              )}
             </>
           )}
         </h2>

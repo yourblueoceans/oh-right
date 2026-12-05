@@ -85,6 +85,8 @@ export interface Medication {
   expires: string;
   /** Where it is kept ("School", "Backpack"). Empty when not given. */
   place: string;
+  /** What it's for, as a parent would say it ("Infection", "Fever or pain"). Empty when not given. */
+  purpose: string;
 }
 
 export interface Sticker {

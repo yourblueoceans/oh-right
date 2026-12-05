@@ -6,7 +6,7 @@ const H = 3_600_000;
 const day0 = new Date(2026, 10, 20, 0, 0, 0).getTime();
 const med = (over: Partial<Medication> = {}): Medication => ({
   id: 'amox', patient_id: 'mia', name: 'Amoxicillin', dose_amount: 5, dose_unit: 'mL', interval_hours: 8,
-  max_doses_per_day: null, plan_note: '', archived: false, schedule: 'scheduled', last_change: null, form: null, strength: '', emergency: false, expires: '', place: '', ...over,
+  max_doses_per_day: null, plan_note: '', archived: false, schedule: 'scheduled', last_change: null, form: null, strength: '', emergency: false, expires: '', place: '', purpose: '', ...over,
 });
 let n = 0;
 const dose = (atMs: number, over: Partial<DoseEvent> = {}): DoseEvent => ({

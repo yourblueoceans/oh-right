@@ -271,6 +271,11 @@ describe('editing the plan', () => {
     await assertFails(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'e4'), { ...base, expires: '2027-13' }));
     await assertFails(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'e5'), { ...base, place: 'x'.repeat(31) }));
     await assertFails(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'e6'), { ...base, emergency: 'yes' }));
+    // What it's for: short text, optional (older medicines have none).
+    await assertSucceeds(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'p1'), { ...base, purpose: 'Infection' }));
+    await assertSucceeds(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'p2'), { ...base, purpose: '' }));
+    await assertFails(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'p3'), { ...base, purpose: 'x'.repeat(31) }));
+    await assertFails(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'p4'), { ...base, purpose: 3 }));
     const from = { name: 'X', dose_amount: 5, dose_unit: 'mL', interval_hours: 8, max_doses_per_day: null };
     // A new medicine can't arrive with a fake history.
     await assertFails(setDoc(doc(db('mom'), 'groups', GID, 'medications', 's3'), { ...base, last_change: { by_id: 'mom', by_name: 'Mom', at: serverTimestamp(), from } }));

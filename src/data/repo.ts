@@ -452,6 +452,7 @@ export interface MedicationInput {
   emergency: boolean;
   expires: string;
   place: string;
+  purpose: string;
 }
 
 /**
@@ -945,6 +946,7 @@ export function subscribeGroup(
           emergency: d.emergency === true,
           expires: typeof d.expires === 'string' ? d.expires : '',
           place: typeof d.place === 'string' ? d.place : '',
+          purpose: typeof d.purpose === 'string' ? d.purpose : '',
         };
       });
       // A steady order (by name) so cards don't swap places between phones or visits.

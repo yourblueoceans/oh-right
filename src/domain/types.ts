@@ -114,6 +114,9 @@ export interface DoseEvent {
   undoneAtMs: number | null;
   undone_by: string | null;
   undone_by_name: string | null;
+  /** Set when a manager put an undone record back: who and when. The undo above stays as a trace. */
+  restoredAtMs: number | null;
+  restored_by_name: string | null;
   notices_shown: NoticeKind[];
   /** A short note for the rest of the care team ("Spat out half"). Empty when none. */
   note: string;

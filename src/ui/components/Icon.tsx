@@ -1,0 +1,103 @@
+/**
+ * One icon set for the whole app: Lucide (ISC license), drawn on a 24px grid with a 2px round
+ * stroke, plus the one shape it lacks (an inhaler) drawn the same way. Icons sit only where a
+ * word alone is slower to read: where a medicine is kept, its date, a note, the kind of medicine,
+ * the tabs, Back and fold arrows. Never one beside every heading or list item (CLAUDE.md).
+ *
+ * Sized by CSS (`.ic`, 1.15em by default) so an icon grows with the text at 200% text size.
+ */
+import type { SVGProps } from 'react';
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Clock3,
+  Copy,
+  Droplet,
+  Ellipsis,
+  CalendarClock,
+  CalendarPlus,
+  LogOut,
+  MapPin,
+  MessageSquareText,
+  Pencil,
+  Pill,
+  PillBottle,
+  Printer,
+  RefreshCw,
+  RotateCcw,
+  School,
+  Share,
+  Smartphone,
+  Syringe,
+  Tablets,
+  Users,
+  WifiOff,
+  type LucideIcon,
+} from 'lucide-react';
+
+/** A metered-dose inhaler in Lucide's style: the canister in an L-shaped boot. */
+function Inhaler(props: SVGProps<SVGSVGElement> & { size?: number; strokeWidth?: number }) {
+  const { size, strokeWidth = 2, className, ...rest } = props;
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size ?? 24}
+      height={size ?? 24}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+      {...rest}
+    >
+      <rect x="11" y="2" width="6" height="7" rx="1.5" />
+      <path d="M9 9h10v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h3Z" />
+    </svg>
+  );
+}
+
+const ICONS = {
+  back: ChevronLeft,
+  more: ChevronRight,
+  fold: ChevronDown,
+  today: Clock3,
+  medicines: Pill,
+  history: ClipboardList,
+  team: Users,
+  place: MapPin,
+  expiry: CalendarClock,
+  note: MessageSquareText,
+  edit: Pencil,
+  copy: Copy,
+  check: Check,
+  share: Share,
+  offline: WifiOff,
+  reconnecting: RefreshCw,
+  undo: RotateCcw,
+  print: Printer,
+  calendar: CalendarPlus,
+  phone: Smartphone,
+  leave: LogOut,
+  school: School,
+  // Kinds of medicine, in the order of MED_FORMS.
+  liquid: PillBottle,
+  tablet: Pill,
+  chewable: Tablets,
+  drops: Droplet,
+  inhaler: Inhaler as unknown as LucideIcon,
+  injector: Syringe,
+  other: Ellipsis,
+} satisfies Record<string, LucideIcon>;
+
+export type IconName = keyof typeof ICONS;
+
+export function Icon({ name, className, strokeWidth }: { name: IconName; className?: string; strokeWidth?: number }) {
+  const C = ICONS[name];
+  return <C className={`ic ic-${name}${className ? ` ${className}` : ''}`} strokeWidth={strokeWidth ?? 2} aria-hidden="true" focusable="false" />;
+}

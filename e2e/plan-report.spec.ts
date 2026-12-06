@@ -56,6 +56,11 @@ test('a dose change is read back before saving, and the other phone sees what ch
   // The sticker / button now fills the new dose.
   await card(dad).getByTestId('log-dose').click();
   await expect(dad.getByTestId('confirm-title')).toContainText('500 mg');
+  // Missed the toast's Undo? The card's own Change back puts the old plan back, and says who did.
+  await card(mom).getByTestId('plan-change-back').click();
+  await expect(card(mom).locator('.label-dose')).toHaveText('250 mg', { timeout: 3000 });
+  await expect(card(dad).locator('.label-dose')).toHaveText('250 mg', { timeout: 3000 });
+  await expect(card(dad).getByTestId('plan-changed')).toContainText('Plan changed by Mom');
 });
 
 test('saving with no plan change needs no read-back', async ({ browser }) => {
@@ -129,9 +134,15 @@ test('the report follows live changes and survives a refresh', async ({ browser 
   await expect(mom.getByTestId('stat-doses')).toHaveText('2');
   // Dad undoes his record after Mom's report loaded.
   await dad.getByTestId('timeline-item').first().click();
-  await dad.getByTestId('undo-item').click();
+  await dad.getByTestId('timeline-item').first().getByTestId('undo-item').click();
   await expect(mom.getByTestId('stat-doses')).toHaveText('1', { timeout: 3000 });
   await expect(mom.locator('[data-testid="report-row"][data-status="undone"]')).toHaveCount(1);
+  // Missed the toast? From History a manager can put it back, and undo it again.
+  await mom.getByTestId('report-restore').click();
+  await expect(mom.getByTestId('stat-doses')).toHaveText('2', { timeout: 3000 });
+  await expect(mom.locator('[data-testid="report-row"][data-status="undone"]')).toHaveCount(0);
+  await mom.getByTestId('report-undo').first().click();
+  await expect(mom.getByTestId('stat-doses')).toHaveText('1', { timeout: 3000 });
   // Opening /report directly (e.g. a refresh) still picks the child.
   await mom.reload();
   await expect(mom.getByTestId('report-med-Amoxicillin').getByTestId('stat-doses')).toHaveText('1');

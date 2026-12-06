@@ -10,6 +10,8 @@ import {
   leaveGroup,
   regenerateManagerInvite,
   removeHelper,
+  renameGroup,
+  renamePatient,
   saveMedication,
   setMedicationHidden,
   setHelperInvites,
@@ -24,7 +26,8 @@ import { p95 } from '../../domain/notices';
 import { formatExpiry, readiness } from '../../domain/ready';
 import type { Medication, Sticker } from '../../domain/types';
 import type { AppCtx } from '../App';
-import { ChildHead, ConnPill, DisclaimerText, Field, childIndex, useFolded } from '../components/Common';
+import { ChildBadge, ChildHead, ConnPill, DisclaimerText, Field, Fold, PersonChip, SavedLabel, childIndex, personIndex, useArrived, useFolded } from '../components/Common';
+import { Icon } from '../components/Icon';
 import { MedicationForm } from '../components/MedicationForm';
 import { navigate } from '../router';
 import { useDialog, useSheetDismiss } from '../hooks';
@@ -58,10 +61,12 @@ function CopyRow({ value, testId }: { value: string; testId?: string }) {
           setTimeout(() => setCopied(false), 1500);
         }}
       >
+        <Icon name={copied ? 'check' : 'copy'} className={copied ? 'saved-check' : undefined} />
         {copied ? 'Copied' : 'Copy'}
       </button>
       {'share' in navigator && (
         <button className="btn btn-secondary btn-sm" onClick={() => navigator.share({ url: value }).catch(() => {})}>
+          <Icon name="share" />
           Share
         </button>
       )}
@@ -74,6 +79,8 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
   const group = snap.group!;
   const [error, setError] = useState<string | null>(null);
   const [invites, setInvites] = useState<GroupInvites>({ manager: null, helper: null });
+  const [removing, setRemoving] = useState<string | null>(null);
+  const arrived = useArrived(snap.members.map((m) => m.caregiver_id));
   useEffect(() => {
     if (!isManager) return;
     return subscribeInvites(group.id, setInvites);
@@ -100,21 +107,50 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
         <h2>Members</h2>
         <ul className="list" data-testid="members">
           {snap.members.map((m) => (
-            <li key={m.caregiver_id} className="list-row">
-              <span>
-                {m.display_name}
-                {m.caregiver_id === ctx.user.uid && ' (you)'}
+            <li key={m.caregiver_id} className={`list-row member-row ${arrived(m.caregiver_id) ? 'arrive-in' : ''}`}>
+              <PersonChip name={m.display_name} index={personIndex(snap.members, m.caregiver_id)} />
+              <span className="member-text">
+                <span className="member-name">
+                  {m.display_name}
+                  {m.caregiver_id === ctx.user.uid && ' (you)'}
+                </span>
+                <span className="role">{m.role === 'manager' ? 'Manager' : 'Helper'}</span>
               </span>
-              <span className="role">{m.role === 'manager' ? 'Manager' : 'Helper'}</span>
               {isManager && m.role === 'helper' && m.caregiver_id !== ctx.user.uid && (
-                <button className="btn btn-ghost btn-sm" onClick={run(() => removeHelper(group.id, m.caregiver_id))}>
+                <button className="btn btn-ghost btn-sm" onClick={() => setRemoving(removing === m.caregiver_id ? null : m.caregiver_id)} aria-expanded={removing === m.caregiver_id} data-testid="remove-helper">
                   Remove
                 </button>
+              )}
+              {isManager && m.role === 'helper' && (
+                <Fold open={removing === m.caregiver_id} className="member-confirm">
+                  {/* Asked once: removing someone can't be taken back without a new invite. */}
+                  <p className="small">
+                    Remove {m.display_name} from the care team? Their past records stay in the log with their name. To come back,
+                    they'll need a new invite.
+                  </p>
+                  <div className="sheet-row">
+                    <button
+                      className="btn btn-danger-soft btn-sm"
+                      onClick={run(async () => {
+                        await removeHelper(group.id, m.caregiver_id);
+                        setRemoving(null);
+                      })}
+                      data-testid="remove-helper-confirm"
+                    >
+                      Remove {m.display_name}
+                    </button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => setRemoving(null)}>
+                      Cancel
+                    </button>
+                  </div>
+                </Fold>
               )}
             </li>
           ))}
         </ul>
       </section>
+
+      <Names ctx={ctx} />
 
       {isManager && (
         <section className="section">
@@ -169,7 +205,7 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
 
       <section className="section">
         <button
-          className="btn btn-ghost"
+          className="btn btn-ghost flush"
           data-testid="leave"
           onClick={run(async () => {
             if (!confirmLeave()) return;
@@ -177,6 +213,7 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
             navigate('/', { replace: true });
           })}
         >
+          <Icon name="leave" />
           Leave this care team
         </button>
         <p className="muted small">Your past records stay in the log with your name.</p>
@@ -228,6 +265,7 @@ function MoveDevice({ ctx }: { ctx: AppCtx }) {
             }
           }}
         >
+          <Icon name="phone" />
           Make a move link
         </button>
       ) : (
@@ -263,9 +301,120 @@ function MyName({ ctx }: { ctx: AppCtx }) {
             setTimeout(() => setSaved(false), 1500);
           }}
         >
-          {saved ? 'Saved' : 'Save'}
+          <SavedLabel saved={saved} />
         </button>
       </div>
+    </section>
+  );
+}
+
+/**
+ * One name that a manager can change in place: the care team's, or a child's. Everyone else
+ * sees the name alone. Records keep pointing at the child, so a new name shows everywhere at once.
+ */
+function RenameRow({
+  value,
+  label,
+  max,
+  canEdit,
+  lead,
+  testId,
+  onSave,
+}: {
+  value: string;
+  label: string;
+  max: number;
+  canEdit: boolean;
+  lead?: React.ReactNode;
+  testId: string;
+  onSave: (name: string) => Promise<void>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(value);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const t = name.trim();
+  return (
+    <li className="list-row rename-row" data-testid={testId}>
+      {lead}
+      <span className="rename-name">{value}</span>
+      {canEdit && !editing && (
+        <button
+          className="btn btn-ghost btn-sm"
+          aria-label={`Rename ${value}`}
+          onClick={() => {
+            setName(value);
+            setError(null);
+            setEditing(true);
+          }}
+          data-testid={`${testId}-rename`}
+        >
+          {saved ? <SavedLabel saved /> : 'Rename'}
+        </button>
+      )}
+      {canEdit && (
+        <Fold open={editing} className="rename-fold">
+          <form
+            className="copy-row"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!t || t === value) return setEditing(false);
+              try {
+                await onSave(t);
+                setEditing(false);
+                setSaved(true);
+                setTimeout(() => setSaved(false), 1800);
+              } catch (err) {
+                console.error(err);
+                setError("Couldn't save the name. Check your connection and try again.");
+              }
+            }}
+          >
+            <input value={name} maxLength={max} onChange={(e) => setName(e.target.value)} aria-label={label} data-testid={`${testId}-input`} />
+            <button className="btn btn-secondary btn-sm" disabled={!t} data-testid={`${testId}-save`}>
+              Save
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(false)}>
+              Cancel
+            </button>
+          </form>
+          {error && <p className="error">{error}</p>}
+        </Fold>
+      )}
+    </li>
+  );
+}
+
+/** The care team's name and the children's names, in one place on the Team tab. */
+function Names({ ctx }: { ctx: AppCtx }) {
+  const { snap, isManager } = ctx;
+  const group = snap.group!;
+  return (
+    <section className="section">
+      <h2>Names</h2>
+      <ul className="list">
+        <RenameRow
+          value={group.name}
+          label="Care team name"
+          max={60}
+          canEdit={isManager}
+          testId="team-name"
+          onSave={(n) => renameGroup(group, n)}
+        />
+        {snap.patients.map((p) => (
+          <RenameRow
+            key={p.id}
+            value={p.display_name}
+            label={`New name for ${p.display_name}`}
+            max={30}
+            canEdit={isManager}
+            lead={<ChildBadge name={p.display_name} index={childIndex(snap.patients, p.id)} />}
+            testId="child-name"
+            onSave={(n) => renamePatient(group.id, p.id, n)}
+          />
+        ))}
+      </ul>
+      {isManager && <p className="muted small">Add a child from Medicines.</p>}
     </section>
   );
 }
@@ -315,6 +464,7 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
   const [childName, setChildName] = useState('');
   const [addingChild, setAddingChild] = useState(false);
   const [folded, toggleFold] = useFolded(`meds.${gid}`);
+  const arrivedMed = useArrived(snap.medications.map((m) => m.id));
 
   return (
     <section className={after ? 'med-tab' : 'section'}>
@@ -338,9 +488,9 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
             />
           )}
           {/* Hidden, not removed: a medicine being edited keeps its unsaved changes while folded. */}
-          <div id={`meds-${p.id}`} hidden={isFolded}>{(() => {
+          <Fold open={!isFolded} id={`meds-${p.id}`}>{(() => {
             const row = (m: (typeof snap.medications)[number]) => (
-                <li key={m.id} className={`list-row ${editing === m.id ? '' : 'med-row'} ${m.archived ? 'archived' : ''}`}>
+                <li key={m.id} className={`list-row ${editing === m.id ? '' : 'med-row'} ${m.archived ? 'archived' : ''} ${arrivedMed(m.id) ? 'arrive-in' : ''}`}>
                   {editing === m.id ? (
                     <MedicationForm
                       initial={m}
@@ -415,7 +565,7 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
               </>
             );
           })()}
-          {after?.(p.id)}</div>
+          {after?.(p.id)}</Fold>
         </div>
         );
       })}

@@ -123,7 +123,7 @@ p { margin: 0 0 0.75rem; text-wrap: pretty; }
 }
 .icon-btn svg { width: 24px; height: 24px; }
 .conn { display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 700; color: var(--notice-ink); background: var(--notice-bg); border-radius: 999px; padding: 4px 12px; }
-.conn-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--notice-bar); }
+.conn .ic { width: 16px; height: 16px; flex: none; }
 
 /* home title block */
 .home-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(12px + env(safe-area-inset-top)) 0 16px; }
@@ -248,8 +248,9 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
 .child-head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .child-head-name { font-size: 1.3rem; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
 .child-head-sub { font-size: 0.95rem; font-weight: 500; color: var(--muted); margin-top: 2px; }
-.fold-chev { flex: none; font-size: 1.6rem; line-height: 1; color: var(--muted); transform: rotate(0deg); padding: 0 8px; }
-.fold-chev.open { transform: rotate(90deg); }
+.fold-chev { flex: none; display: inline-grid; place-items: center; line-height: 1; color: var(--muted); transform: rotate(-90deg); padding: 0 8px; }
+.fold-chev .ic { width: 24px; height: 24px; }
+.fold-chev.open { transform: rotate(0deg); }
 /* History: a medicine's card and each day fold; the head stays a full-width target. */
 .fold-head { width: 100%; border: 0; border-bottom: 2px solid var(--text); font: inherit; color: var(--text); text-align: left; cursor: pointer; }
 .report-med:not([data-open]) .fold-head { border-bottom-color: transparent; }
@@ -627,7 +628,7 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
   border-radius: 18px; padding: 12px 12px 12px 16px; font-weight: 600;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
-.toast-undo { background: none; border: 0; color: var(--toast-action); font: inherit; font-weight: 800; min-height: 48px; padding: 0 12px; cursor: pointer; }
+.toast-undo { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; color: var(--toast-action); font: inherit; font-weight: 800; min-height: 48px; padding: 0 12px; cursor: pointer; }
 
 /* sticker label: preview on screen, 30 mm squares on paper */
 .sticker-preview { display: grid; place-items: center; padding: 12px 0 8px; }
@@ -658,7 +659,8 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
   .report-day { break-inside: avoid; }
   .chart { break-inside: avoid; }
   /* Paper shows everything, whatever is folded on screen. */
-  .report-print .fold-body[hidden] { display: block; }
+  .report-print .fold { grid-template-rows: 1fr !important; visibility: visible !important; }
+  .report-print .fold-in { overflow: visible !important; }
   .report-print .fold-chev { display: none; }
 }
 
@@ -861,11 +863,13 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 
 /* School handoff: one list, rows split by lines; the name of who took it is the answer. */
 .handoff-link {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%;
   min-height: 64px; padding: 12px 16px; text-align: left; font: inherit; color: var(--text); cursor: pointer;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 12px;
 }
-.handoff-link .label-more { grid-column: 2; grid-row: 1; font-weight: 800; }
+.handoff-link .label-more { grid-column: 3; grid-row: 1; font-weight: 800; }
+.handoff-ic { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--brand-soft); color: var(--brand); }
+.handoff-ic .ic { width: 22px; height: 22px; }
 .handoff-link-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .handoff-link-name { font-weight: 600; }
 .handoff-link-sub { color: var(--muted); font-size: 0.95rem; }
@@ -931,7 +935,6 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
  * label, 48px+ targets, the current tab in brand ink and 800 weight; the others muted, never hidden. */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-  display: grid; grid-template-columns: repeat(4, 1fr);
   padding: 4px max(8px, env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom));
   /* Nearly solid: labels must read over any card that scrolls under them. */
   background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: saturate(1.6) blur(20px); backdrop-filter: saturate(1.6) blur(20px);
@@ -966,3 +969,101 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
 .med-row-ready.ready-soon, .med-row-ready.ready-expired { background: none; padding: 0; margin-left: 0; color: var(--notice-ink); }
 .med-row-ready.ready-ok { color: var(--muted); font-weight: 500; }
 .med-tab .group-h { margin: 24px 0 4px; }
+
+/* ---------- icons ----------
+ * One Lucide set, 2px round stroke, sized to the text so 200% text size grows them too. */
+.ic { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em; stroke-width: 2; }
+.btn:has(> .ic), .link-btn:has(> .ic) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.link-btn:has(> .ic) { justify-content: flex-start; }
+.btn > .ic { width: 20px; height: 20px; }
+.label-more .ic, .icon-btn .ic { width: 24px; height: 24px; }
+.with-ic { display: inline-flex; align-items: flex-start; gap: 4px; }
+.with-ic > .ic, .ready > .ic { margin-top: 0.1em; color: var(--muted); }
+.ready > .ic { margin-right: 4px; vertical-align: -0.15em; width: 1em; height: 1em; }
+.ready-soon > .ic, .ready-expired > .ic { color: currentColor; }
+.tl-note { display: flex; align-items: flex-start; gap: 8px; }
+.tl-note > .ic { margin-top: 0.15em; color: var(--muted); }
+.kind { grid-template-rows: auto 1fr; align-content: start; align-items: start; gap: 4px; padding: 12px 8px 8px; }
+.kind > .ic { width: 24px; height: 24px; color: var(--muted); }
+.kind.on > .ic { color: var(--brand); }
+.plan-back { margin-top: 8px; min-height: 44px; color: var(--notice-ink); text-decoration: underline; text-underline-offset: 3px; }
+.plan-back .ic { width: 18px; height: 18px; }
+.link-btn.mar-act { display: flex; min-height: 44px; margin-top: 4px; font-size: 0.9rem; }
+.mar-act .ic { width: 16px; height: 16px; }
+
+/* Today's log: a visible way into Undo / Change time, so nobody has to know the row can be tapped. */
+.tl-main { grid-template-columns: var(--tl-col) minmax(0, 1fr) auto; }
+.tl-more { margin: -8px -12px -8px 0; color: var(--muted); }
+.tl-more .ic { transform: rotate(0deg); }
+.tl-more .ic.turned { transform: rotate(90deg); }
+/* The undo line: drawn across the time and the words, so the change reads as "crossed out". */
+.tl-item .tl-time, .tl-item .tl-text { position: relative; }
+
+/* Team: people are circles, children rounded squares (same as everywhere else). */
+.member-row { justify-content: flex-start; }
+.member-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.member-name { font-weight: 600; overflow-wrap: anywhere; }
+.member-row .chip { width: 32px; height: 32px; font-size: 0.95rem; }
+.member-confirm, .rename-fold { flex-basis: 100%; }
+.member-confirm p { margin: 0 0 8px; }
+.member-confirm .sheet-row { justify-content: flex-start; margin-top: 0; }
+.rename-row { justify-content: flex-start; }
+.rename-row .kid { flex: none; }
+.rename-name { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.rename-row .copy-row { margin-top: 4px; }
+.saved { display: inline-flex; align-items: center; gap: 4px; }
+.saved-check { width: 18px; height: 18px; }
+
+/* Tab bar: the highlight is a soft pill behind the current tab, as on iOS 26. */
+.tabbar-in { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); }
+.tab { position: relative; z-index: 1; }
+.tab-ind {
+  position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 0; width: 25%;
+  transform: translateX(calc(var(--at, 0) * 100%)); pointer-events: none;
+}
+.tab-ind::before { content: ''; position: absolute; inset: 0 8px; border-radius: 16px; background: var(--brand-soft); }
+
+/* Folding: the height eases open, so the eye follows what appeared. Folded content is out of
+   the tab order (inert) and the accessibility tree (visibility). */
+.fold { display: grid; grid-template-rows: 1fr; }
+.fold-in { min-height: 0; min-width: 0; }
+.fold[data-open='false'] { grid-template-rows: 0fr; visibility: hidden; }
+.fold[data-open='false'] > .fold-in { overflow: hidden; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tab-ind { transition: transform 560ms var(--spring); }
+  .tabbar[data-moved] .tab[aria-current='page'] .ic { animation: tab-pick 520ms var(--spring); }
+
+  .fold[data-moved] { transition: grid-template-rows 460ms var(--spring-calm), visibility 0s; }
+  .fold[data-moved][data-open='false'] { transition: grid-template-rows 300ms var(--ease-in), visibility 0s 300ms; }
+  /* Clip only while it opens; open, nothing (a focus ring, a shadow) is cut off. */
+  .fold[data-moved][data-open='true'] > .fold-in { animation: fold-clip 460ms; }
+  .fold[data-moved][data-open='true'] > .fold-in > * { animation: fold-fade 460ms var(--ease-out) backwards; }
+  .fold[data-moved][data-open='false'] > .fold-in > * { opacity: 0; transition: opacity 200ms var(--ease-in); }
+
+  .fold-chev { transition: transform 420ms var(--spring); }
+  .tl-more .ic { transition: transform 420ms var(--spring); }
+
+  /* An undo seen live: a line crosses the record out; putting it back lifts the line away. */
+  .tl-item.turned-undone .tl-time::after, .tl-item.turned-undone .tl-text::after {
+    content: ''; position: absolute; left: 0; right: 0; top: 0.68em; height: 1.5px; background: currentColor;
+    transform-origin: left center; animation: strike 520ms var(--ease-out) both;
+  }
+  .tl-item.turned-undone { animation: dim-in 520ms var(--ease-out); }
+  .tl-item.turned-undone .tl-undone, .tl-item.turned-given [data-testid='restored-by'] { animation: focus-in var(--t-medium) 160ms var(--ease-out) backwards; }
+  .tl-item.turned-given .tl-main { animation: lift 520ms var(--spring); }
+
+  /* Something added while you watch (a medicine, a person) settles into its place. */
+  .arrive-in { animation: focus-in var(--t-medium) var(--ease-out); }
+
+  /* "Saved" / "Copied": the check draws itself once. */
+  .saved-check path, .saved-check polyline { stroke-dasharray: 24; stroke-dashoffset: 24; animation: draw 420ms 60ms var(--ease-out) forwards; }
+}
+@keyframes tab-pick { 0% { transform: scale(0.86); } 100% { transform: scale(1); } }
+@keyframes fold-clip { from, to { overflow: hidden; } }
+@keyframes fold-fade { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes strike { from { transform: scaleX(0); } }
+@keyframes dim-in { from { opacity: 1.0; background-color: var(--wash); } }
+@keyframes lift { from { opacity: 0.4; } }
+
+.toast-undo .ic { width: 18px; height: 18px; }

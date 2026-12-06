@@ -437,6 +437,11 @@ export async function addPatient(gid: string, name: string): Promise<string> {
   return ref.id;
 }
 
+/** A manager renames a child (a nickname, a spelling fix). Records keep their medicine, not the name. */
+export async function renamePatient(gid: string, pid: string, name: string): Promise<void> {
+  await updateDoc(doc(db, 'groups', gid, 'patients', pid), { group_id: gid, display_name: name });
+}
+
 export interface MedicationInput {
   patient_id: string;
   name: string;
@@ -453,6 +458,27 @@ export interface MedicationInput {
   expires: string;
   place: string;
   purpose: string;
+}
+
+/** A medicine as the form would send it, so a change can be put back exactly as it was. */
+export function medInput(m: Medication): MedicationInput {
+  return {
+    patient_id: m.patient_id,
+    name: m.name,
+    dose_amount: m.dose_amount,
+    dose_unit: m.dose_unit,
+    interval_hours: m.interval_hours,
+    max_doses_per_day: m.max_doses_per_day,
+    plan_note: m.plan_note,
+    archived: m.archived,
+    schedule: m.schedule,
+    form: m.form,
+    strength: m.strength,
+    emergency: m.emergency,
+    expires: m.expires,
+    place: m.place,
+    purpose: m.purpose,
+  };
 }
 
 /**
@@ -627,6 +653,16 @@ export function undoDose(gid: string, doseId: string, myName: string, onError: (
   }).catch(onError);
 }
 
+/** Put back a record that was undone by mistake (managers, last 24 hours). The undo stays as a trace. */
+export function restoreDose(gid: string, doseId: string, myName: string, onError: (e: unknown) => void): void {
+  updateDoc(doc(db, 'groups', gid, 'doses', doseId), {
+    status: 'given',
+    restored_at: serverTimestamp(),
+    restored_by: myUid(),
+    restored_by_name: myName,
+  }).catch(onError);
+}
+
 /** Managers can move a record from the last 24 hours to another time in the last 24 hours. */
 export const TIME_CHANGE_WINDOW_MS = 24 * 3_600_000;
 
@@ -780,6 +816,8 @@ function toDose(s: QueryDocumentSnapshot<DocumentData>): DoseEvent {
     undoneAtMs: tsMs(d.undone_at),
     undone_by: d.undone_by ?? null,
     undone_by_name: d.undone_by_name ?? null,
+    restoredAtMs: tsMs(d.restored_at),
+    restored_by_name: d.restored_by_name ?? null,
     notices_shown: d.notices_shown ?? [],
     note: typeof d.note === 'string' ? d.note : '',
     timeChangedAtMs: tsMs(d.time_changed_at),

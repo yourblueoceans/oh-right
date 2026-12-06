@@ -3,14 +3,15 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import type { DoseEvent, Medication } from '../../domain/types';
 import { concurrentNotice, dedupeEvents, dosesToday, lastDose, nextPerPlan } from '../../domain/notices';
 import { elapsedParts, formatAgo, formatClock, isSameLocalDay, joinNames, startOfLocalDay } from '../../domain/time';
-import { TIME_CHANGE_WINDOW_MS, undoDose } from '../../data/repo';
+import { TIME_CHANGE_WINDOW_MS, medInput, restoreDose, saveMedication, undoDose } from '../../data/repo';
 import { ChangeDoseTime } from '../components/ChangeDoseTime';
 import type { AppCtx } from '../App';
 import { ConfirmDose } from '../components/ConfirmDose';
 import { EditMedicine } from '../components/EditMedicine';
 import { PLAN_CHANGE_SHOWN_MS, planDiffs } from '../../domain/plan';
 import { buildIcs } from '../../domain/ics';
-import { ChildHead, ConnPill, OfflineBanner, PersonChip, Roll, childIndex, personIndex, useFolded } from '../components/Common';
+import { ChildHead, ConnPill, Fold, OfflineBanner, PersonChip, Roll, childIndex, personIndex, useFolded } from '../components/Common';
+import { Icon } from '../components/Icon';
 import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
 import { navigate } from '../router';
 import { readiness } from '../../domain/ready';
@@ -28,6 +29,9 @@ export function HandoffLink({ ctx, pid }: { ctx: AppCtx; pid: string }) {
       onClick={() => navigate(`/school?p=${encodeURIComponent(pid)}`, { direction: 'forward' })}
       data-testid="open-school"
     >
+      <span className="handoff-ic" aria-hidden>
+        <Icon name="school" />
+      </span>
       <span className="handoff-link-text">
         <span className="handoff-link-name">School handoff</span>
         <span className="handoff-link-sub" data-testid="school-summary">
@@ -35,7 +39,7 @@ export function HandoffLink({ ctx, pid }: { ctx: AppCtx; pid: string }) {
         </span>
       </span>
       <span className="label-more" aria-hidden>
-        ›
+        <Icon name="more" />
       </span>
     </button>
   );
@@ -111,7 +115,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
               controls={`child-${p.id}`}
             />
           )}
-          {(single || !folded.has(p.id)) && <div id={`child-${p.id}`}>{(() => {
+          <Fold open={!!single || !folded.has(p.id)} id={`child-${p.id}`}>{(() => {
             const card = (m: Medication) => (
               <MedCard
                 // A new look re-mounts the cards so their entrance plays once more.
@@ -145,7 +149,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
                 )}
               </>
             );
-          })()}</div>}
+          })()}</Fold>
         </section>
       ))}
 
@@ -280,6 +284,26 @@ function PlanChanged({ ctx, med, now }: { ctx: AppCtx; med: Medication; now: num
           {d.what}: <s>{d.from}</s> → <strong>{d.to}</strong>
         </span>
       ))}
+      {/* No need to catch the toast: a manager can change it back for as long as this shows. */}
+      {ctx.isManager && (
+        <button
+          className="link-btn plan-back"
+          onClick={() => {
+            const back = { ...medInput(med), ...c.from, schedule: c.from.schedule ?? med.schedule };
+            saveMedication(ctx.snap.group!.id, back, med.id, { previous: med, byName: ctx.me.display_name }).then(
+              () => ctx.showToast({ key: Date.now(), text: `Changed back · ${back.name}` }),
+              (e) => {
+                console.error(e);
+                ctx.showToast({ key: Date.now(), text: "Couldn't change it back. Check your connection and try again." });
+              },
+            );
+          }}
+          data-testid="plan-change-back"
+        >
+          <Icon name="undo" />
+          Change back
+        </button>
+      )}
     </p>
   );
 }
@@ -349,7 +373,7 @@ function MedCard({
             )}
           </span>
           <span className="label-more">
-            <span aria-hidden>›</span>
+            <Icon name="more" />
             <span className="vh">Details</span>
           </span>
         </button>
@@ -440,16 +464,18 @@ function EmergencyStatus({ ctx, med, last, now, fresh }: { ctx: AppCtx; med: Med
         </>
       )}
       <span className={`ready ready-${ready.state}`} data-testid="card-ready" data-state={ready.state}>
+        <Icon name="expiry" />
         {ready.text}
       </span>
       <span className="label-plan" data-testid="card-place">
         <span className="plan-items">
           {ready.daysLeft != null && <span className="nw">{`In ${ready.daysLeft} ${ready.daysLeft === 1 ? 'day' : 'days'}`}</span>}
-          <span>
+          <span className="with-ic">
+            <Icon name="place" />
             {med.place ? (
-              <>
+              <span>
                 Kept at <b>{med.place}</b>
-              </>
+              </span>
             ) : (
               'Place not set'
             )}
@@ -602,6 +628,17 @@ function addReminder(ctx: AppCtx, med: Medication, last: DoseEvent, at: number) 
   ctx.showToast({ key: Date.now(), text: `Open the file to add it to your calendar. It rings at ${formatClock(at)}.` });
 }
 
+/** What each record's status was when last drawn, so only a change seen live (an undo, a put-back) animates. */
+const lastStatus = new Map<string, DoseEvent['status']>();
+function statusTurned(d: DoseEvent): boolean {
+  const before = lastStatus.get(d.id);
+  lastStatus.set(d.id, d.status);
+  if (before != null && before !== d.status) turnedAt.set(d.id, Date.now());
+  const at = turnedAt.get(d.id);
+  return at != null && Date.now() - at < 1500;
+}
+const turnedAt = new Map<string, number>();
+
 function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: number }) {
   const [open, setOpen] = useState<string | null>(null);
   const [moving, setMoving] = useState<DoseEvent | null>(null);
@@ -625,20 +662,24 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
           const canUndo = ctx.isManager && d.status === 'given';
           // Moving a record's time: managers, records from the last day that have reached the server.
           const canMove = canUndo && !d.pending && now - d.givenAtMs < TIME_CHANGE_WINDOW_MS;
+          // An undo by mistake can be put back the same way, within the same day window.
+          const canRestore = ctx.isManager && d.status === 'undone' && !d.pending && now - d.givenAtMs < TIME_CHANGE_WINDOW_MS;
+          const canAct = canUndo || canRestore;
+          const turned = statusTurned(d);
           return (
             <li
               key={d.id}
-              className={`tl-item ${d.status === 'undone' ? 'undone' : ''} ${
+              className={`tl-item ${d.status === 'undone' ? 'undone' : ''} ${turned ? `turned-${d.status}` : ''} ${
                 isNew(d.id) ? (d.caregiver_id === ctx.user.uid ? 'tl-mine-new' : 'tl-remote-new') : ''
               }`}
               data-testid="timeline-item"
               data-dose-id={d.id}
               data-status={d.status}
               data-source={d.source}
-              onClick={() => canUndo && setOpen(open === d.id ? null : d.id)}
+              onClick={() => canAct && setOpen(open === d.id ? null : d.id)}
               onContextMenu={(e) => {
                 // Long-press on phones opens the context menu: use it to reveal Undo.
-                if (canUndo) {
+                if (canAct) {
                   e.preventDefault();
                   setOpen(d.id);
                 }
@@ -663,10 +704,26 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
                     </span>
                   </span>
                 </span>
+                {/* Visible, so nobody has to know that the row can be tapped (tester: "I missed Undo"). */}
+                {canAct && (
+                  <button
+                    className="icon-btn tl-more"
+                    aria-label={`${canUndo ? 'Undo or change' : 'Put back'} ${d.medication_name} at ${formatClock(d.givenAtMs)}`}
+                    aria-expanded={open === d.id}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOpen(open === d.id ? null : d.id);
+                    }}
+                    data-testid="record-more"
+                  >
+                    <Icon name="more" className={open === d.id ? 'turned' : ''} />
+                  </button>
+                )}
               </div>
               {d.note && (
                 <span className="tl-note" data-testid="dose-note-shown">
-                  “{d.note}”
+                  <Icon name="note" />
+                  <span>“{d.note}”</span>
                 </span>
               )}
               {d.pending && (
@@ -679,12 +736,34 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
                   Undone by {d.undone_by_name ?? 'someone'}
                 </span>
               )}
+              {d.status === 'given' && d.restoredAtMs != null && (
+                <span className="tl-undone" data-testid="restored-by">
+                  Undone by {d.undone_by_name ?? 'someone'}, put back by {d.restored_by_name ?? 'someone'}
+                </span>
+              )}
               {d.status === 'given' && d.timeChangedAtMs != null && d.givenAtBeforeMs != null && (
                 <span className="tl-undone" data-testid="time-changed-by">
                   Time changed by {d.time_changed_by_name ?? 'someone'}, was <span className="nw">{formatClock(d.givenAtBeforeMs)}</span>
                 </span>
               )}
-              {open === d.id && canUndo && (
+              <Fold open={open === d.id && canAct} className="tl-fold">
+                {canRestore && (
+                  <div className="tl-actions">
+                    <button
+                      className="btn btn-secondary"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        restoreDose(ctx.snap.group!.id, d.id, ctx.me.display_name, console.error);
+                        setOpen(null);
+                      }}
+                      data-testid="restore-item"
+                    >
+                      <Icon name="undo" />
+                      Put back
+                    </button>
+                  </div>
+                )}
+              {canUndo && (
                 <div className="tl-actions">
                   {canMove && (
                     <button
@@ -696,6 +775,7 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
                       }}
                       data-testid="change-time-item"
                     >
+                      <Icon name="today" />
                       Change time
                     </button>
                   )}
@@ -708,10 +788,12 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
                     }}
                     data-testid="undo-item"
                   >
+                    <Icon name="undo" />
                     Undo this record
                   </button>
                 </div>
               )}
+              </Fold>
             </li>
           );
         })}

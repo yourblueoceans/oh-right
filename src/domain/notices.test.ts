@@ -47,6 +47,8 @@ function ev(p: Partial<DoseEvent> & { givenAtMs: number }): DoseEvent {
     undoneAtMs: null,
     undone_by: null,
     undone_by_name: null,
+    restoredAtMs: null,
+    restored_by_name: null,
     notices_shown: [],
     note: '',
     timeChangedAtMs: null,

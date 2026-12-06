@@ -122,11 +122,20 @@ test('two caregivers: invite, 3-second sync both ways, notices, undo, stickers, 
   await expect(items(dad.page).first()).toHaveAttribute('data-status', 'undone', { timeout: SYNC_MS });
   await expect(items(dad.page).first().getByTestId('undone-by')).toHaveText('Undone by Mom');
 
-  // Later undo from the timeline (Dad undoes Mom's earlier record).
+  // Later undo from the timeline (Dad undoes Mom's earlier record), through the row's own button.
   const target = items(dad.page).nth(1);
-  await target.click();
-  await dad.page.getByTestId('undo-item').click();
+  await target.getByTestId('record-more').click();
+  await target.getByTestId('undo-item').click();
   await expect(items(mom.page).nth(1).getByTestId('undone-by')).toHaveText('Undone by Dad', { timeout: SYNC_MS });
+  // An undo by mistake can be put back; both steps stay on the record.
+  await items(mom.page).nth(1).getByTestId('record-more').click();
+  await items(mom.page).nth(1).getByTestId('restore-item').click();
+  await expect(items(dad.page).nth(1)).toHaveAttribute('data-status', 'given', { timeout: SYNC_MS });
+  await expect(items(dad.page).nth(1).getByTestId('restored-by')).toHaveText('Undone by Dad, put back by Mom');
+  // And undone again, so the counts below stay as they were.
+  await target.getByTestId('record-more').click();
+  await target.getByTestId('undo-item').click();
+  await expect(items(mom.page).nth(1)).toHaveAttribute('data-status', 'undone', { timeout: SYNC_MS });
 
   // AC6: a medicine with an empty plan never shows interval/daily notices.
   await addTylenolNoPlan(mom.page);
@@ -225,11 +234,28 @@ test('two caregivers: invite, 3-second sync both ways, notices, undo, stickers, 
   await expect(items(mom.page).first()).toContainText('Grandma', { timeout: SYNC_MS });
   await items(grandma.page).first().click();
   await expect(grandma.page.getByTestId('undo-item')).toHaveCount(0);
+  await expect(grandma.page.getByTestId('record-more')).toHaveCount(0);
   await grandma.page.getByTestId('tab-medicines').click();
   await expect(grandma.page.getByTestId('add-med')).toHaveCount(0);
   await grandma.page.getByTestId('tab-team').click();
   await expect(grandma.page.getByTestId('members')).toBeVisible();
   await expect(grandma.page.getByTestId('helper-switch')).toHaveCount(0);
+  // A helper sees the names but can't rename anyone.
+  await expect(grandma.page.getByTestId('child-name-rename')).toHaveCount(0);
+
+  // Managers rename a child from Team; the other phones follow. Removing a helper asks once.
+  await mom.page.getByTestId('tab-team').click();
+  await mom.page.getByTestId('child-name-rename').click();
+  await mom.page.getByTestId('child-name-input').fill('Junie');
+  await mom.page.getByTestId('child-name-save').click();
+  await grandma.page.getByTestId('tab-today').click();
+  await expect(grandma.page.getByTestId('home-title')).toHaveText('Junie', { timeout: SYNC_MS });
+  const grandmaRow = mom.page.getByTestId('members').locator('li', { hasText: 'Grandma' });
+  await grandmaRow.getByTestId('remove-helper').click();
+  await expect(grandmaRow.getByTestId('remove-helper-confirm')).toBeVisible();
+  await grandmaRow.getByRole('button', { name: 'Cancel' }).click();
+  await expect(grandmaRow.getByTestId('remove-helper-confirm')).toBeHidden();
+  await expect(mom.page.getByTestId('members').locator('li')).toHaveCount(3);
 
   // S10: the hidden Debug panel shows latency samples.
   await mom.page.getByTestId('tab-team').click();

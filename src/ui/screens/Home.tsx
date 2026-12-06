@@ -289,7 +289,7 @@ function PlanChanged({ ctx, med, now }: { ctx: AppCtx; med: Medication; now: num
         <button
           className="link-btn plan-back"
           onClick={() => {
-            const back = { ...medInput(med), ...c.from, schedule: c.from.schedule ?? med.schedule };
+            const back = { ...medInput(med), ...c.from, schedule: c.from.schedule ?? med.schedule, emergency: c.from.emergency ?? med.emergency };
             saveMedication(ctx.snap.group!.id, back, med.id, { previous: med, byName: ctx.me.display_name }).then(
               () => ctx.showToast({ key: Date.now(), text: `Changed back · ${back.name}` }),
               (e) => {

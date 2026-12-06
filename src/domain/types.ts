@@ -60,6 +60,7 @@ export interface PlanChange {
     interval_hours: number | null;
     max_doses_per_day: number | null;
     schedule?: ScheduleKind | null;
+    emergency?: boolean;
   };
 }
 

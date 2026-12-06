@@ -515,6 +515,7 @@ export async function saveMedication(
               interval_hours: prev.interval_hours,
               max_doses_per_day: prev.max_doses_per_day,
               schedule: prev.schedule,
+              emergency: prev.emergency,
             },
           },
         }
@@ -840,6 +841,7 @@ function toPlanChange(c: DocumentData | null | undefined): PlanChange | null {
       interval_hours: c.from.interval_hours ?? null,
       max_doses_per_day: c.from.max_doses_per_day ?? null,
       ...('schedule' in c.from ? { schedule: c.from.schedule ?? null } : {}),
+      ...(typeof c.from.emergency === 'boolean' ? { emergency: c.from.emergency } : {}),
     },
   };
 }

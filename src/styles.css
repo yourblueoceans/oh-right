@@ -661,6 +661,8 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
   /* Paper shows everything, whatever is folded on screen. */
   .report-print .fold { grid-template-rows: 1fr !important; visibility: visible !important; }
   .report-print .fold-in { overflow: visible !important; }
+  /* A fold closed after opening fades its rows out on screen; paper shows them all. */
+  .report-print .fold-in > * { opacity: 1 !important; transform: none !important; animation: none !important; }
   .report-print .fold-chev { display: none; }
 }
 

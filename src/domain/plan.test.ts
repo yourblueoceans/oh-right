@@ -21,6 +21,14 @@ describe('planDiffs', () => {
     // An older saved change without a schedule doesn't count as one.
     expect(planDiffs(base, { ...base, schedule: 'as_needed' })).toEqual([]);
   });
+  it('moving a medicine to "For emergencies" is a change of how it is given, and so is moving it back', () => {
+    const daily = { ...base, schedule: 'scheduled' as const, emergency: false };
+    const pen = { ...base, schedule: 'scheduled' as const, emergency: true };
+    expect(planDiffs(daily, pen)).toEqual([{ what: 'How to give', from: 'at set times', to: 'for emergencies' }]);
+    expect(planDiffs(pen, daily)).toEqual([{ what: 'How to give', from: 'for emergencies', to: 'at set times' }]);
+    // An older saved change without the flag doesn't count as one.
+    expect(planDiffs({ ...base, schedule: 'scheduled' }, pen)).toEqual([]);
+  });
   it('a unit change is a dose change', () => {
     expect(planDiffs(base, { ...base, dose_unit: 'mg' })).toEqual([{ what: 'Dose', from: '5 mL', to: '5 mg' }]);
   });

@@ -9,6 +9,8 @@ export interface PlanFields {
   max_doses_per_day: number | null;
   /** Older saved changes have no schedule recorded: then it isn't compared. */
   schedule?: ScheduleKind | null;
+  /** Older saved changes have no emergency flag recorded: then it isn't compared. */
+  emergency?: boolean;
 }
 
 export interface PlanDiff {
@@ -28,8 +30,13 @@ export function planDiffs(before: PlanFields, after: PlanFields): PlanDiff[] {
     out.push({ what: 'Dose', from: `${before.dose_amount} ${before.dose_unit}`, to: `${after.dose_amount} ${after.dose_unit}` });
   if (before.interval_hours !== after.interval_hours)
     out.push({ what: 'Schedule', from: every(before.interval_hours), to: every(after.interval_hours) });
-  if (before.schedule !== undefined && after.schedule !== undefined && (before.schedule ?? null) !== (after.schedule ?? null))
-    out.push({ what: 'How to give', from: how(before.schedule), to: how(after.schedule) });
+  // "For emergencies" is a way of giving too: it decides which group the card sits in.
+  const em = before.emergency !== undefined && after.emergency !== undefined && before.emergency !== after.emergency;
+  const sch = before.schedule !== undefined && after.schedule !== undefined && (before.schedule ?? null) !== (after.schedule ?? null);
+  if (em || sch) {
+    const use = (f: PlanFields) => (f.emergency ? 'for emergencies' : how(f.schedule));
+    if (use(before) !== use(after)) out.push({ what: 'How to give', from: use(before), to: use(after) });
+  }
   if (before.max_doses_per_day !== after.max_doses_per_day)
     out.push({ what: 'Daily limit', from: upTo(before.max_doses_per_day), to: upTo(after.max_doses_per_day) });
   return out;

@@ -173,12 +173,12 @@ export function Home({ ctx }: { ctx: AppCtx }) {
   );
 }
 
-/** "2 medicines · last dose 3 h ago by Dan", for a folded child. */
+/** "2 medicines · last given 3 h ago by Dan", for a folded child. An EpiPen use counts too: it must not hide. */
 function childSummary(meds: Medication[], doses: DoseEvent[], now: number): string {
   const ids = new Set(meds.map((m) => m.id));
-  const last = doses.find((d) => ids.has(d.medication_id) && d.status === 'given' && !meds.find((m) => m.id === d.medication_id)?.emergency);
+  const last = doses.find((d) => ids.has(d.medication_id) && d.status === 'given');
   const count = `${meds.length} ${meds.length === 1 ? 'medicine' : 'medicines'}`;
-  return last ? `${count} · last dose ${formatAgo(last.givenAtMs, now)} by ${last.caregiver_name}` : count;
+  return last ? `${count} · last given ${formatAgo(last.givenAtMs, now)} by ${last.caregiver_name}` : count;
 }
 
 /** A check that draws itself once when a dose was just recorded. */

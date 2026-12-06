@@ -31,7 +31,7 @@ Inside a medicine card (home and report), the drug name and short field labels
 (`LAST GIVEN`, `PLAN`, `GIVEN BY`, `DOSE TIMES`) are printed-label caps: 800 weight,
 0.05–0.06em tracking, muted ink for labels. That's what makes it look like a label and
 not a template. Use caps nowhere else: not on screen headings, chips, buttons or a
-child's name. The card head is always two lines, name then strength, with a `›` at the
+child's name. The card head sits on its own printed strip (`--label-band`) with the name at 1.3rem, so the name never blends into the dose time under it. It is always two lines, name then strength, with a `›` at the
 right across both, so every card lines up whatever the name length. The head opens the
 medicine's details (plan, reminder, Edit); the home card itself shows only the last
 dose, who gave it, today's count and next time, and one Log dose button. Log dose is a tonal button (`btn-tonal`); the solid green is kept for Mark as given, the step that records. Emergency medicines (EpiPen, rescue inhaler) sit under "For emergencies" and answer "in date, in place" instead: expiry month, where it's kept, and a recent use as big as a dose.
@@ -55,6 +55,8 @@ Never give or imply a dose recommendation; warnings stay soft ("Logged 3 times t
 - Pure `#000` / `#fff` surfaces, gray text on a colored background.
 
 ### Where things live (tab bar)
+More than one child: each child's heading has a rounded-square initial badge (caregivers are circles) and folds that child's list; folded, it still says the count and the last dose. Today never folds a card by default (the answer must show without a tap). History folds each medicine to one line and older days to their date; print shows everything.
+
 Four tabs at the bottom, icon plus one word: **Today** (dose cards, emergency cards, today's records),
 **Medicines** (every medicine for each child: add, edit, hide; emergency expiry and place;
 School handoff; stickers), **History** (the report), **Team** (care team, invites, your name, another

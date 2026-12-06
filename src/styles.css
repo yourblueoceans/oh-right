@@ -33,6 +33,8 @@
   --glass: rgba(245, 243, 237, 0.72);
   /* A pharmacist's highlighter on the label. */
   --marker: rgba(62, 178, 138, 0.42);
+  /* The printed strip at the top of a label: the drug name sits on it, apart from everything else. */
+  --label-band: #ece8dd;
   color-scheme: light dark;
   font-family: 'Atkinson Hyperlegible Next Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 106.25%;
@@ -57,6 +59,7 @@
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
     --glass: rgba(13, 17, 16, 0.7);
     --marker: rgba(127, 195, 173, 0.34);
+    --label-band: #212a27;
     --notice-bg: #2e2711;
     --notice-ink: #f0da98;
     --notice-bar: #c99a2e;
@@ -247,6 +250,20 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
 .child-head-sub { font-size: 0.95rem; font-weight: 500; color: var(--muted); margin-top: 2px; }
 .fold-chev { flex: none; font-size: 1.6rem; line-height: 1; color: var(--muted); transform: rotate(0deg); padding: 0 8px; }
 .fold-chev.open { transform: rotate(90deg); }
+/* History: a medicine's card and each day fold; the head stays a full-width target. */
+.fold-head { width: 100%; border: 0; border-bottom: 2px solid var(--text); font: inherit; color: var(--text); text-align: left; cursor: pointer; }
+.report-med:not([data-open]) .fold-head { border-bottom-color: transparent; }
+.fold-head:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--ring); }
+.fold-head .label-more { font-size: 1.6rem; }
+.fold-head .fold-chev { padding: 0; }
+.day-h { margin: 0; font-size: inherit; }
+.day-head {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0;
+  background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--text); font: inherit; font-weight: 700; text-align: left; cursor: pointer;
+}
+.day-head:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); border-radius: 4px; }
+.day-count { margin-left: auto; font-weight: 500; color: var(--muted); font-size: 0.95rem; }
+.day-head .fold-chev { padding: 0 0 0 4px; }
 .patient[data-folded], .subsection[data-folded] { margin-bottom: 8px; }
 .expiry-summary { margin: 0 0 16px; font-weight: 600; }
 p.expiry-summary:not(.notice) { color: var(--muted); font-weight: 500; }
@@ -270,10 +287,11 @@ p.expiry-summary:not(.notice) { color: var(--muted); font-weight: 500; }
   /* Printed Rx label: drug name, strength under it; Edit sits at the right across both lines. */
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; row-gap: 2px;
   padding: 12px 16px 12px; border-bottom: 2px solid var(--text);
+  background: var(--label-band);
 }
 /* Printed-label caps; wraps between words. Only a name longer than the whole line may split. */
 /* The name is read first on the card, so it is the largest text in the head (testers: "can't see the name"). */
-.label-name { grid-column: 1; font-size: 1.2rem; font-weight: 800; line-height: 1.2; letter-spacing: 0.04em; text-transform: uppercase; margin: 0; min-width: 0; overflow-wrap: break-word; }
+.label-name { grid-column: 1; font-size: 1.3rem; font-weight: 800; line-height: 1.2; letter-spacing: 0.04em; color: var(--text); text-transform: uppercase; margin: 0; min-width: 0; overflow-wrap: break-word; }
 .label-dose { grid-column: 1; justify-self: start; font-size: 1rem; font-weight: 500; color: var(--muted); transform-origin: left center; }
 .hl { position: relative; isolation: isolate; }
 .hl::after {
@@ -332,7 +350,8 @@ p.expiry-summary:not(.notice) { color: var(--muted); font-weight: 500; }
 .report-range { font-weight: 600; margin: 0 0 4px; }
 .report-head { margin-bottom: 16px; }
 .report-h2 { font-size: 1rem; font-weight: 700; color: var(--text); margin: 24px 0 8px; }
-.report-day h3 { font-size: 1rem; margin: 16px 0 4px; }
+.report-day h3 { font-size: 1rem; margin: 8px 0 4px; }
+.report-day .fold-body { padding-top: 4px; }
 .mar { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
 .mar th { text-align: left; font-size: 0.85rem; color: var(--muted); font-weight: 700; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); }
 .mar td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -453,7 +472,7 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 .label-h { margin: 0; font-size: inherit; }
 .label-compact .label-name { display: block; }
 .label-compact .label-head {
-  width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px solid var(--line);
+  width: 100%; text-align: left; font: inherit; color: inherit; background: var(--label-band); border: 0; border-bottom: 1px solid var(--line);
   cursor: pointer; border-radius: 0;
 }
 .label-compact .label-head:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--ring); }
@@ -589,8 +608,9 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 .row-actions { display: flex; gap: 4px; }
 /* A medicine in Settings: name and plan on the left, Edit and Hide always in the same right-hand column. */
 .med-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: 8px; }
-.med-row-text { padding-top: 8px; overflow-wrap: break-word; }
-.med-row-sub { display: block; color: var(--muted); font-size: 0.9rem; }
+.med-row-text { padding-top: 8px; overflow-wrap: break-word; font-size: 1.1rem; font-weight: 700; }
+.med-row-text .med-row-sub, .med-row-text .med-row-ready { font-size: 0.95rem; }
+.med-row-sub { display: block; color: var(--muted); font-size: 0.9rem; font-weight: 500; }
 .med-row .row-actions { margin-right: -12px; }
 .role { font-size: 0.85rem; color: var(--muted); }
 .premium { font-size: 0.85rem; background: var(--notice-bg); color: var(--notice-ink); padding: 2px 8px; border-radius: 999px; vertical-align: middle; font-weight: 700; }
@@ -637,6 +657,9 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
   .report-print .label { break-inside: avoid; border-color: #999; }
   .report-day { break-inside: avoid; }
   .chart { break-inside: avoid; }
+  /* Paper shows everything, whatever is folded on screen. */
+  .report-print .fold-body[hidden] { display: block; }
+  .report-print .fold-chev { display: none; }
 }
 
 /* ---------- motion ----------

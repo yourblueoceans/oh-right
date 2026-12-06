@@ -188,9 +188,8 @@ export function Report({ ctx }: { ctx: AppCtx }) {
 
         <h2 className="report-h2">All records</h2>
         {byDay.length === 0 && <p className="muted">No records in this time.</p>}
-        {byDay.map(([day, list]) => (
-          <div key={day} className="report-day">
-            <h3>{dayFmt(day)}</h3>
+        {byDay.map(([day, list], i) => (
+          <ReportDay key={day} day={day} count={list.length} firstOpen={i === 0}>
             <table className="mar" data-testid="report-day">
               <thead>
                 <tr>
@@ -220,7 +219,7 @@ export function Report({ ctx }: { ctx: AppCtx }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ReportDay>
         ))}
       </section>
 
@@ -233,6 +232,29 @@ export function Report({ ctx }: { ctx: AppCtx }) {
         </button>
       </div>
     </main>
+  );
+}
+
+/** One day of records. The newest day starts open; older days fold to their date and count. */
+function ReportDay({ day, count, firstOpen, children }: { day: number; count: number; firstOpen: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(firstOpen);
+  return (
+    <div className="report-day">
+      <h3 className="day-h">
+        <button className="day-head" aria-expanded={open} aria-controls={`day-${day}`} onClick={() => setOpen(!open)} data-testid="report-day-toggle">
+          <span>{dayFmt(day)}</span>
+          <span className="day-count">
+            {count} {count === 1 ? 'record' : 'records'}
+          </span>
+          <span className={`fold-chev ${open ? 'open' : ''}`} aria-hidden>
+            ›
+          </span>
+        </button>
+      </h3>
+      <div className="fold-body" id={`day-${day}`} hidden={!open}>
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -478,7 +500,20 @@ function DayChart({ rep }: { rep: MedReport }) {
   );
 }
 
+/** The folded card's one line: "3 doses · last Dec 6, 2:10 PM by Dan", or the expiry for an EpiPen. */
+function foldLine(rep: MedReport): string {
+  const n = rep.given.length;
+  if (rep.med.emergency) {
+    const exp = rep.med.expires ? `Expires ${formatExpiry(rep.med.expires)}` : 'Expiry not set';
+    return n ? `${exp} · used ${n} ${n === 1 ? 'time' : 'times'}` : `${exp} · not used`;
+  }
+  if (!n) return 'No doses in this time';
+  const last = rep.given.reduce((a, b) => (b.givenAtMs > a.givenAtMs ? b : a));
+  return `${n} ${n === 1 ? 'dose' : 'doses'} · last ${shortDay(last.givenAtMs)}, ${formatClock(last.givenAtMs)} by ${last.caregiver_name}`;
+}
+
 function MedSummary({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
+  const [open, setOpen] = useState(false);
   const longest = rep.longGaps?.length ? rep.longGaps.reduce((a, b) => (b.hours > a.hours ? b : a)) : null;
   const change = rep.med.last_change ? planDiffs(rep.med.last_change.from, rep.med) : [];
   const stats: Array<{ n: React.ReactNode; l: string; id?: string; warn?: boolean }> = [
@@ -497,12 +532,21 @@ function MedSummary({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
   if (rep.daysOverLimit) stats.push({ n: rep.daysOverLimit.length, l: rep.daysOverLimit.length === 1 ? 'day over limit' : 'days over limit', id: 'stat-over', warn: rep.daysOverLimit.length > 0 });
 
   return (
-    <article className="label report-med" data-testid={`report-med-${rep.med.name}`}>
-      <div className="label-head">
-        <h2 className="label-name">{rep.med.name}</h2>
-        {rep.med.archived && <span className="label-dose">Hidden</span>}
-      </div>
-      <div className="label-body">
+    <article className="label report-med" data-testid={`report-med-${rep.med.name}`} data-open={open || undefined}>
+      {/* Folded by default: the name and one line answer "how did it go"; tap for the facts and charts. */}
+      <h2 className="label-h">
+        <button className="label-head fold-head" aria-expanded={open} aria-controls={`rep-${rep.med.id}`} onClick={() => setOpen(!open)} data-testid="report-med-toggle">
+          <span className="label-name">{rep.med.name}</span>
+          <span className="label-dose" data-testid="report-med-summary">
+            {rep.med.archived ? 'Hidden · ' : ''}
+            {foldLine(rep)}
+          </span>
+          <span className="label-more" aria-hidden>
+            <span className={`fold-chev ${open ? 'open' : ''}`}>›</span>
+          </span>
+        </button>
+      </h2>
+      <div className="label-body fold-body" id={`rep-${rep.med.id}`} hidden={!open}>
         <dl className="facts">
           {rep.med.purpose && (
             <>

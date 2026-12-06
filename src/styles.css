@@ -487,7 +487,7 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 .plan-items > *::before { content: '·'; position: absolute; left: 5px; }
 .label-plan b { color: var(--text); font-weight: 600; }
 .label-plan .today-count { margin: 0; padding: 0 0 0 16px; background: none; color: inherit; font: inherit; }
-.label-plan .due { color: var(--notice-ink); background: var(--notice-bg); padding: 0 8px; border-radius: 6px; }
+.label-plan .due { display: inline-block; color: var(--notice-ink); background: var(--notice-bg); padding: 0 8px; border-radius: 6px; }
 .label-plan .due b { color: inherit; }
 .sheet-actions > .btn { width: 100%; }
 .label-log { min-width: 6.5rem; min-height: 52px; padding: 0 16px; white-space: nowrap; }
@@ -1069,3 +1069,35 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
 @keyframes lift { from { opacity: 0.4; } }
 
 .toast-undo .ic { width: 18px; height: 18px; }
+
+/* More icons where they speak faster than a word: what a button does, what kind a medicine is,
+   how it was logged, a notice. Never on a heading. */
+.kind-ic { width: 1em; height: 1em; margin-right: 4px; vertical-align: -0.12em; }
+.next-ic { width: 0.95em; height: 0.95em; margin-right: 4px; vertical-align: -0.12em; }
+.notice-title { display: flex; align-items: flex-start; gap: 8px; }
+.notice-title > .ic { width: 1.1em; height: 1.1em; margin-top: 0.12em; }
+.tl-src-inline .ic { width: 0.95em; height: 0.95em; margin-right: 2px; vertical-align: -0.15em; }
+.banner-offline { display: flex; align-items: flex-start; gap: 8px; }
+.banner-offline > .ic { margin-top: 0.15em; }
+.btn-xl > .ic { width: 24px; height: 24px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The plan time passed while the screen was open: one flash of the amber, then still. */
+  .label-plan .due.due-now { animation: due-now 1600ms var(--ease-out); }
+}
+@keyframes due-now {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--notice-bar) 70%, transparent); transform: scale(1); }
+  18% { transform: scale(1.06); }
+  45% { transform: scale(1); }
+  100% { box-shadow: 0 0 0 10px transparent; }
+}
+
+/* Log dose keeps its width close to the word alone, so the answer beside it never wraps sooner. */
+.label-log:has(> .ic) { gap: 6px; padding: 0 12px; }
+.label-log > .ic { width: 18px; height: 18px; }
+/* Medicines list: Edit and Hide sit on their own line under the facts, so the name and the
+   facts keep the full width; the first icon lines up with the name's left edge. */
+.med-row { grid-template-columns: minmax(0, 1fr); }
+.med-row .row-actions { gap: 8px; margin: 0 0 -8px -12px; }
+/* Narrow phones: a record's actions use the whole row, so "Undo this record" stays on one line. */
+@media (max-width: 359px) { .tl-actions { margin-left: 0; } }

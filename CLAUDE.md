@@ -50,8 +50,8 @@ Never give or imply a dose recommendation; warnings stay soft ("Logged 3 times t
 - A small uppercase, wide-tracked "eyebrow" label above every heading (field labels on the medicine card are the exception above).
 - "Big number + tiny label + three stat cards" as a default layout. Use it only where the number is the answer (the "last given" time).
 - Cards inside cards; every section in its own rounded box with a shadow.
-- Icons beside every heading or list item; emoji as icons.
-- Bounce or elastic easing, things that float or pulse for no reason.
+- Icons beside every heading or list item; emoji as icons. Icons do belong on what you press and on facts read at a glance (Log dose, Mark as given, Edit, where it's kept, expiry, kind of medicine, sticker or QR, a notice), because older caregivers read the picture first. One set only: Lucide through `src/ui/components/Icon.tsx`, 2px stroke, sized to the text.
+- Bounce or elastic easing, things that float or pulse for no reason. No repeating highlight on a timer ("every 4 seconds"): eyes learn to skip it within a day, and WCAG 2.2.2 needs a way to stop anything that moves past 5 seconds. Mark the moment a state changes (a dose arriving, a plan time passing) once, then stay still.
 - Pure `#000` / `#fff` surfaces, gray text on a colored background.
 
 ### Where things live (tab bar)

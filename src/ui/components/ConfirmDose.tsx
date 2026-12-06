@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { purposeText } from '../../domain/use';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
@@ -165,6 +166,7 @@ export function ConfirmDose({
               Given <b>now</b>
             </span>
             <button type="button" className="link-btn" onClick={() => setPickingTime(true)} data-testid="change-time">
+              <Icon name="earlier" />
               Earlier?
             </button>
           </p>
@@ -185,6 +187,7 @@ export function ConfirmDose({
         ) : (
           <p className="sheet-note-row">
             <button type="button" className="link-btn" onClick={() => setNoteOpen(true)} data-testid="add-note">
+              <Icon name="addNote" />
               Add a note
             </button>
           </p>
@@ -196,7 +199,10 @@ export function ConfirmDose({
             <div className="notice-list">
               {notices.map((n) => (
                 <p key={n.kind} className="notice" data-kind={n.kind}>
-                  <span className="notice-title">{noticeTitle[n.kind]}</span>
+                  <span className="notice-title">
+                    <Icon name="notice" />
+                    {noticeTitle[n.kind]}
+                  </span>
                   {n.text}
                 </p>
               ))}
@@ -208,11 +214,13 @@ export function ConfirmDose({
 
         <div className={`sheet-actions${overflowing ? ' is-floating' : ''}`}>
           <button className="btn btn-primary btn-xl" onClick={mark} disabled={!(amount > 0) || !timeOk || closing} data-testid="mark-given">
+            <Icon name="given" />
             Mark as given
           </button>
           <div className="sheet-row">
             {!editing && (
               <button className="btn btn-ghost" onClick={() => setEditing(true)} data-testid="change-dose">
+                <Icon name="edit" />
                 Change dose
               </button>
             )}

@@ -216,6 +216,7 @@ export function OfflineBanner({ conn }: { conn: ConnState }) {
   if (conn !== 'offline') return null;
   return (
     <div className="banner banner-offline" data-testid="offline-banner">
+      <Icon name="offline" />
       You're offline. Records from others may not show yet. Yours will send automatically when you're back online.
     </div>
   );

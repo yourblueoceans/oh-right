@@ -22,6 +22,8 @@ import { StickerScreen } from './screens/StickerScreen';
 import { Report } from './screens/Report';
 import { Settings } from './screens/Settings';
 import { School } from './screens/School';
+import { MedicinesTab } from './screens/Medicines';
+import { TabBar, type Tab } from './components/TabBar';
 import { ReAccept, Removed, MembersOnly, Loading } from './screens/Misc';
 import { Toast, type ToastState } from './components/Toast';
 import { InAppBanner } from './components/Common';
@@ -144,7 +146,7 @@ export function App() {
     case 'setup':
       screen = <Setup ctx={ctx} />;
       break;
-    case 'settings':
+    case 'team':
       screen = <Settings ctx={ctx} />;
       break;
     case 'report':
@@ -152,6 +154,9 @@ export function App() {
       break;
     case 'school':
       screen = <School ctx={ctx} search={search} />;
+      break;
+    case 'medicines':
+      screen = <MedicinesTab ctx={ctx} />;
       break;
     case 'root':
       queueMicrotask(() => navigate('/home', { replace: true }));
@@ -161,9 +166,23 @@ export function App() {
       screen = <Home ctx={ctx} />;
   }
 
+  // The tab bar stays on every main screen and the pages under them; a sticker tap and first setup are
+  // single tasks and go without it.
+  const tab: Tab | null =
+    route.name === 'medicines' || route.name === 'school'
+      ? 'medicines'
+      : route.name === 'report'
+        ? 'history'
+        : route.name === 'team'
+          ? 'team'
+          : route.name === 'home' || route.name === 'root'
+            ? 'today'
+            : null;
+
   return (
     <>
       {screen}
+      {tab && <TabBar active={tab} />}
       {toast && <Toast key={toast.key} toast={toast} onClose={closeToast} />}
     </>
   );

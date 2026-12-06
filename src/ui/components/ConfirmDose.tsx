@@ -18,7 +18,7 @@ const noticeTitle: Record<NoticeKind, string> = {
   too_soon: 'Earlier than your plan',
   over_daily: 'More than your daily plan',
   dose_differs: 'Different dose',
-  also_logged: 'Someone else logged this too',
+  also_logged: 'Already logged',
 };
 
 /**

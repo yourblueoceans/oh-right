@@ -27,7 +27,7 @@ test(`capture ${scheme}`, async ({ browser }) => {
   await page.getByTestId('med-max').fill('3');
   await shot('3-medform');
   await page.getByTestId('med-save').click();
-  await page.getByTestId('open-settings').click();
+  await page.getByTestId('tab-medicines').click();
   await page.getByTestId('add-med').click();
   await page.getByTestId('med-name').fill("Children's Tylenol");
   await page.getByTestId('med-kind-liquid').click();
@@ -36,7 +36,7 @@ test(`capture ${scheme}`, async ({ browser }) => {
   await page.getByTestId('med-interval').fill('6');
   await page.getByTestId('med-save').click();
   await shot('6-settings');
-  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByTestId('tab-today').click();
   await shot('4a-home-empty');
   await page.getByTestId('med-card-Amoxicillin').getByTestId('log-dose').click();
   await page.getByTestId('mark-given').click();
@@ -70,9 +70,9 @@ test('demo video', async ({ browser }) => {
   await mom.getByTestId('med-schedule-scheduled').check();
   await mom.getByTestId('med-interval').fill('8');
   await mom.getByTestId('med-save').click();
-  await mom.getByTestId('open-settings').click();
+  await mom.getByTestId('tab-team').click();
   const link = await mom.getByTestId('manager-invite').inputValue();
-  await mom.getByRole('button', { name: 'Back' }).click();
+  await mom.getByTestId('tab-today').click();
   const dadCtx = await browser.newContext(opts);
   const dad = await dadCtx.newPage();
   await dad.goto(new URL(link).pathname);
@@ -88,9 +88,9 @@ test('demo video', async ({ browser }) => {
   await dad.getByTestId('med-card-Amoxicillin').getByTestId('log-dose').click();
   await dad.waitForTimeout(1800);
   await dad.getByTestId('not-now').click();
-  await mom.getByTestId('open-settings').click();
+  await mom.getByTestId('tab-team').click();
   await mom.waitForTimeout(1200);
-  await mom.getByRole('button', { name: 'Back' }).click();
+  await mom.getByTestId('tab-today').click();
   await mom.waitForTimeout(1500);
   await momCtx.close();
   await dadCtx.close();

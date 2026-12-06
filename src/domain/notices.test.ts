@@ -103,7 +103,15 @@ describe('computeNotices', () => {
     const events = [ev({ medication_id: 'tyl', givenAtMs: NOW - 1 * MIN, caregiver_id: 'mom', caregiver_name: 'Mom' })];
     const r = computeNotices({ medication: noPlan, events, nowMs: NOW, myId: 'dad', enteredAmount: 5 });
     expect(kinds(r)).toEqual(['also_logged']);
-    expect(r[0].text).toBe('Mom also logged this 1 min ago.');
+    expect(r[0].text).toBe('Mom logged this 1 min ago.');
+  });
+
+  it('too_soon names only the plan when the also-logged record above already says when', () => {
+    const events = [ev({ medication_id: 'amox', givenAtMs: NOW - 1 * MIN, caregiver_id: 'mom', caregiver_name: 'Mom' })];
+    const med = { ...noPlan, id: 'amox', interval_hours: 8 };
+    const r = computeNotices({ medication: med, events, nowMs: NOW, myId: 'dad', enteredAmount: 5 });
+    expect(kinds(r)).toEqual(['also_logged', 'too_soon']);
+    expect(r[1].text).toBe('Your plan: every 8 hours.');
   });
 
   it('also_logged ignores my own records and records older than 5 minutes', () => {

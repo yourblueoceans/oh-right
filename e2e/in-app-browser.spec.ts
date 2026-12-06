@@ -22,9 +22,9 @@ test('joining from KakaoTalk in-app browser shows the Safari hint and still work
   await a.getByTestId('med-unit').selectOption('mg');
   await a.getByTestId('med-schedule-scheduled').check();
   await a.getByTestId('med-save').click();
-  await a.getByTestId('open-settings').click();
+  await a.getByTestId('tab-team').click();
   const link = await a.getByTestId('manager-invite').inputValue();
-  await a.getByRole('button', { name: 'Back' }).click();
+  await a.getByTestId('tab-today').click();
   await expect(a.getByTestId('inapp-banner')).toHaveCount(0);
 
   const bctx = await browser.newContext({ userAgent: KAKAO_IOS });

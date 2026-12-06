@@ -31,6 +31,8 @@ async function setUpWithEpiPen(page: Page, child = 'Jun') {
   await page.getByTestId('med-expires').fill('2027-03');
   await page.getByTestId('med-place').fill('School');
   await page.getByTestId('med-save').click();
+  // School handoff lives on the Medicines tab, under the emergency medicines.
+  await page.getByTestId('tab-medicines').click();
   await expect(page.getByTestId('open-school')).toBeVisible();
 }
 
@@ -39,10 +41,9 @@ test('two phones: a handoff on one shows on the other within 3 seconds, and land
   await setUpWithEpiPen(mom.page);
   await expect(mom.page.getByTestId('school-summary')).toHaveText('What the school has from you this year');
 
-  await mom.page.getByTestId('open-settings').click();
+  await mom.page.getByTestId('tab-team').click();
   const link = await mom.page.getByTestId('manager-invite').inputValue();
-  await mom.page.getByRole('button', { name: 'Back' }).click();
-
+  await mom.page.getByTestId('tab-medicines').click();
   await mom.page.getByTestId('open-school').click();
   await expect(mom.page.getByTestId('handoff-year')).toContainText('school year');
   for (const label of ['EpiPen Jr', 'Allergy action plan', 'Medicine authorization form'])
@@ -58,6 +59,7 @@ test('two phones: a handoff on one shows on the other within 3 seconds, and land
   await dad.page.getByRole('checkbox').check();
   await dad.page.getByTestId('name-input').fill('Dan');
   await dad.page.getByTestId('join').click();
+  await dad.page.getByTestId('tab-medicines').click();
   await expect(dad.page.getByTestId('school-summary')).toHaveText('0 of 3 handed over');
   await dad.page.getByTestId('open-school').click();
 
@@ -96,7 +98,7 @@ test('two phones: a handoff on one shows on the other within 3 seconds, and land
 
   await mom.page.getByRole('button', { name: 'Back' }).click();
   await expect(mom.page.getByTestId('school-summary')).toHaveText('1 of 3 handed over');
-  await mom.page.getByTestId('open-report').click();
+  await mom.page.getByTestId('tab-history').click();
   const rows = mom.page.getByTestId('report-handoff-row');
   await expect(rows).toHaveCount(3);
   await expect(rows.first()).toContainText('Nurse Kim');

@@ -18,9 +18,9 @@ async function setUp(browser: Browser) {
   await mom.getByTestId('med-schedule-scheduled').check();
   await mom.getByTestId('med-interval').fill('8');
   await mom.getByTestId('med-save').click();
-  await mom.getByTestId('open-settings').click();
+  await mom.getByTestId('tab-team').click();
   const link = await mom.getByTestId('manager-invite').inputValue();
-  await mom.getByRole('button', { name: 'Back' }).click();
+  await mom.getByTestId('tab-today').click();
   const dad = await (await browser.newContext()).newPage();
   await dad.goto(new URL(link).pathname);
   await dad.getByRole('checkbox').check();
@@ -98,7 +98,7 @@ test('the report counts doses per medicine and lists every record', async ({ bro
   await give(mom);
   await give(dad);
   await expect(mom.getByTestId('timeline-item')).toHaveCount(2, { timeout: 3000 });
-  await mom.getByTestId('open-report').click();
+  await mom.getByTestId('tab-history').click();
   const rep = mom.getByTestId('report-med-Amoxicillin');
   await expect(rep.getByTestId('stat-doses')).toHaveText('2');
   await expect(rep.getByTestId('stat-gaps')).toHaveText('0');
@@ -125,7 +125,7 @@ test('the report follows live changes and survives a refresh', async ({ browser 
   const { mom, dad } = await setUp(browser);
   await give(mom);
   await give(dad);
-  await mom.getByTestId('open-report').click();
+  await mom.getByTestId('tab-history').click();
   await expect(mom.getByTestId('stat-doses')).toHaveText('2');
   // Dad undoes his record after Mom's report loaded.
   await dad.getByTestId('timeline-item').first().click();

@@ -10,7 +10,7 @@ import { ConfirmDose } from '../components/ConfirmDose';
 import { EditMedicine } from '../components/EditMedicine';
 import { PLAN_CHANGE_SHOWN_MS, planDiffs } from '../../domain/plan';
 import { buildIcs } from '../../domain/ics';
-import { ConnPill, OfflineBanner, PersonChip, Roll, personIndex } from '../components/Common';
+import { ChildHead, ConnPill, OfflineBanner, PersonChip, Roll, childIndex, personIndex, useFolded } from '../components/Common';
 import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
 import { navigate } from '../router';
 import { readiness } from '../../domain/ready';
@@ -67,6 +67,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
   const withMeds = snap.patients.filter((p) => meds.some((m) => m.patient_id === p.id));
   // One child (the usual case): the child's name is the page title.
   const single = withMeds.length === 1 ? withMeds[0] : null;
+  const [folded, toggleFold] = useFolded(`today.${snap.group!.id}`);
   const team = joinNames([
     'You',
     ...snap.members.filter((m) => m.caregiver_id !== ctx.user.uid).map((m) => m.display_name),
@@ -99,9 +100,18 @@ export function Home({ ctx }: { ctx: AppCtx }) {
       )}
 
       {withMeds.map((p) => (
-        <section key={p.id} className="patient">
-          {!single && <h2 className="patient-name">{p.display_name}</h2>}
-          {(() => {
+        <section key={p.id} className="patient" data-folded={(!single && folded.has(p.id)) || undefined}>
+          {!single && (
+            <ChildHead
+              name={p.display_name}
+              index={childIndex(snap.patients, p.id)}
+              open={!folded.has(p.id)}
+              onToggle={() => toggleFold(p.id)}
+              summary={childSummary(meds.filter((m) => m.patient_id === p.id), doses, now)}
+              controls={`child-${p.id}`}
+            />
+          )}
+          {(single || !folded.has(p.id)) && <div id={`child-${p.id}`}>{(() => {
             const card = (m: Medication) => (
               <MedCard
                 // A new look re-mounts the cards so their entrance plays once more.
@@ -135,7 +145,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
                 )}
               </>
             );
-          })()}
+          })()}</div>}
         </section>
       ))}
 
@@ -161,6 +171,14 @@ export function Home({ ctx }: { ctx: AppCtx }) {
       )}
     </main>
   );
+}
+
+/** "2 medicines · last given 3 h ago by Dan", for a folded child. An EpiPen use counts too: it must not hide. */
+function childSummary(meds: Medication[], doses: DoseEvent[], now: number): string {
+  const ids = new Set(meds.map((m) => m.id));
+  const last = doses.find((d) => ids.has(d.medication_id) && d.status === 'given');
+  const count = `${meds.length} ${meds.length === 1 ? 'medicine' : 'medicines'}`;
+  return last ? `${count} · last given ${formatAgo(last.givenAtMs, now)} by ${last.caregiver_name}` : count;
 }
 
 /** A check that draws itself once when a dose was just recorded. */
@@ -323,13 +341,14 @@ function MedCard({
               {med.dose_amount}{'\u00a0'}{med.dose_unit}
             </span>
             {med.purpose && <span data-testid="med-purpose"> · {purposeText(med.purpose)}</span>}
-          </span>
-          <span className="label-more">
+            {/* On the strength line, not beside the name: the name keeps the full width and never splits. */}
             {isNew && (
               <span className="new-tag" data-testid="new-tag">
                 New
               </span>
             )}
+          </span>
+          <span className="label-more">
             <span aria-hidden>›</span>
             <span className="vh">Details</span>
           </span>

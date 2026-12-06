@@ -22,9 +22,9 @@ import { clock } from '../../data/clock';
 import { MAX_MANAGERS } from '../../config';
 import { p95 } from '../../domain/notices';
 import { formatExpiry, readiness } from '../../domain/ready';
-import type { Sticker } from '../../domain/types';
+import type { Medication, Sticker } from '../../domain/types';
 import type { AppCtx } from '../App';
-import { ConnPill, DisclaimerText, Field } from '../components/Common';
+import { ChildHead, ConnPill, DisclaimerText, Field, childIndex, useFolded } from '../components/Common';
 import { MedicationForm } from '../components/MedicationForm';
 import { navigate } from '../router';
 import { useDialog, useSheetDismiss } from '../hooks';
@@ -270,20 +270,75 @@ function MyName({ ctx }: { ctx: AppCtx }) {
   );
 }
 
+/**
+ * The top of the Medicines tab: one sentence on whether everything with a date on it is in date.
+ * Amber only when something needs doing; nothing at all when no dates are set.
+ */
+function ExpirySummary({ meds }: { meds: Medication[] }) {
+  const now = clock.now();
+  const states = meds.map((m) => readiness(m.expires, now).state);
+  const expired = states.filter((x) => x === 'expired').length;
+  const soon = states.filter((x) => x === 'soon').length;
+  const dated = states.filter((x) => x !== 'unset').length;
+  if (dated === 0) return null;
+  if (expired === 0 && soon === 0) {
+    return (
+      <p className="expiry-summary" data-testid="expiry-summary">
+        {dated === 1 ? 'The one medicine with a date is in date.' : `All ${dated} medicines with a date are in date.`}
+      </p>
+    );
+  }
+  const parts = [
+    expired ? `${expired} past ${expired === 1 ? 'its' : 'their'} date` : null,
+    soon ? `${soon} ${soon === 1 ? 'expires' : 'expire'} within 60 days` : null,
+  ].filter(Boolean);
+  return (
+    <p className="notice expiry-summary" data-testid="expiry-summary" data-state={expired ? 'expired' : 'soon'}>
+      {parts.join(', ').replace(/^./, (ch) => ch.toUpperCase())}.
+    </p>
+  );
+}
+
+/** "3 medicines · 1 expires soon", for a folded child. */
+function foldedSummary(meds: Medication[], now: number): string {
+  const count = `${meds.length} ${meds.length === 1 ? 'medicine' : 'medicines'}`;
+  const states = meds.map((m) => readiness(m.expires, now).state);
+  const expired = states.filter((x) => x === 'expired').length;
+  const soon = states.filter((x) => x === 'soon').length;
+  return [count, expired ? `${expired} past date` : null, soon ? `${soon} expiring soon` : null].filter(Boolean).join(' · ');
+}
+
 export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: string) => React.ReactNode }) {
   const { snap, isManager } = ctx;
   const gid = snap.group!.id;
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   const [childName, setChildName] = useState('');
   const [addingChild, setAddingChild] = useState(false);
+  const [folded, toggleFold] = useFolded(`meds.${gid}`);
 
   return (
     <section className={after ? 'med-tab' : 'section'}>
       {!after && <h2>Children & medicines</h2>}
-      {snap.patients.map((p) => (
-        <div key={p.id} className="subsection">
-          {(!after || snap.patients.length > 1) && <h3>{p.display_name}</h3>}
-          {(() => {
+      {after && <ExpirySummary meds={snap.medications.filter((m) => !m.archived)} />}
+      {snap.patients.map((p) => {
+        const many = !!after && snap.patients.length > 1;
+        const isFolded = many && folded.has(p.id);
+        const mineAll = snap.medications.filter((m) => m.patient_id === p.id);
+        return (
+        <div key={p.id} className="subsection" data-folded={isFolded || undefined}>
+          {!after && <h3>{p.display_name}</h3>}
+          {many && (
+            <ChildHead
+              name={p.display_name}
+              index={childIndex(snap.patients, p.id)}
+              open={!isFolded}
+              onToggle={() => toggleFold(p.id)}
+              summary={foldedSummary(mineAll.filter((m) => !m.archived), clock.now())}
+              controls={`meds-${p.id}`}
+            />
+          )}
+          {/* Hidden, not removed: a medicine being edited keeps its unsaved changes while folded. */}
+          <div id={`meds-${p.id}`} hidden={isFolded}>{(() => {
             const row = (m: (typeof snap.medications)[number]) => (
                 <li key={m.id} className={`list-row ${editing === m.id ? '' : 'med-row'} ${m.archived ? 'archived' : ''}`}>
                   {editing === m.id ? (
@@ -308,15 +363,15 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
                             m.emergency && !after ? 'emergency' : null,
                             m.interval_hours != null && !m.emergency ? `every ${m.interval_hours} h` : null,
                             m.max_doses_per_day != null ? `up to ${m.max_doses_per_day} a day` : null,
-                            m.emergency && m.expires && !after ? `expires ${formatExpiry(m.expires)}` : null,
-                            m.emergency && m.place ? `kept at ${m.place}` : null,
+                            m.expires && !after ? `expires ${formatExpiry(m.expires)}` : null,
+                            m.place && (m.emergency || after) ? `kept at ${m.place}` : null,
                             m.archived ? 'hidden' : null,
                           ]
                             .filter(Boolean)
                             .join(' · ')
                             .replace(/^./, (c) => c.toUpperCase())}
                         </span>
-                        {after && m.emergency && (() => {
+                        {after && (m.emergency || m.expires) && (() => {
                           // In date, in place: the expiry reads first, amber from 60 days before.
                           const r = readiness(m.expires, clock.now());
                           return (
@@ -360,9 +415,10 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
               </>
             );
           })()}
-          {after?.(p.id)}
+          {after?.(p.id)}</div>
         </div>
-      ))}
+        );
+      })}
       {isManager && editing === 'new' && (
         <MedicationForm
           patients={snap.patients}

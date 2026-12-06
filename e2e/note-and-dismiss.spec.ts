@@ -132,9 +132,9 @@ test('an emergency medicine sits apart on home, with its expiry month and where 
   await mom.getByTestId('tab-medicines').click();
   await mom.getByTestId('add-med').click();
   await mom.getByTestId('med-name').fill('EpiPen Jr');
-  // Nothing about expiry is asked until it is an emergency medicine.
+  // Every medicine may carry its expiry month (for the Medicines tab); for everyday ones it's optional.
   await mom.getByTestId('med-kind-liquid').click();
-  await expect(mom.getByTestId('med-expires')).toHaveCount(0);
+  await expect(mom.getByTestId('med-expires')).toHaveCount(1);
   // A new auto-injector is taken to be an emergency pen: no schedule to fill in.
   await mom.getByTestId('med-kind-injector').click();
   await expect(mom.getByTestId('med-schedule-emergency')).toBeChecked();

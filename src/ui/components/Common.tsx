@@ -5,6 +5,7 @@ import type { Member, Patient } from '../../domain/types';
 import { navigate } from '../router';
 import { inAppBrowser } from '../../data/firebase';
 import { externalOpenUrl, isIOS } from '../../domain/inapp';
+import { Icon } from './Icon';
 
 /** Shown when the page was opened inside a chat app's browser (e.g. KakaoTalk). */
 export function InAppBanner() {
@@ -63,7 +64,7 @@ export function ConnPill({ conn }: { conn: ConnState }) {
   if (conn === 'online') return null;
   return (
     <span className={`conn conn-${conn}`} data-testid="conn" role="status">
-      <span className="conn-dot" aria-hidden />
+      <Icon name={conn === 'offline' ? 'offline' : 'reconnecting'} />
       {connLabel[conn]}
     </span>
   );
@@ -165,9 +166,7 @@ export function ChildHead({
             </span>
           )}
         </span>
-        <span className={`fold-chev ${open ? 'open' : ''}`} aria-hidden>
-          ›
-        </span>
+        <FoldChev open={open} />
       </button>
     </h2>
   );
@@ -199,7 +198,7 @@ export function Header({ title, conn, back, right }: { title: string; conn?: Con
     <header className="header">
       {back ? (
         <button className="icon-btn" aria-label="Back" onClick={() => navigate(back, { direction: 'back' })}>
-          ‹
+          <Icon name="back" />
         </button>
       ) : (
         <span className="brand">Oh Right!</span>
@@ -271,4 +270,62 @@ function RollChar({ ch, animate }: { ch: string; animate: boolean }) {
   // Only digits roll; words stay plain text so they wrap and read as before.
   if (!/[0-9]/.test(ch)) return <>{ch}</>;
   return <span className={rolls ? 'roll-ch roll-in' : 'roll-ch'}>{ch}</span>;
+}
+
+/** The fold arrow: points down when open, right when folded, and turns between the two. */
+export function FoldChev({ open }: { open: boolean }) {
+  return (
+    <span className={`fold-chev ${open ? 'open' : ''}`} aria-hidden>
+      <Icon name="fold" />
+    </span>
+  );
+}
+
+/**
+ * Folded content that opens and closes in place: the height eases open so the eye follows what
+ * appeared, and folded content leaves the tab order and the accessibility tree (visibility).
+ * Stays mounted, so a half-typed form inside keeps its text while folded.
+ */
+export function Fold({ open, id, className, children }: { open: boolean; id?: string; className?: string; children: ReactNode }) {
+  // Moves only after a tap has changed it: a screen that opens with a list already open stays still.
+  const initial = useRef(open);
+  const toggled = useRef(false);
+  if (open !== initial.current) toggled.current = true;
+  return (
+    <div
+      className={`fold${className ? ` ${className}` : ''}`}
+      id={id}
+      data-open={open ? 'true' : 'false'}
+      data-moved={toggled.current || undefined}
+      inert={!open}
+    >
+      <div className="fold-in">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * Which items arrived while this screen was open (a medicine just added, someone who just joined),
+ * so only those settle into place. Items already there when the screen opened never move.
+ */
+export function useArrived(ids: string[]): (id: string) => boolean {
+  const first = useRef<Set<string> | null>(null);
+  const seen = useRef(new Map<string, number>());
+  if (first.current === null) first.current = new Set(ids);
+  for (const id of ids) if (!first.current.has(id) && !seen.current.has(id)) seen.current.set(id, Date.now());
+  return (id) => {
+    const at = seen.current.get(id);
+    return at != null && Date.now() - at < 1500;
+  };
+}
+
+/** "Saved" with a check that draws itself once, then goes back to the plain label. */
+export function SavedLabel({ saved, label = 'Save', done = 'Saved' }: { saved: boolean; label?: string; done?: string }) {
+  if (!saved) return <>{label}</>;
+  return (
+    <span className="saved" role="status">
+      <Icon name="check" className="saved-check" strokeWidth={2.6} />
+      {done}
+    </span>
+  );
 }

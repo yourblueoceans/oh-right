@@ -1,55 +1,18 @@
-import type { ReactElement } from 'react';
+import { useLayoutEffect, useState } from 'react';
+import { Icon, type IconName } from './Icon';
 import { navigate } from '../router';
 
 export type Tab = 'today' | 'medicines' | 'history' | 'team';
 
-const TABS: Array<{ tab: Tab; label: string; path: string; icon: ReactElement }> = [
-  {
-    tab: 'today',
-    label: 'Today',
-    path: '/home',
-    icon: (
-      <svg viewBox="0 0 24 24" aria-hidden>
-        <circle cx="12" cy="12" r="8.5" />
-        <path d="M12 7.5V12l3 2" />
-      </svg>
-    ),
-  },
-  {
-    tab: 'medicines',
-    label: 'Medicines',
-    path: '/medicines',
-    icon: (
-      <svg viewBox="0 0 24 24" aria-hidden>
-        <rect x="3.5" y="8.5" width="17" height="7" rx="3.5" transform="rotate(-40 12 12)" />
-        <path d="M9.4 9.1l5.2 5.8" />
-      </svg>
-    ),
-  },
-  {
-    tab: 'history',
-    label: 'History',
-    path: '/report',
-    icon: (
-      <svg viewBox="0 0 24 24" aria-hidden>
-        <path d="M5 5.5h14M5 10.5h14M5 15.5h9M5 20h6" />
-      </svg>
-    ),
-  },
-  {
-    tab: 'team',
-    label: 'Team',
-    path: '/team',
-    icon: (
-      <svg viewBox="0 0 24 24" aria-hidden>
-        <circle cx="9" cy="8.5" r="3.2" />
-        <path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" />
-        <circle cx="16.5" cy="9.5" r="2.6" />
-        <path d="M15.6 14.2c2.4-.3 4.3 1.2 4.9 4.3" />
-      </svg>
-    ),
-  },
+const TABS: Array<{ tab: Tab; label: string; path: string; icon: IconName }> = [
+  { tab: 'today', label: 'Today', path: '/home', icon: 'today' },
+  { tab: 'medicines', label: 'Medicines', path: '/medicines', icon: 'medicines' },
+  { tab: 'history', label: 'History', path: '/report', icon: 'history' },
+  { tab: 'team', label: 'Team', path: '/team', icon: 'team' },
 ];
+
+/** Where the highlight was on the last screen, so it can glide from there to the new tab. */
+let lastIndex: number | null = null;
 
 /**
  * The four places a caregiver goes: what happened today, what medicines there are (and are they
@@ -57,8 +20,22 @@ const TABS: Array<{ tab: Tab; label: string; path: string; icon: ReactElement }>
  * never in the bar (Apple HIG: a tab bar navigates, it doesn't act).
  */
 export function TabBar({ active }: { active: Tab }) {
+  const index = TABS.findIndex((t) => t.tab === active);
+  // The highlight starts where it was and moves under the finger's choice: cause, then effect.
+  const [at, setAt] = useState(lastIndex ?? index);
+  // Only a tab change moves anything; opening the app leaves the bar still.
+  const [moved, setMoved] = useState(false);
+  if (!moved && lastIndex != null && lastIndex !== index) setMoved(true);
+  useLayoutEffect(() => {
+    lastIndex = index;
+    if (at === index) return;
+    const f = requestAnimationFrame(() => setAt(index));
+    return () => cancelAnimationFrame(f);
+  }, [index, at]);
   return (
-    <nav className="tabbar" aria-label="Main">
+    <nav className="tabbar" aria-label="Main" data-moved={moved || undefined}>
+      <div className="tabbar-in">
+      <span className="tab-ind" style={{ ['--at' as string]: at }} aria-hidden />
       {TABS.map((t) => (
         <a
           key={t.tab}
@@ -72,10 +49,11 @@ export function TabBar({ active }: { active: Tab }) {
             else navigate(t.path, { replace: false });
           }}
         >
-          {t.icon}
+          <Icon name={t.icon} strokeWidth={t.tab === active ? 2.4 : 1.8} />
           <span className="tab-label">{t.label}</span>
         </a>
       ))}
+      </div>
     </nav>
   );
 }

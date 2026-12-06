@@ -307,6 +307,16 @@ service cloud.firestore {
           && data().undone_by == me()
           && data().undone_at == request.time
           && validName(data().undone_by_name))
+        // Put back a record that was undone by mistake: managers only, records from the last
+        // 24 hours. The undo stays on the record, so both steps leave a trace.
+        || (isManager(gid)
+          && resource.data.status == 'undone'
+          && data().status == 'given'
+          && changed().hasOnly(['status', 'restored_at', 'restored_by', 'restored_by_name'])
+          && resource.data.given_at > request.time - duration.value(24, 'h')
+          && data().restored_by == me()
+          && data().restored_at == request.time
+          && validName(data().restored_by_name))
         // Change the time ("forgot to log it"): managers only, a record still given, from the last
         // 24 hours to a time in the last 24 hours. Leaves a trace with the time before.
         || (isManager(gid)

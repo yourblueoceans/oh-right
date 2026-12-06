@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { parseExpiry } from '../../domain/ready';
+import { Icon } from './Icon';
 import { DOSE_UNITS, MED_FORMS, type DoseUnit, type MedForm, type Medication, type Patient } from '../../domain/types';
 import { fieldsFor, MED_USES, PURPOSE_MAX, PURPOSES, useOf, type MedUse } from '../../domain/use';
 import type { MedicationInput } from '../../data/repo';
@@ -182,7 +183,8 @@ export function MedicationForm({
                 }}
                 data-testid={`med-kind-${f.form}`}
               />
-              {f.label}
+              <Icon name={f.form} />
+              <span>{f.label}</span>
             </label>
           ))}
         </div>

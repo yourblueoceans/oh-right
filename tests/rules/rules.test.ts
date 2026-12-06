@@ -339,9 +339,33 @@ describe('dose events', () => {
     await fullFamily();
     await setDoc(doc(db('grandma'), 'groups', GID, 'doses', 'd1'), dose('grandma', 'd1'));
     await assertSucceeds(updateDoc(doc(db('mom'), 'groups', GID, 'doses', 'd1'), undo('Mom', 'mom')));
-    // Cannot be "re-given" or undone twice.
+    // Cannot be "re-given" without a trace, or undone twice.
     await assertFails(updateDoc(doc(db('dad'), 'groups', GID, 'doses', 'd1'), { status: 'given' }));
     await assertFails(updateDoc(doc(db('dad'), 'groups', GID, 'doses', 'd1'), undo('Dad', 'dad')));
+  });
+
+  it('a manager can put back an undone record from the last day, naming themselves; the undo stays', async () => {
+    await fullFamily();
+    await setDoc(doc(db('grandma'), 'groups', GID, 'doses', 'd1'), dose('grandma', 'd1'));
+    await updateDoc(doc(db('mom'), 'groups', GID, 'doses', 'd1'), undo('Mom', 'mom'));
+    const back = (name: string, uid: string) => ({ status: 'given', restored_at: serverTimestamp(), restored_by: uid, restored_by_name: name });
+    // Not a helper, not in someone else's name, and the undo trace can't be wiped.
+    await assertFails(updateDoc(doc(db('grandma'), 'groups', GID, 'doses', 'd1'), back('Grandma', 'grandma')));
+    await assertFails(updateDoc(doc(db('dad'), 'groups', GID, 'doses', 'd1'), back('Mom', 'mom')));
+    await assertFails(updateDoc(doc(db('dad'), 'groups', GID, 'doses', 'd1'), { ...back('Dad', 'dad'), undone_by_name: null }));
+    await assertSucceeds(updateDoc(doc(db('dad'), 'groups', GID, 'doses', 'd1'), back('Dad', 'dad')));
+    // And it can be undone again.
+    await assertSucceeds(updateDoc(doc(db('mom'), 'groups', GID, 'doses', 'd1'), undo('Mom', 'mom')));
+  });
+
+  it('a record older than a day stays undone', async () => {
+    await fullFamily();
+    const old = Timestamp.fromMillis(Date.now() - 25 * 3_600_000);
+    await setDoc(doc(db('dad'), 'groups', GID, 'doses', 'o1'), dose('dad', 'o1', { given_at: old }));
+    await updateDoc(doc(db('mom'), 'groups', GID, 'doses', 'o1'), undo('Mom', 'mom'));
+    await assertFails(
+      updateDoc(doc(db('dad'), 'groups', GID, 'doses', 'o1'), { status: 'given', restored_at: serverTimestamp(), restored_by: 'dad', restored_by_name: 'Dad' }),
+    );
   });
 
   it('undo must name the person undoing and cannot change the record itself', async () => {

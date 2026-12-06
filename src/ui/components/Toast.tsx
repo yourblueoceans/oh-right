@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useExit } from '../hooks';
+import { Icon } from './Icon';
 
 export interface ToastState {
   key: number;
@@ -32,6 +33,7 @@ export function Toast({ toast, onClose }: { toast: ToastState; onClose: () => vo
             leave();
           }}
         >
+          <Icon name="undo" />
           Undo
         </button>
       )}

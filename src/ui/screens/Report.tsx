@@ -5,11 +5,12 @@ import { dedupeEvents } from '../../domain/notices';
 import { buildReport, type MedReport } from '../../domain/report';
 import { planDiffs } from '../../domain/plan';
 import { formatClock, startOfLocalDay } from '../../domain/time';
-import { MAX_REPORT_RECORDS, fetchDoses } from '../../data/repo';
+import { MAX_REPORT_RECORDS, TIME_CHANGE_WINDOW_MS, fetchDoses, restoreDose, undoDose } from '../../data/repo';
 import { clock } from '../../data/clock';
 import type { AppCtx } from '../App';
 import { dayClock, schoolYearLabel, yearList, yearsWithItems, type Handoff } from '../../domain/handoff';
-import { ConnPill, PersonChip, personIndex } from '../components/Common';
+import { ConnPill, Fold, FoldChev, PersonChip, personIndex } from '../components/Common';
+import { Icon } from '../components/Icon';
 import { formatExpiry } from '../../domain/ready';
 
 const RANGES = [
@@ -207,8 +208,29 @@ export function Report({ ctx }: { ctx: AppCtx }) {
                     <td>
                       {e.medication_name}
                       {e.status === 'undone' && <span className="mar-undone"> Undone by {e.undone_by_name ?? 'someone'}</span>}
+                      {e.status === 'given' && e.restoredAtMs != null && (
+                        <span className="mar-undone">
+                          {' '}
+                          Undone by {e.undone_by_name ?? 'someone'}, put back by {e.restored_by_name ?? 'someone'}
+                        </span>
+                      )}
                       {timeNote(e) && <span className="mar-undone"> {timeNote(e)}</span>}
                       {e.note && <span className="mar-note">“{e.note}”</span>}
+                      {/* Missed the Undo on the toast? Managers can still undo, or put back, a record from the last day. */}
+                      {ctx.isManager && !e.pending && clock.now() - e.givenAtMs < TIME_CHANGE_WINDOW_MS && (
+                        <button
+                          className="link-btn mar-act no-print"
+                          onClick={() =>
+                            e.status === 'given'
+                              ? undoDose(snap.group!.id, e.id, ctx.me.display_name, console.error)
+                              : restoreDose(snap.group!.id, e.id, ctx.me.display_name, console.error)
+                          }
+                          data-testid={e.status === 'given' ? 'report-undo' : 'report-restore'}
+                        >
+                          <Icon name="undo" />
+                          {e.status === 'given' ? 'Undo' : 'Put back'}
+                        </button>
+                      )}
                     </td>
                     <td className="mar-dose">
                       {e.dose_amount} {e.dose_unit}
@@ -225,9 +247,11 @@ export function Report({ ctx }: { ctx: AppCtx }) {
 
       <div className="report-actions no-print">
         <button className="btn btn-primary btn-lg" onClick={() => window.print()} data-testid="print-report">
+          <Icon name="print" />
           Print or save as PDF
         </button>
         <button className="btn btn-outline" onClick={share} data-testid="share-report">
+          <Icon name="share" />
           Share as text
         </button>
       </div>
@@ -246,14 +270,12 @@ function ReportDay({ day, count, firstOpen, children }: { day: number; count: nu
           <span className="day-count">
             {count} {count === 1 ? 'record' : 'records'}
           </span>
-          <span className={`fold-chev ${open ? 'open' : ''}`} aria-hidden>
-            ›
-          </span>
+          <FoldChev open={open} />
         </button>
       </h3>
-      <div className="fold-body" id={`day-${day}`} hidden={!open}>
+      <Fold open={open} id={`day-${day}`} className="fold-body">
         {children}
-      </div>
+      </Fold>
     </div>
   );
 }
@@ -542,11 +564,12 @@ function MedSummary({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
             {foldLine(rep)}
           </span>
           <span className="label-more" aria-hidden>
-            <span className={`fold-chev ${open ? 'open' : ''}`}>›</span>
+            <FoldChev open={open} />
           </span>
         </button>
       </h2>
-      <div className="label-body fold-body" id={`rep-${rep.med.id}`} hidden={!open}>
+      <Fold open={open} id={`rep-${rep.med.id}`} className="fold-body">
+      <div className="label-body">
         <dl className="facts">
           {rep.med.purpose && (
             <>
@@ -625,6 +648,7 @@ function MedSummary({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
         )}
         {rep.undone > 0 && <p className="muted small">{rep.undone} undone record(s) not counted.</p>}
       </div>
+      </Fold>
     </article>
   );
 }

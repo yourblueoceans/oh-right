@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Medication } from '../../domain/types';
 import { planDiffs } from '../../domain/plan';
-import { saveMedication, setMedicationHidden, type MedicationInput } from '../../data/repo';
+import { medInput, saveMedication, setMedicationHidden, type MedicationInput } from '../../data/repo';
 import type { AppCtx } from '../App';
 import { MedicationForm } from './MedicationForm';
 import { useDialog, useExit, useSheetDismiss } from '../hooks';
@@ -24,7 +24,16 @@ export function EditMedicine({ ctx, med, onDone }: { ctx: AppCtx; med: Medicatio
 
   async function save(input: MedicationInput) {
     await saveMedication(gid, input, med.id, { previous: med, byName: ctx.me.display_name });
-    ctx.showToast({ key: Date.now(), text: `Saved · ${input.name}` });
+    // Undo puts every field back. Missed it? A plan change can still be changed back from the card.
+    const before = medInput(med);
+    const now = { ...med, ...input };
+    ctx.showToast({
+      key: Date.now(),
+      text: `Saved · ${input.name}`,
+      onUndo: () => {
+        saveMedication(gid, before, med.id, { previous: now, byName: ctx.me.display_name }).catch(console.error);
+      },
+    });
     close();
   }
 
@@ -53,7 +62,13 @@ export function EditMedicine({ ctx, med, onDone }: { ctx: AppCtx; med: Medicatio
                 className="btn btn-ghost btn-sm danger-text"
                 onClick={async () => {
                   await setMedicationHidden(gid, med.id, true);
-                  ctx.showToast({ key: Date.now(), text: `${med.name} hidden. Show it again in Settings.` });
+                  ctx.showToast({
+                    key: Date.now(),
+                    text: `${med.name} hidden. Show it again in Medicines.`,
+                    onUndo: () => {
+                      setMedicationHidden(gid, med.id, false).catch(console.error);
+                    },
+                  });
                   close();
                 }}
                 data-testid="hide-med"

@@ -3,6 +3,7 @@ import { createGroup } from '../../data/repo';
 import type { Caregiver } from '../../domain/types';
 import { BrandMark, DisclaimerCheck, DisclaimerText, Field, errorCode } from '../components/Common';
 import { navigate } from '../router';
+import { Icon } from '../components/Icon';
 
 export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
   const [step, setStep] = useState<'intro' | 'form'>('intro');
@@ -58,7 +59,7 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
     <main className="page">
       <header className="header">
         <button className="icon-btn" aria-label="Back" onClick={() => setStep('intro')}>
-          ‹
+          <Icon name="back" />
         </button>
         <span className="header-title">Start a care team</span>
       </header>

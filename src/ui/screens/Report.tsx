@@ -9,7 +9,7 @@ import { MAX_REPORT_RECORDS, fetchDoses } from '../../data/repo';
 import { clock } from '../../data/clock';
 import type { AppCtx } from '../App';
 import { dayClock, schoolYearLabel, yearList, yearsWithItems, type Handoff } from '../../domain/handoff';
-import { Header, PersonChip, personIndex } from '../components/Common';
+import { ConnPill, PersonChip, personIndex } from '../components/Common';
 import { formatExpiry } from '../../domain/ready';
 
 const RANGES = [
@@ -130,7 +130,12 @@ export function Report({ ctx }: { ctx: AppCtx }) {
 
   return (
     <main className="page report-page">
-      <Header title="History & report" back="/home" conn={ctx.conn} />
+      <div className="home-top no-print">
+        <h1>History</h1>
+        <div className="home-actions">
+          <ConnPill conn={ctx.conn} />
+        </div>
+      </div>
 
       <div className="report-controls no-print">
         {withMeds.length > 1 && (
@@ -160,7 +165,7 @@ export function Report({ ctx }: { ctx: AppCtx }) {
 
       <section className="report-print" data-testid="report" aria-busy={fetched == null && !failed}>
         <div className="report-head">
-          <h1>{patient?.display_name ?? ''}: medicine record</h1>
+          <h2 className="report-title">{patient?.display_name ?? ''}: medicine record</h2>
           <p className="report-range">{rangeText}</p>
           <p className="muted small">
             Logged by caregivers in Oh Right! on {madeAt}. Not a medical record. Doses and schedules are as the caregivers

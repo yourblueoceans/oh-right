@@ -65,7 +65,7 @@ export function School({ ctx, search }: { ctx: AppCtx; search: string }) {
 
   return (
     <main className="page">
-      <Header title="School handoff" back="/home" conn={ctx.conn} />
+      <Header title="School handoff" back="/medicines" conn={ctx.conn} />
       <OfflineBanner conn={ctx.conn} />
       <p className="handoff-for" data-testid="handoff-year">
         {patient?.display_name ?? ''} · {schoolYearLabel(year)} school year

@@ -10,7 +10,9 @@ export type Route =
   | { name: 'sticker'; id: string }
   | { name: 'settings' }
   | { name: 'report' }
-  | { name: 'school' };
+  | { name: 'school' }
+  | { name: 'medicines' }
+  | { name: 'team' };
 
 export function parseRoute(pathname: string): Route {
   const parts = pathname.split('/').filter(Boolean);
@@ -19,9 +21,11 @@ export function parseRoute(pathname: string): Route {
   if (parts[0] === 't' && parts[1]) return { name: 'sticker', id: decodeURIComponent(parts[1]) };
   if (parts[0] === 'setup') return { name: 'setup' };
   if (parts[0] === 'home') return { name: 'home' };
-  if (parts[0] === 'settings') return { name: 'settings' };
+  // Old /settings links land on the Team tab.
+  if (parts[0] === 'settings' || parts[0] === 'team') return { name: 'team' };
   if (parts[0] === 'report') return { name: 'report' };
   if (parts[0] === 'school') return { name: 'school' };
+  if (parts[0] === 'medicines') return { name: 'medicines' };
   return { name: 'root' };
 }
 

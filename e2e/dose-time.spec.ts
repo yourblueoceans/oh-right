@@ -17,9 +17,9 @@ async function setUp(browser: Browser) {
   await mom.getByTestId('med-schedule-scheduled').check();
   await mom.getByTestId('med-interval').fill('8');
   await mom.getByTestId('med-save').click();
-  await mom.getByTestId('open-settings').click();
+  await mom.getByTestId('tab-team').click();
   const link = await mom.getByTestId('manager-invite').inputValue();
-  await mom.getByRole('button', { name: 'Back' }).click();
+  await mom.getByTestId('tab-today').click();
   const dad = await (await browser.newContext()).newPage();
   await dad.goto(new URL(link).pathname);
   await dad.getByRole('checkbox').check();

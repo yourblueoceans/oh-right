@@ -1,3 +1,4 @@
+import type React from 'react';
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
@@ -20,10 +21,10 @@ import {
 import { clock } from '../../data/clock';
 import { MAX_MANAGERS } from '../../config';
 import { p95 } from '../../domain/notices';
-import { formatExpiry } from '../../domain/ready';
+import { formatExpiry, readiness } from '../../domain/ready';
 import type { Sticker } from '../../domain/types';
 import type { AppCtx } from '../App';
-import { DisclaimerText, Field, Header } from '../components/Common';
+import { ConnPill, DisclaimerText, Field } from '../components/Common';
 import { MedicationForm } from '../components/MedicationForm';
 import { navigate } from '../router';
 import { useDialog, useSheetDismiss } from '../hooks';
@@ -87,12 +88,13 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
 
   return (
     <main className="page">
-      <Header title="Settings" back="/home" conn={ctx.conn} />
+      <div className="home-top">
+        <h1 data-testid="team-title">Care team</h1>
+        <div className="home-actions">
+          <ConnPill conn={ctx.conn} />
+        </div>
+      </div>
       {error && <p className="error">{error}</p>}
-
-      <Feedback ctx={ctx} />
-      <MyName ctx={ctx} />
-      <MoveDevice ctx={ctx} />
 
       <section className="section">
         <h2>Members</h2>
@@ -156,8 +158,9 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
         </section>
       )}
 
-      <Medicines ctx={ctx} />
-      <Stickers ctx={ctx} />
+      <MyName ctx={ctx} />
+      <MoveDevice ctx={ctx} />
+      <Feedback ctx={ctx} />
 
       <section className="section">
         <h2>About Oh Right!</h2>
@@ -267,7 +270,7 @@ function MyName({ ctx }: { ctx: AppCtx }) {
   );
 }
 
-function Medicines({ ctx }: { ctx: AppCtx }) {
+export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: string) => React.ReactNode }) {
   const { snap, isManager } = ctx;
   const gid = snap.group!.id;
   const [editing, setEditing] = useState<string | 'new' | null>(null);
@@ -275,15 +278,13 @@ function Medicines({ ctx }: { ctx: AppCtx }) {
   const [addingChild, setAddingChild] = useState(false);
 
   return (
-    <section className="section">
-      <h2>Children & medicines</h2>
+    <section className={after ? 'med-tab' : 'section'}>
+      {!after && <h2>Children & medicines</h2>}
       {snap.patients.map((p) => (
         <div key={p.id} className="subsection">
-          <h3>{p.display_name}</h3>
-          <ul className="list">
-            {snap.medications
-              .filter((m) => m.patient_id === p.id)
-              .map((m) => (
+          {(!after || snap.patients.length > 1) && <h3>{p.display_name}</h3>}
+          {(() => {
+            const row = (m: (typeof snap.medications)[number]) => (
                 <li key={m.id} className={`list-row ${editing === m.id ? '' : 'med-row'} ${m.archived ? 'archived' : ''}`}>
                   {editing === m.id ? (
                     <MedicationForm
@@ -304,17 +305,26 @@ function Medicines({ ctx }: { ctx: AppCtx }) {
                         <span className="med-row-sub">
                           {[
                             `${m.dose_amount}\u00a0${m.dose_unit}`,
-                            m.emergency ? 'emergency' : null,
-                            m.interval_hours != null ? `every ${m.interval_hours} h` : null,
+                            m.emergency && !after ? 'emergency' : null,
+                            m.interval_hours != null && !m.emergency ? `every ${m.interval_hours} h` : null,
                             m.max_doses_per_day != null ? `up to ${m.max_doses_per_day} a day` : null,
-                            m.emergency && m.expires ? `expires ${formatExpiry(m.expires)}` : null,
-                            m.emergency && m.place ? `at ${m.place}` : null,
+                            m.emergency && m.expires && !after ? `expires ${formatExpiry(m.expires)}` : null,
+                            m.emergency && m.place ? `kept at ${m.place}` : null,
                             m.archived ? 'hidden' : null,
                           ]
                             .filter(Boolean)
                             .join(' · ')
                             .replace(/^./, (c) => c.toUpperCase())}
                         </span>
+                        {after && m.emergency && (() => {
+                          // In date, in place: the expiry reads first, amber from 60 days before.
+                          const r = readiness(m.expires, clock.now());
+                          return (
+                            <span className={`med-row-ready ready-${r.state}`} data-testid="medicines-ready">
+                              {r.text}
+                            </span>
+                          );
+                        })()}
                       </span>
                       {isManager && (
                         <span className="row-actions">
@@ -332,8 +342,25 @@ function Medicines({ ctx }: { ctx: AppCtx }) {
                     </>
                   )}
                 </li>
-              ))}
-          </ul>
+            );
+            const mine = snap.medications.filter((m) => m.patient_id === p.id);
+            // On the Medicines tab, emergency medicines sit in their own group, as on Today.
+            if (!after) return <ul className="list">{mine.map(row)}</ul>;
+            const everyday = mine.filter((m) => !m.emergency);
+            const emergency = mine.filter((m) => m.emergency);
+            return (
+              <>
+                {everyday.length > 0 && <ul className="list">{everyday.map(row)}</ul>}
+                {emergency.length > 0 && (
+                  <>
+                    <h3 className="group-h">For emergencies</h3>
+                    <ul className="list">{emergency.map(row)}</ul>
+                  </>
+                )}
+              </>
+            );
+          })()}
+          {after?.(p.id)}
         </div>
       ))}
       {isManager && editing === 'new' && (
@@ -381,7 +408,7 @@ function Medicines({ ctx }: { ctx: AppCtx }) {
   );
 }
 
-function Stickers({ ctx }: { ctx: AppCtx }) {
+export function Stickers({ ctx }: { ctx: AppCtx }) {
   const { snap, isManager } = ctx;
   const gid = snap.group!.id;
   const meds = snap.medications.filter((m) => !m.archived);

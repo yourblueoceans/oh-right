@@ -15,7 +15,7 @@ test('a tester can send feedback from Settings', async ({ page }) => {
   await page.getByTestId('med-schedule-scheduled').check();
   await page.getByTestId('med-interval').fill('8');
   await page.getByTestId('med-save').click();
-  await page.getByTestId('open-settings').click();
+  await page.getByTestId('tab-team').click();
 
   const send = page.getByTestId('feedback-send');
   await expect(send).toBeDisabled();

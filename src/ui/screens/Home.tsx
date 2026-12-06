@@ -10,7 +10,7 @@ import { ConfirmDose } from '../components/ConfirmDose';
 import { EditMedicine } from '../components/EditMedicine';
 import { PLAN_CHANGE_SHOWN_MS, planDiffs } from '../../domain/plan';
 import { buildIcs } from '../../domain/ics';
-import { ConnPill, GearIcon, OfflineBanner, PersonChip, Roll, personIndex } from '../components/Common';
+import { ConnPill, OfflineBanner, PersonChip, Roll, personIndex } from '../components/Common';
 import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
 import { navigate } from '../router';
 import { readiness } from '../../domain/ready';
@@ -19,7 +19,7 @@ import { schoolYear, summary, yearList } from '../../domain/handoff';
 import { clock } from '../../data/clock';
 
 /** The way into "School handoff", under the emergency medicines it is mostly about. */
-function HandoffLink({ ctx, pid }: { ctx: AppCtx; pid: string }) {
+export function HandoffLink({ ctx, pid }: { ctx: AppCtx; pid: string }) {
   const text = summary(yearList(ctx.snap.handoffs, pid, schoolYear(clock.now()))).text;
   return (
     <button
@@ -81,9 +81,6 @@ export function Home({ ctx }: { ctx: AppCtx }) {
         </div>
         <div className="home-actions">
           <ConnPill conn={ctx.conn} />
-          <button className="icon-btn" aria-label="Settings" onClick={() => navigate('/settings', { direction: 'forward' })} data-testid="open-settings">
-            <GearIcon />
-          </button>
         </div>
       </div>
       <OfflineBanner conn={ctx.conn} />
@@ -92,11 +89,11 @@ export function Home({ ctx }: { ctx: AppCtx }) {
         <section className="empty">
           <p>No medicines yet.</p>
           {ctx.isManager ? (
-            <button className="btn btn-primary" onClick={() => navigate(snap.patients.length ? '/settings' : '/setup')}>
+            <button className="btn btn-primary" onClick={() => navigate(snap.patients.length ? '/medicines' : '/setup')}>
               Add a medicine
             </button>
           ) : (
-            <p className="muted">A manager can add medicines in Settings.</p>
+            <p className="muted">A manager can add medicines in Medicines.</p>
           )}
         </section>
       )}
@@ -129,12 +126,11 @@ export function Home({ ctx }: { ctx: AppCtx }) {
             return (
               <>
                 {everyday.map(card)}
-                {(emergency.length > 0 || yearList(snap.handoffs, p.id, schoolYear(now)).length > 0) && (
+                {emergency.length > 0 && (
                   // Emergency medicines answer a different question: is it in date, and where is it?
                   <div className="emergency-group" data-testid="emergency-group">
                     <h2 className="group-h">For emergencies</h2>
                     {emergency.map(card)}
-                    <HandoffLink ctx={ctx} pid={p.id} />
                   </div>
                 )}
               </>
@@ -603,9 +599,6 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
     <section className="timeline">
       <div className="tl-head">
         <h2>Today</h2>
-        <button className="link-btn" onClick={() => navigate('/report', { direction: 'forward' })} data-testid="open-report">
-          History & report ›
-        </button>
       </div>
       {today.length === 0 && <p className="muted">Nothing logged today.</p>}
       <ul data-testid="timeline">

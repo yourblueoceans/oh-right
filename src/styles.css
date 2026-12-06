@@ -303,7 +303,7 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
   color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
 }
 .chip-btn.on { background: var(--text); color: var(--bg); border-color: var(--text); }
-.report-head h1 { font-size: 1.5rem; margin: 0 0 2px; }
+.report-head h1, .report-head .report-title { font-size: 1.5rem; margin: 0 0 2px; }
 .report-range { font-weight: 600; margin: 0 0 4px; }
 .report-head { margin-bottom: 16px; }
 .report-h2 { font-size: 1rem; font-weight: 700; color: var(--text); margin: 24px 0 8px; }
@@ -542,7 +542,7 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 .sheet-note-row { margin: -8px 0 4px; }
 .dose-note { margin: 0 0 12px; }
 .dose-note textarea { min-height: 4.5em; }
-.when-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.when-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .when-grid .chip-btn { padding: 8px 4px; white-space: nowrap; }
 .when-at { display: block; margin-top: 8px; }
 .when-at input { font-weight: 400; }
@@ -876,3 +876,44 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 .add-row > .copy-row { flex: 1 1 100%; }
 /* Report: an emergency medicine with no use in the range says so in words, not three zeros. */
 .report-unused { margin: 12px 0 0; }
+
+/* ---------- tab bar: Today · Medicines · History · Team ----------
+ * Floats over scrolling content, so it is glass like the header and toast (iOS 26). Icon + one-word
+ * label, 48px+ targets, the current tab in brand ink and 800 weight; the others muted, never hidden. */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  padding: 4px max(8px, env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom));
+  /* Nearly solid: labels must read over any card that scrolls under them. */
+  background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: saturate(1.6) blur(20px); backdrop-filter: saturate(1.6) blur(20px);
+  border-top: 1px solid var(--line);
+}
+.tab {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 56px; border-radius: 16px; color: var(--muted); text-decoration: none; font-weight: 500;
+  -webkit-tap-highlight-color: transparent;
+}
+.tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tab-label { font-size: 0.85rem; line-height: 1; }
+.tab[aria-current='page'] { color: var(--brand); font-weight: 800; }
+.tab[aria-current='page'] svg { stroke-width: 2.4; }
+.tab:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--ring); }
+/* Keep content and the toast clear of the bar. */
+body:has(.tabbar) .page { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+/* Above the bar; while a sheet is open the toast moves to the top (rule above), so leave it alone then. */
+body:has(.tabbar):not(:has(.sheet-backdrop)) .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
+@media (prefers-reduced-motion: no-preference) {
+  .tab { transition: color var(--t-short) var(--ease-out), transform 520ms var(--spring); }
+  .tab:active { transform: scale(0.94); transition-duration: 110ms; }
+}
+@media print { .tabbar { display: none; } }
+.med-tab .subsection:first-child { margin-top: 0; }
+.med-tab .handoff-link { margin-top: 16px; }
+/* Focus and scroll-into-view stop above the bar, so it never covers what you're on (WCAG 2.4.11). */
+html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+.med-row-ready { display: block; margin-top: 4px; font-weight: 600; font-size: 0.95rem; }
+/* In a list the words keep the row's left edge: amber ink only, no tint box hanging out. */
+.med-row-ready.ready-soon, .med-row-ready.ready-expired { background: none; padding: 0; margin-left: 0; color: var(--notice-ink); }
+.med-row-ready.ready-ok { color: var(--muted); font-weight: 500; }
+.med-tab .group-h { margin: 24px 0 4px; }

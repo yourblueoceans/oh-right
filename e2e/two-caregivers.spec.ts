@@ -34,21 +34,21 @@ async function createGroupWithAmox(page: Page, name: string) {
 }
 
 async function addTylenolNoPlan(page: Page) {
-  await page.getByTestId('open-settings').click();
+  await page.getByTestId('tab-medicines').click();
   await page.getByTestId('add-med').click();
   await page.getByTestId('med-name').fill("Children's Tylenol");
   await page.getByTestId('med-kind-liquid').click();
   await page.getByTestId('med-amount').fill('5');
   await page.getByTestId('med-schedule-scheduled').check();
   await page.getByTestId('med-save').click();
-  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByTestId('tab-today').click();
   await expect(page.getByTestId("med-card-Children's Tylenol")).toBeVisible();
 }
 
 async function inviteLink(page: Page, testId = 'manager-invite'): Promise<string> {
-  await page.getByTestId('open-settings').click();
+  await page.getByTestId('tab-team').click();
   const url = await page.getByTestId(testId).inputValue();
-  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByTestId('tab-today').click();
   return url;
 }
 
@@ -152,14 +152,14 @@ test('two caregivers: invite, 3-second sync both ways, notices, undo, stickers, 
   await expect(dad.page.getByTestId("med-card-Children's Tylenol").getByTestId('card-also-logged')).toContainText('Mom also logged this');
 
   // AC2 / AC3: sticker URL → Confirm (pre-filled) → Mark as given; source saved.
-  await mom.page.getByTestId('open-settings').click();
+  await mom.page.getByTestId('tab-medicines').click();
   await mom.page.getByTestId('sticker-med').selectOption({ label: 'Amoxicillin' });
   await mom.page.getByTestId('add-sticker').click();
   const nfcUrl = await mom.page.getByTestId('sticker-nfc-url').inputValue();
   const qrUrl = await mom.page.getByTestId('sticker-qr-url').inputValue();
   expect(nfcUrl).toMatch(/\/t\/[a-z0-9]{10}\?via=nfc$/);
   await mom.page.getByRole('button', { name: 'Close' }).click();
-  await mom.page.getByRole('button', { name: 'Back' }).click();
+  await mom.page.getByTestId('tab-today').click();
 
   const u = new URL(nfcUrl);
   await dad.page.goto(u.pathname + u.search);
@@ -215,7 +215,7 @@ test('two caregivers: invite, 3-second sync both ways, notices, undo, stickers, 
   await mom.page.getByTestId('helper-switch').click();
   await expect(mom.page.getByTestId('helper-switch')).toBeChecked();
   const helperLink = await mom.page.getByTestId('helper-invite').inputValue();
-  await mom.page.getByRole('button', { name: 'Back' }).click();
+  await mom.page.getByTestId('tab-today').click();
 
   const grandma = await phone(browser);
   await join(grandma.page, helperLink, 'Grandma');
@@ -225,12 +225,14 @@ test('two caregivers: invite, 3-second sync both ways, notices, undo, stickers, 
   await expect(items(mom.page).first()).toContainText('Grandma', { timeout: SYNC_MS });
   await items(grandma.page).first().click();
   await expect(grandma.page.getByTestId('undo-item')).toHaveCount(0);
-  await grandma.page.getByTestId('open-settings').click();
+  await grandma.page.getByTestId('tab-medicines').click();
   await expect(grandma.page.getByTestId('add-med')).toHaveCount(0);
+  await grandma.page.getByTestId('tab-team').click();
+  await expect(grandma.page.getByTestId('members')).toBeVisible();
   await expect(grandma.page.getByTestId('helper-switch')).toHaveCount(0);
 
   // S10: the hidden Debug panel shows latency samples.
-  await mom.page.getByTestId('open-settings').click();
+  await mom.page.getByTestId('tab-team').click();
   await mom.page.getByText('Debug').click();
   await expect(mom.page.getByTestId('p95')).not.toHaveText('–');
   console.log('debug p95 (s):', await mom.page.getByTestId('p95').textContent());

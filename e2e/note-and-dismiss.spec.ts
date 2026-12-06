@@ -17,9 +17,9 @@ async function setUp(browser: Browser) {
   await mom.getByTestId('med-schedule-scheduled').check();
   await mom.getByTestId('med-interval').fill('8');
   await mom.getByTestId('med-save').click();
-  await mom.getByTestId('open-settings').click();
+  await mom.getByTestId('tab-team').click();
   const link = await mom.getByTestId('manager-invite').inputValue();
-  await mom.getByRole('button', { name: 'Back' }).click();
+  await mom.getByTestId('tab-today').click();
   const dad = await (await browser.newContext()).newPage();
   await dad.goto(new URL(link).pathname);
   await dad.getByRole('checkbox').check();
@@ -67,7 +67,7 @@ test('a note logged on one phone shows on the other, in the list and the report'
   await mom.getByTestId('mark-given').click();
 
   await expect(dad.getByTestId('dose-note-shown')).toHaveText('“Spat out half”', { timeout: 5_000 });
-  await dad.getByTestId('open-report').click();
+  await dad.getByTestId('tab-history').click();
   await expect(dad.getByTestId('report-row').first()).toContainText('Spat out half');
 
   // Without a note nothing extra is written or shown.
@@ -105,7 +105,7 @@ test('sheets close by tapping the page behind or pulling down; a short pull sett
 
 test('picking what kind of medicine it is sets the unit; the strength shows when logging', async ({ browser }) => {
   const { mom } = await setUp(browser);
-  await mom.getByTestId('open-settings').click();
+  await mom.getByTestId('tab-medicines').click();
   await mom.getByTestId('add-med').click();
   await mom.getByTestId('med-name').fill('Albuterol');
   // Nothing to type a dose into until the kind is chosen; the app suggests no dose.
@@ -120,7 +120,7 @@ test('picking what kind of medicine it is sets the unit; the strength shows when
   await mom.getByTestId('med-amount').fill('2');
   await mom.getByTestId('med-schedule-as_needed').check();
   await mom.getByTestId('med-save').click();
-  await mom.getByRole('button', { name: 'Back' }).click();
+  await mom.getByTestId('tab-today').click();
   const card = mom.getByTestId('med-card-Albuterol');
   await expect(card.locator('.label-dose')).toHaveText('2 puff');
   await card.getByTestId('log-dose').click();
@@ -129,7 +129,7 @@ test('picking what kind of medicine it is sets the unit; the strength shows when
 
 test('an emergency medicine sits apart on home, with its expiry month and where it is kept', async ({ browser }) => {
   const { mom, dad } = await setUp(browser);
-  await mom.getByTestId('open-settings').click();
+  await mom.getByTestId('tab-medicines').click();
   await mom.getByTestId('add-med').click();
   await mom.getByTestId('med-name').fill('EpiPen Jr');
   // Nothing about expiry is asked until it is an emergency medicine.
@@ -145,7 +145,7 @@ test('an emergency medicine sits apart on home, with its expiry month and where 
   await mom.getByTestId('med-place').fill('School');
   await mom.getByTestId('med-amount').fill('1');
   await mom.getByTestId('med-save').click();
-  await mom.getByRole('button', { name: 'Back' }).click();
+  await mom.getByTestId('tab-today').click();
 
   // On the other phone too: under "For emergencies", after the everyday medicine.
   for (const p of [mom, dad]) {
@@ -164,7 +164,7 @@ test('an emergency medicine sits apart on home, with its expiry month and where 
 
 test('what a medicine is for shows under its name on both phones and in its details', async ({ browser }) => {
   const { mom, dad } = await setUp(browser);
-  await mom.getByTestId('open-settings').click();
+  await mom.getByTestId('tab-medicines').click();
   await mom.getByTestId('add-med').click();
   await mom.getByTestId('med-schedule-as_needed').check();
   await mom.getByTestId('med-name').fill("Children's Tylenol");
@@ -181,7 +181,7 @@ test('what a medicine is for shows under its name on both phones and in its deta
   await expect(mom.getByText('At least __ hours apart')).toBeVisible();
   await mom.getByTestId('med-interval').fill('4');
   await mom.getByTestId('med-save').click();
-  await mom.getByRole('button', { name: 'Back' }).click();
+  await mom.getByTestId('tab-today').click();
   for (const p of [mom, dad]) await expect(p.getByTestId("med-card-Children's Tylenol").getByTestId('med-purpose')).toHaveText('· For ear infection');
 
   // And in the details sheet.

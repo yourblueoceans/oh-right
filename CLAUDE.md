@@ -46,13 +46,22 @@ Never give or imply a dose recommendation; warnings stay soft ("Logged 3 times t
 ### Things that make a screen look AI-made (don't add more of them)
 - Colored side-tab borders (`border-left: 4px solid`) on cards or notices.
 - Gradient text, purple or blue gradients, glows behind cards, neon on dark.
-- Glass cards. Glass is only for surfaces that float over scrolling content, as iOS 26 does: the sticky header, the toast, and the dimmed page behind a sheet.
+- Glass cards. Glass is only for surfaces that float over scrolling content, as iOS 26 does: the sticky header, the tab bar, the toast, and the dimmed page behind a sheet. The tab bar stays nearly solid so its labels read over any card.
 - A small uppercase, wide-tracked "eyebrow" label above every heading (field labels on the medicine card are the exception above).
 - "Big number + tiny label + three stat cards" as a default layout. Use it only where the number is the answer (the "last given" time).
 - Cards inside cards; every section in its own rounded box with a shadow.
 - Icons beside every heading or list item; emoji as icons.
 - Bounce or elastic easing, things that float or pulse for no reason.
 - Pure `#000` / `#fff` surfaces, gray text on a colored background.
+
+### Where things live (tab bar)
+Four tabs at the bottom, icon plus one word: **Today** (dose cards, emergency cards, today's records),
+**Medicines** (every medicine for each child: add, edit, hide; emergency expiry and place;
+School handoff; stickers), **History** (the report), **Team** (care team, invites, your name, another
+phone, feedback, about, leave). A tab navigates, it never acts: "Log dose" and "Add a medicine" are
+buttons on a screen, not tabs (Apple HIG). Switching tabs doesn't slide; pushing into a page under a
+tab (School handoff) does, with a Back button. Sheets cover the bar. A sticker tap, first setup and
+joining have no bar. Don't add a fifth tab; a new area goes inside one of the four.
 
 ### Layout and alignment
 - Spacing comes from a 4px grid (4, 8, 12, 16, 24, 32). No 13px or 18px one-offs in new code.

@@ -19,7 +19,7 @@ test('a manager moves to a new browser with a move link', async ({ browser }) =>
   await old.getByTestId('med-card-Amoxicillin').getByTestId('log-dose').click();
   await old.getByTestId('mark-given').click();
 
-  await old.getByTestId('open-settings').click();
+  await old.getByTestId('tab-team').click();
   await old.getByTestId('make-move-link').click();
   const link = await old.getByTestId('move-link').inputValue();
   expect(link).toMatch(/\/move\/[a-z0-9]{20}$/);
@@ -39,7 +39,7 @@ test('a manager moves to a new browser with a move link', async ({ browser }) =>
   // Same group, same history, still a manager (managers see the invite link).
   await expect(fresh.getByTestId('med-card-Amoxicillin')).toBeVisible();
   await expect(fresh.getByTestId('timeline-item')).toHaveCount(1);
-  await fresh.getByTestId('open-settings').click();
+  await fresh.getByTestId('tab-team').click();
   await expect(fresh.getByTestId('manager-invite')).toBeVisible();
 
   // The old browser is signed out of the group.

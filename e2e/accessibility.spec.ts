@@ -54,11 +54,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByTestId('confirm-plan-change').click();
     await expect(page.getByTestId('plan-changed')).toBeVisible();
     await axe(page, 'home-changed');
-    await page.getByTestId('open-report').click();
+    await page.getByTestId('tab-history').click();
     await expect(page.getByTestId('stat-doses')).toHaveText('1');
     await axe(page, 'report');
-    await page.getByRole('button', { name: 'Back' }).click();
-    await page.getByTestId('open-settings').click();
+    await page.getByTestId('tab-today').click();
+    await page.getByTestId('tab-team').click();
     await axe(page, 'settings');
     await ctx.close();
   });

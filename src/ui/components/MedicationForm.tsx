@@ -72,7 +72,7 @@ export function MedicationForm({
     if (!(amt > 0)) return setError('Enter the dose amount.');
     if (!unit) return setError('Choose a unit.');
     if (!emergency && iv === 'bad') return setError(`"${gapLabel}" must be a number, or leave it empty.`);
-    if (emergency && expires.trim() && !parseExpiry(expires)) return setError('Enter the expiry month as it is printed on the box, or leave it empty.');
+    if (expires.trim() && !parseExpiry(expires)) return setError('Enter the expiry month as it is printed on the box, or leave it empty.');
     if (!emergency && (mx === 'bad' || (mx != null && !Number.isInteger(mx)))) return setError('"Most a day" must be a whole number, or leave it empty.');
     setBusy(true);
     try {
@@ -101,6 +101,27 @@ export function MedicationForm({
       setBusy(false);
     }
   }
+
+  // Every medicine can carry its date and place, so the Medicines tab can say what's in date.
+  // An emergency medicine asks for them up front (it's the point); others near the end, optional.
+  const dateAndPlace = (
+    <div className="emergency-field">
+      <div className="row">
+        <Field label="Expires" hint={emergency ? 'Month on the box or pen' : 'Optional. Month on the bottle or box'}>
+          <input type="month" value={expires} onChange={(e) => setExpires(e.target.value)} placeholder="2027-03" data-testid="med-expires" />
+        </Field>
+        <Field label="Kept at" hint="Optional">
+          <input value={place} maxLength={30} list="med-places" onChange={(e) => setPlace(e.target.value)} placeholder={emergency ? 'School' : 'Home'} data-testid="med-place" />
+        </Field>
+        <datalist id="med-places">
+          <option value="Home" />
+          <option value="School" />
+          <option value="Backpack" />
+          <option value="Car" />
+        </datalist>
+      </div>
+    </div>
+  );
 
   return (
     <div className="form" data-testid="med-form">
@@ -233,24 +254,7 @@ export function MedicationForm({
           />
         </Field>
       )}
-      {form && emergency && (
-        <div className="emergency-field">
-          <div className="row">
-            <Field label="Expires" hint="Month on the box or pen">
-              <input type="month" value={expires} onChange={(e) => setExpires(e.target.value)} placeholder="2027-03" data-testid="med-expires" />
-            </Field>
-            <Field label="Kept at" hint="Optional">
-              <input value={place} maxLength={30} list="med-places" onChange={(e) => setPlace(e.target.value)} placeholder="School" data-testid="med-place" />
-            </Field>
-            <datalist id="med-places">
-              <option value="Home" />
-              <option value="School" />
-              <option value="Backpack" />
-              <option value="Car" />
-            </datalist>
-          </div>
-        </div>
-      )}
+      {form && emergency && dateAndPlace}
       {form && (
         <div className="row">
           <Field label="Dose" hint={form === 'liquid' ? 'Liquids are logged in mL, the same as the syringe or cup.' : undefined}>
@@ -287,6 +291,7 @@ export function MedicationForm({
           </Field>
         </div>
       )}
+      {!emergency && form && dateAndPlace}
       <Field label="Note" hint='Optional, e.g. "with food, 10 days". The app does not read this.'>
         <input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
       </Field>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DISCLAIMER_CHECKBOX, DISCLAIMER_TEXT } from '../../config';
 import type { ConnState } from '../hooks';
-import type { Member } from '../../domain/types';
+import type { Member, Patient } from '../../domain/types';
 import { navigate } from '../router';
 import { inAppBrowser } from '../../data/firebase';
 import { externalOpenUrl, isIOS } from '../../domain/inapp';
@@ -84,6 +84,92 @@ export function PersonChip({ name, index }: { name: string; index: number }) {
     <span className={`chip chip-${index}`} aria-hidden>
       {(name.trim()[0] ?? '?').toUpperCase()}
     </span>
+  );
+}
+
+/**
+ * A child's mark: a rounded square with the first letter, in the child's own color. Caregivers
+ * are circles, so the two never read as the same thing, and the letter keeps it readable without
+ * color (color-blind parents, a dim screen at night).
+ */
+const KID_ORDER = [5, 2, 3, 0, 1, 4];
+
+export function childIndex(patients: Patient[], patientId: string): number {
+  const i = patients.findIndex((p) => p.id === patientId);
+  // Starts at the other end of the palette from caregivers, so the first child and the first
+  // caregiver differ; the ochre comes last because it sits too close to the amber of a notice.
+  return KID_ORDER[(i < 0 ? 0 : i) % KID_ORDER.length];
+}
+
+export function ChildBadge({ name, index, size }: { name: string; index: number; size?: 'lg' }) {
+  return (
+    <span className={`kid kid-${index} ${size === 'lg' ? 'kid-lg' : ''}`} aria-hidden>
+      {(name.trim()[0] ?? '?').toUpperCase()}
+    </span>
+  );
+}
+
+/** Which children's lists are folded on this phone (per care team, per screen). */
+export function useFolded(key: string): [Set<string>, (id: string) => void] {
+  const storeKey = `ohr.folded.${key}`;
+  const [folded, setFolded] = useState<Set<string>>(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(storeKey) ?? '[]') as string[]);
+    } catch {
+      return new Set();
+    }
+  });
+  const toggle = (id: string) =>
+    setFolded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        localStorage.setItem(storeKey, JSON.stringify([...next]));
+      } catch {
+        /* private mode: folding still works until the page is closed */
+      }
+      return next;
+    });
+  return [folded, toggle];
+}
+
+/**
+ * A child's heading when there is more than one child: tap to fold that child's cards away.
+ * Folded, it still says how many medicines and when the last dose was, so nothing is hidden blind.
+ */
+export function ChildHead({
+  name,
+  index,
+  open,
+  onToggle,
+  summary,
+  controls,
+}: {
+  name: string;
+  index: number;
+  open: boolean;
+  onToggle: () => void;
+  summary: string;
+  controls: string;
+}) {
+  return (
+    <h2 className="child-h">
+      <button className="child-head" aria-expanded={open} aria-controls={controls} onClick={onToggle} data-testid="child-head">
+        <ChildBadge name={name} index={index} size="lg" />
+        <span className="child-head-text">
+          <span className="child-head-name">{name}</span>
+          {!open && (
+            <span className="child-head-sub" data-testid="child-summary">
+              {summary}
+            </span>
+          )}
+        </span>
+        <span className={`fold-chev ${open ? 'open' : ''}`} aria-hidden>
+          ›
+        </span>
+      </button>
+    </h2>
   );
 }
 

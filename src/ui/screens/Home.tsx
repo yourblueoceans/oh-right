@@ -95,6 +95,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
           <p>No medicines yet.</p>
           {ctx.isManager ? (
             <button className="btn btn-primary" onClick={() => navigate(snap.patients.length ? '/medicines' : '/setup')}>
+              <Icon name="add" />
               Add a medicine
             </button>
           ) : (
@@ -277,6 +278,7 @@ function PlanChanged({ ctx, med, now }: { ctx: AppCtx; med: Medication; now: num
   return (
     <p className="plan-changed" data-testid="plan-changed">
       <span className="notice-title">
+        <Icon name="notice" />
         Plan changed by {who} · {when}
       </span>
       {diffs.map((d) => (
@@ -341,6 +343,8 @@ function MedCard({
   const fresh = !!last && now - last.givenAtMs < 60_000;
   // The parent's own plan time has passed (scheduled medicines only). A fact, not an instruction.
   const due = !asNeeded && !!next && next <= now;
+  // The plan time passing while you look is the one moment worth a flash; after that it stays still.
+  const dueTurned = turnedDue(med.id, due);
   const planLine = [
     med.max_doses_per_day != null ? `${today} of ${med.max_doses_per_day} today` : today > 0 ? `${today} today` : null,
   ].filter(Boolean);
@@ -362,6 +366,8 @@ function MedCard({
           </span>
           <span className="label-dose">
             <span className="nw">
+              {/* What kind it is, at a glance: a bottle, a tablet, an inhaler. Never the only cue: the unit says it too. */}
+              {med.form && med.form !== 'other' && <Icon name={med.form} className="kind-ic" />}
               {med.dose_amount}{'\u00a0'}{med.dose_unit}
             </span>
             {med.purpose && <span data-testid="med-purpose"> · {purposeText(med.purpose)}</span>}
@@ -414,7 +420,8 @@ function MedCard({
                   <span>{asNeeded ? 'Only when needed' : 'No schedule set'}</span>
                 ) : next && (!asNeeded || next > now) ? (
                   <span className="nw">
-                    <span className={due ? 'due' : undefined} data-due={due || undefined}>
+                    <span className={due ? `due${dueTurned ? ' due-now' : ''}` : undefined} data-due={due || undefined}>
+                      <Icon name="today" className="next-ic" />
                       {asNeeded ? 'Not before' : 'Next'} <b className="nw">{clockWithDay(next, now)}</b>
                     </span>
                   </span>
@@ -426,6 +433,7 @@ function MedCard({
           </div>
           )}
           <button className="btn btn-tonal label-log" onClick={onLog} data-testid="log-dose">
+            <Icon name="log" />
             {/* An EpiPen is used, not dosed: the word matches "Last used" on the same card. */}
             {med.emergency ? 'Log use' : 'Log dose'}
           </button>
@@ -464,7 +472,6 @@ function EmergencyStatus({ ctx, med, last, now, fresh }: { ctx: AppCtx; med: Med
         </>
       )}
       <span className={`ready ready-${ready.state}`} data-testid="card-ready" data-state={ready.state}>
-        <Icon name="expiry" />
         {ready.text}
       </span>
       <span className="label-plan" data-testid="card-place">
@@ -569,6 +576,7 @@ function MedDetails({
         <div className="sheet-actions">
           {ctx.isManager && (
             <button className="btn btn-secondary btn-lg" onClick={onEdit} data-testid="edit-med">
+              <Icon name="edit" />
               Edit medicine
             </button>
           )}
@@ -626,6 +634,18 @@ function addReminder(ctx: AppCtx, med: Medication, last: DoseEvent, at: number) 
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
   ctx.showToast({ key: Date.now(), text: `Open the file to add it to your calendar. It rings at ${formatClock(at)}.` });
+}
+
+/** Whether each card's plan time had passed when last drawn, so only the moment it passes is marked. */
+const lastDue = new Map<string, boolean>();
+const dueAt = new Map<string, number>();
+function turnedDue(id: string, due: boolean): boolean {
+  const before = lastDue.get(id);
+  lastDue.set(id, due);
+  if (before === false && due) dueAt.set(id, Date.now());
+  if (!due) dueAt.delete(id);
+  const at = dueAt.get(id);
+  return at != null && Date.now() - at < 2500;
 }
 
 /** What each record's status was when last drawn, so only a change seen live (an undo, a put-back) animates. */
@@ -698,6 +718,7 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
                       {d.source !== 'button' && (
                         <span className="tl-src-inline">
                           {' · '}
+                          <Icon name={d.source === 'nfc' ? 'nfc' : 'qr'} />
                           {sourceLabel[d.source] ?? d.source}
                         </span>
                       )}

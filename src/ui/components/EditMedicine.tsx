@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { useState } from 'react';
 import type { Medication } from '../../domain/types';
 import { planDiffs } from '../../domain/plan';
@@ -73,6 +74,7 @@ export function EditMedicine({ ctx, med, onDone }: { ctx: AppCtx; med: Medicatio
                 }}
                 data-testid="hide-med"
               >
+                <Icon name="hide" />
                 Stop showing this medicine
               </button>
             </div>

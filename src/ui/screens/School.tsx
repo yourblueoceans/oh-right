@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import { useState } from 'react';
 import type { AppCtx } from '../App';
 import { Header, OfflineBanner } from '../components/Common';
@@ -256,6 +257,7 @@ function HandoffRow({
       ) : (
         !item.handed && (
           <button className="btn btn-tonal handoff-btn" onClick={onHand} data-testid="hand-over">
+            <Icon name="check" />
             Handed over
           </button>
         )

@@ -118,6 +118,7 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
               </span>
               {isManager && m.role === 'helper' && m.caregiver_id !== ctx.user.uid && (
                 <button className="btn btn-ghost btn-sm" onClick={() => setRemoving(removing === m.caregiver_id ? null : m.caregiver_id)} aria-expanded={removing === m.caregiver_id} data-testid="remove-helper">
+                  <Icon name="remove" />
                   Remove
                 </button>
               )}
@@ -162,6 +163,7 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
               </p>
               <CopyRow value={inviteUrl(invites.manager)} testId="manager-invite" />
               <button className="btn btn-ghost btn-sm" onClick={run(() => regenerateManagerInvite(group, invites))}>
+                <Icon name="link" />
                 Make a new link (old one stops working)
               </button>
             </>
@@ -349,7 +351,14 @@ function RenameRow({
           }}
           data-testid={`${testId}-rename`}
         >
-          {saved ? <SavedLabel saved /> : 'Rename'}
+          {saved ? (
+            <SavedLabel saved />
+          ) : (
+            <>
+              <Icon name="edit" />
+              Rename
+            </>
+          )}
         </button>
       )}
       {canEdit && (
@@ -534,12 +543,14 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
                       {isManager && (
                         <span className="row-actions">
                           <button className="btn btn-ghost btn-sm" onClick={() => setEditing(m.id)}>
+                            <Icon name="edit" />
                             Edit
                           </button>
                           <button
                             className="btn btn-ghost btn-sm"
                             onClick={() => setMedicationHidden(gid, m.id, !m.archived)}
                           >
+                            <Icon name={m.archived ? 'show' : 'hide'} />
                             {m.archived ? 'Show' : 'Hide'}
                           </button>
                         </span>
@@ -585,6 +596,7 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
       <div className="add-row">
       {isManager && editing !== 'new' && snap.patients.length > 0 && (
         <button className="btn btn-secondary" onClick={() => setEditing('new')} data-testid="add-med">
+          <Icon name="add" />
           Add a medicine
         </button>
       )}
@@ -606,6 +618,7 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
           </div>
         ) : (
           <button className="btn btn-ghost" onClick={() => setAddingChild(true)}>
+            <Icon name="add" />
             Add a child
           </button>
         ))}
@@ -636,10 +649,12 @@ export function Stickers({ ctx }: { ctx: AppCtx }) {
             </span>
             <span className="row-actions">
               <button className="btn btn-secondary btn-sm" onClick={() => setShowing(s)} data-testid="show-sticker">
+                <Icon name="qr" />
                 QR & link
               </button>
               {isManager && (
                 <button className="btn btn-ghost btn-sm" onClick={() => deleteSticker(s.id)}>
+                  <Icon name="remove" />
                   Delete
                 </button>
               )}
@@ -675,6 +690,7 @@ export function Stickers({ ctx }: { ctx: AppCtx }) {
               setShowing({ id, group_id: gid, medication_id: med.id, label: label.trim() });
             }}
           >
+            <Icon name="nfc" />
             Add sticker
           </button>
         </div>
@@ -711,6 +727,7 @@ function StickerSheet({ sticker, medName, onClose }: { sticker: Sticker; medName
         </Field>
         <div className="sheet-row no-print">
           <button className="btn btn-secondary" onClick={() => window.print()}>
+            <Icon name="print" />
             Print
           </button>
           <button className="btn btn-ghost" onClick={onClose}>
@@ -805,6 +822,7 @@ function Feedback({ ctx }: { ctx: AppCtx }) {
       />
       <div className="feedback-row">
         <button className="btn btn-secondary" disabled={!trimmed || state === 'sending'} onClick={send} data-testid="feedback-send">
+          <Icon name="send" />
           Send
         </button>
         <span className="small muted" role="status" data-testid="feedback-status">

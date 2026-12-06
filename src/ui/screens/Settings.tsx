@@ -299,10 +299,12 @@ function Medicines({ ctx }: { ctx: AppCtx }) {
                   ) : (
                     <>
                       <span className="med-row-text">
-                        {m.name} <span className="nw">· {m.dose_amount}{'\u00a0'}{m.dose_unit}</span>
+                        {/* Name alone on the first line: a long name never leaves a dot at the start of a line. */}
+                        {m.name}
                         <span className="med-row-sub">
                           {[
-                            m.emergency ? 'Emergency' : null,
+                            `${m.dose_amount}\u00a0${m.dose_unit}`,
+                            m.emergency ? 'emergency' : null,
                             m.interval_hours != null ? `every ${m.interval_hours} h` : null,
                             m.max_doses_per_day != null ? `up to ${m.max_doses_per_day} a day` : null,
                             m.emergency && m.expires ? `expires ${formatExpiry(m.expires)}` : null,
@@ -346,6 +348,8 @@ function Medicines({ ctx }: { ctx: AppCtx }) {
           onCancel={() => setEditing(null)}
         />
       )}
+      {/* Both adds sit in one row on the same left edge: the main one tonal, the other plain. */}
+      <div className="add-row">
       {isManager && editing !== 'new' && snap.patients.length > 0 && (
         <button className="btn btn-secondary" onClick={() => setEditing('new')} data-testid="add-med">
           Add a medicine
@@ -368,10 +372,11 @@ function Medicines({ ctx }: { ctx: AppCtx }) {
             </button>
           </div>
         ) : (
-          <button className="btn btn-ghost flush" onClick={() => setAddingChild(true)}>
+          <button className="btn btn-ghost" onClick={() => setAddingChild(true)}>
             Add a child
           </button>
         ))}
+      </div>
     </section>
   );
 }

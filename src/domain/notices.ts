@@ -65,7 +65,7 @@ export function computeNotices(args: {
       kind: 'also_logged',
       text: earlier
         ? `${recentOther.caregiver_name} logged this at ${formatClock(recentOther.givenAtMs)}.`
-        : `${recentOther.caregiver_name} also logged this ${formatAgo(recentOther.givenAtMs, nowMs)}.`,
+        : `${recentOther.caregiver_name} logged this ${formatAgo(recentOther.givenAtMs, nowMs)}.`,
     });
   }
 
@@ -79,9 +79,12 @@ export function computeNotices(args: {
       notices.push({
         kind: 'too_soon',
         // Who and when are already on the line above the notice; this says only how it compares.
+        // When another caregiver's record is already named above, don't say "just now" a third time.
         text: earlier
           ? `The dose before was at ${formatClock(before.givenAtMs)}, ${formatDuration(at - before.givenAtMs)} earlier. ${plan}`
-          : `Last dose was ${formatAgo(before.givenAtMs, nowMs)}. ${plan}`,
+          : recentOther && before.id === recentOther.id
+            ? plan
+            : `Last dose was ${formatAgo(before.givenAtMs, nowMs)}. ${plan}`,
       });
     } else if (after && after.givenAtMs - at < gap) {
       notices.push({

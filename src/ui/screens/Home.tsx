@@ -387,7 +387,8 @@ function MedCard({
           </div>
           )}
           <button className="btn btn-tonal label-log" onClick={onLog} data-testid="log-dose">
-            Log dose
+            {/* An EpiPen is used, not dosed: the word matches "Last used" on the same card. */}
+            {med.emergency ? 'Log use' : 'Log dose'}
           </button>
         </div>
         {together && (

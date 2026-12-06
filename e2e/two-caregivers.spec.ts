@@ -108,7 +108,7 @@ test('two caregivers: invite, 3-second sync both ways, notices, undo, stickers, 
   const notices = mom.page.getByTestId('notices');
   await expect(notices.locator('[data-kind="too_soon"]')).toContainText('Your plan: every 8 hours.');
   await expect(notices.locator('[data-kind="over_daily"]')).toContainText('This would be dose 7 today. Your plan: up to 3 a day.');
-  await expect(notices.locator('[data-kind="also_logged"]')).toContainText('Dad also logged this');
+  await expect(notices.locator('[data-kind="also_logged"]')).toContainText('Dad logged this');
   await mom.page.getByTestId('change-dose').click();
   await mom.page.getByTestId('dose-input').fill('500');
   await expect(notices.locator('[data-kind="dose_differs"]')).toContainText('You entered 500 mg. Your plan: 250 mg.');

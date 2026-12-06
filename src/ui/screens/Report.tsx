@@ -10,6 +10,7 @@ import { clock } from '../../data/clock';
 import type { AppCtx } from '../App';
 import { dayClock, schoolYearLabel, yearList, yearsWithItems, type Handoff } from '../../domain/handoff';
 import { Header, PersonChip, personIndex } from '../components/Common';
+import { formatExpiry } from '../../domain/ready';
 
 const RANGES = [
   { key: '7', label: '7 days', days: 7 },
@@ -504,8 +505,20 @@ function MedSummary({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
               <dd data-testid="report-purpose">{rep.med.purpose}</dd>
             </>
           )}
-          <dt>Plan</dt>
-          <dd>{planLine(rep)}</dd>
+          {rep.med.emergency ? (
+            // An emergency medicine is about being in date and in place, not a count of doses.
+            <>
+              <dt>Expires</dt>
+              <dd data-testid="report-expires">{rep.med.expires ? formatExpiry(rep.med.expires) : 'Not set'}</dd>
+              <dt>Kept at</dt>
+              <dd data-testid="report-place">{rep.med.place || 'Not set'}</dd>
+            </>
+          ) : (
+            <>
+              <dt>Plan</dt>
+              <dd>{planLine(rep)}</dd>
+            </>
+          )}
           {rep.med.plan_note && (
             <>
               <dt>Note</dt>
@@ -536,6 +549,9 @@ function MedSummary({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
           )}
         </dl>
 
+        {rep.med.emergency && rep.given.length === 0 ? (
+          <p className="muted report-unused" data-testid="report-unused">Not used in this time.</p>
+        ) : (
         <div className="stats" data-cols={stats.length} style={{ ['--cols' as string]: stats.length }}>
           {stats.map((s) => (
             <div key={s.l} className={`stat ${s.warn ? 'warn' : ''}`}>
@@ -546,6 +562,7 @@ function MedSummary({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
             </div>
           ))}
         </div>
+        )}
 
         {rep.given.length > 0 && rep.days.length <= 14 && <DoseTimes ctx={ctx} rep={rep} />}
         {rep.med.schedule === 'scheduled' && rep.med.interval_hours != null && rep.given.length > 1 && <GapChart rep={rep} />}

@@ -337,7 +337,8 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
               controls={`meds-${p.id}`}
             />
           )}
-          {!isFolded && <div id={`meds-${p.id}`}>{(() => {
+          {/* Hidden, not removed: a medicine being edited keeps its unsaved changes while folded. */}
+          <div id={`meds-${p.id}`} hidden={isFolded}>{(() => {
             const row = (m: (typeof snap.medications)[number]) => (
                 <li key={m.id} className={`list-row ${editing === m.id ? '' : 'med-row'} ${m.archived ? 'archived' : ''}`}>
                   {editing === m.id ? (
@@ -414,7 +415,7 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
               </>
             );
           })()}
-          {after?.(p.id)}</div>}
+          {after?.(p.id)}</div>
         </div>
         );
       })}

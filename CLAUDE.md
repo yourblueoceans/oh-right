@@ -42,7 +42,10 @@ or a list row is an icon plus a value (`✓ 2 doses`, `◷ Dec 6, 2:44 PM`, a pe
 plus their name), never a sentence like "2 doses · last Dec 6 by Dan". Use the plainest
 word for a state (Given, Next, Expires, Undo) and the same one everywhere. Space, not
 lines, separates areas: the page is a step darker than its cards, lists sit on their own
-surface, 32px between sections and 12px inside one.
+surface, 32px between sections and 12px inside one. A form or a set of tips that sits on the page
+goes on a `.panel` surface too, never loose text. Each tab has one "How it works" button by its
+title: a sheet of three or four picture steps, one plain line each. No manual pages. Copy is
+family-neutral ("caregiver", "parent", example names, not Mom/Dad), and "care team", never "group".
 
 ### Copy that reads like a person wrote it
 Ban these in UI text: "Seamlessly", "Effortlessly", "Elevate", "Unlock", "Empower",

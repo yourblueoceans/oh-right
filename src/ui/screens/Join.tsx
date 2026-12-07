@@ -31,7 +31,7 @@ export function Join({
   if (caregiver?.group_id && invite && caregiver.group_id === invite.group_id) {
     return (
       <main className="page center">
-        <h1>You're already in this group</h1>
+        <h1>You're already on this care team</h1>
         <button className="btn btn-primary" onClick={() => navigate('/home', { replace: true })}>
           Open Oh Right!
         </button>
@@ -85,7 +85,7 @@ export function Join({
       )}
       <DisclaimerText />
       <DisclaimerCheck checked={ok} onChange={setOk} />
-      <Field label="Your name" hint="This is what others in the group will see.">
+      <Field label="Your name" hint="This is what others on the care team will see.">
         <input value={name} maxLength={20} onChange={(e) => setName(e.target.value)} placeholder="Your name" data-testid="name-input" />
       </Field>
       {error && (

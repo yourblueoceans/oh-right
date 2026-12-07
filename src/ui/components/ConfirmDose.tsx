@@ -94,7 +94,7 @@ export function ConfirmDose({
         console.error(e);
         ctx.showToast({
           key: Date.now(),
-          text: isPermissionDenied(e) ? "That record wasn't accepted. You may no longer be in this group." : "That record couldn't be saved.",
+          text: isPermissionDenied(e) ? "That record wasn't accepted. You may no longer be on this care team." : "That record couldn't be saved.",
         });
       },
     );

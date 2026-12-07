@@ -1,4 +1,5 @@
 import { purposeText } from '../../domain/use';
+import { HowItWorksButton } from '../components/HowItWorks';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { DoseEvent } from '../../domain/types';
 import { dedupeEvents } from '../../domain/notices';
@@ -135,6 +136,7 @@ export function Report({ ctx }: { ctx: AppCtx }) {
         className="no-print"
         team={snap.group!.name}
         title="History"
+        help={<HowItWorksButton tab="history" />}
         lead="Every dose and use, ready to print or share."
         conn={ctx.conn}
       />
@@ -708,7 +710,7 @@ function MedSummary({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
   );
 }
 
-/** "Time changed by Mom, was 9:10 PM" for a record moved to its real time afterwards. */
+/** "Time changed by Sam, was 9:10 PM" for a record moved to its real time afterwards. */
 function timeNote(e: DoseEvent): string | null {
   if (e.status !== 'given' || e.timeChangedAtMs == null || e.givenAtBeforeMs == null) return null;
   return `Time changed by ${e.time_changed_by_name ?? 'someone'}, was ${formatClock(e.givenAtBeforeMs)}`;

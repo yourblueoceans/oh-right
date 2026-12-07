@@ -1194,3 +1194,72 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
 
 .today-count { display: inline-flex; align-items: center; gap: 4px; }
 .today-count .count-ic { width: 1.05em; height: 1.05em; flex: none; }
+
+/* How it works: one small button by each tab's title, opening picture steps. */
+.title-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.help-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; margin-right: -12px; border: 0; border-radius: 999px; background: none; color: var(--brand); font: inherit; font-weight: 600; font-size: 1rem; cursor: pointer; }
+.help-btn .ic { width: 22px; height: 22px; }
+.help-btn:active { background: var(--brand-soft); }
+.help-btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.help-steps { list-style: none; margin: 8px 0 16px; padding: 0; display: grid; gap: 12px; }
+.help-step { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 16px; padding: 12px; border-radius: var(--radius); background: var(--bg); }
+.help-pic { position: relative; width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
+.help-pic .ic { width: 28px; height: 28px; }
+.help-n { position: absolute; top: -4px; left: -4px; min-width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; background: var(--brand); color: var(--brand-ink); font-size: 0.85rem; font-weight: 800; }
+.help-text { font-size: 1.1rem; line-height: 1.35; overflow-wrap: break-word; }
+@media print { .help-btn { display: none; } }
+.med-facts { margin-top: 4px; }
+.med-row-ready { display: flex; align-items: flex-start; gap: 4px; }
+.med-row-ready > .ic { width: 1.1em; height: 1.1em; margin-top: 0.15em; }
+/* A form that sits on the page (stickers) gets the same surface as a list, so it reads as its own area. */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+.sticker-how { margin: 0 0 12px; }
+.sticker-row-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sticker-med { font-weight: 700; overflow-wrap: break-word; }
+.list[hidden] { display: none; }
+.help-btn { flex: none; }
+/* At the narrowest phones the title keeps its line: the button becomes a 48px question mark. */
+@media (max-width: 359px) {
+  .help-btn { width: 48px; padding: 0; justify-content: center; margin-right: -8px; }
+  .help-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.title-row { flex-wrap: nowrap; }
+.title-row h1 { min-width: 0; }
+.tips { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.tips li { display: grid; grid-template-columns: 1.2em minmax(0, 1fr); gap: 8px; align-items: start; color: var(--text); }
+.tips .ic { width: 1.2em; height: 1.2em; margin-top: 0.1em; color: var(--brand); }
+.tips .ic-notice { color: var(--muted); }
+.feedback-ask { margin: 0 0 8px; font-weight: 600; }
+.feedback-note { margin: 8px 0 0; }
+.copy-row.panel { padding: 12px; }
+.call-list { padding: 0 16px; }
+.call-list > li { border-bottom: 1px solid var(--line); }
+.call-list > li:last-child { border-bottom: 0; }
+.call-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; color: var(--text); text-decoration: none; }
+.call-ic { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
+.call-ic .ic { width: 20px; height: 20px; }
+.call-text { display: flex; flex-direction: column; }
+.call-text b { font-weight: 600; }
+.call-text span { color: var(--brand); font-weight: 800; font-size: 1.15rem; }
+.call-row:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; border-radius: 8px; }
+
+/* Medicines tab: each medicine is a label, same printed strip as on Today, so the name reads first everywhere. */
+.tiles { list-style: none; margin: 0 0 8px; padding: 0; }
+.med-tile .label-body.med-row { padding-top: 4px; }
+.med-tile .med-row-text { padding-top: 8px; }
+.med-tile .med-facts { margin-top: 0; }
+.med-tile .med-facts:empty { display: none; }
+.med-tile.archived { opacity: 0.6; }
+.med-tile .label-head { border-bottom-width: 2px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Saved an edit: that label's name gets one marker stroke, so you see which one changed. */
+  .med-tile-head.stamped .hl::after { animation: marker 1200ms var(--ease-out); }
+  .med-tile { transition: opacity var(--t-short) var(--ease-out); }
+  /* The help sheet opens, then its steps come in one after another, in reading order. */
+  .help-step { animation: focus-in 420ms calc(180ms + var(--n, 0) * 80ms) var(--ease-out) backwards; }
+  .help-step .help-pic .ic { animation: mark-in 520ms calc(260ms + var(--n, 0) * 80ms) var(--spring) backwards; }
+  /* Presses give under the finger fast and settle back slower. */
+  .help-btn, .call-row { transition: transform 260ms var(--spring-calm), background-color 160ms; }
+  .help-btn:active, .call-row:active { transform: scale(0.97); transition-duration: 110ms; }
+}

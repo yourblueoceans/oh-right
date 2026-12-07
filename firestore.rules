@@ -228,7 +228,8 @@ service cloud.firestore {
       allow read: if isMember(gid);
       allow create, update: if isManager(gid)
         && data().group_id == gid
-        && data().display_name is string && data().display_name.size() >= 1 && data().display_name.size() <= 30;
+        && data().display_name is string && data().display_name.size() >= 1 && data().display_name.size() <= 30
+        && (!('color' in data()) || data().color == null || (data().color is int && data().color >= 0 && data().color <= 5));
     }
 
     // ---------- medications ----------

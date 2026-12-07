@@ -97,6 +97,8 @@ const KID_ORDER = [5, 2, 3, 0, 1, 4];
 
 export function childIndex(patients: Patient[], patientId: string): number {
   const i = patients.findIndex((p) => p.id === patientId);
+  const picked = patients[i]?.color;
+  if (picked != null) return picked;
   // Starts at the other end of the palette from caregivers, so the first child and the first
   // caregiver differ; the ochre comes last because it sits too close to the amber of a notice.
   return KID_ORDER[(i < 0 ? 0 : i) % KID_ORDER.length];
@@ -328,5 +330,91 @@ export function SavedLabel({ saved, label = 'Save', done = 'Saved' }: { saved: b
       <Icon name="check" className="saved-check" strokeWidth={2.6} />
       {done}
     </span>
+  );
+}
+
+/**
+ * The top of every tab: whose app this is (the wordmark and the care team's name), then a big
+ * title that names the screen and one line on what it is for. A parent who opens a tab cold
+ * reads what they are looking at before they read anything on it.
+ */
+export function PageHead({
+  team,
+  title,
+  lead,
+  conn,
+  titleTestId,
+  leadTestId,
+  className = '',
+}: {
+  team: string;
+  title: string;
+  lead: ReactNode;
+  conn: ConnState;
+  titleTestId?: string;
+  leadTestId?: string;
+  className?: string;
+}) {
+  return (
+    <header className={`page-head ${className}`}>
+      <div className="brand-line">
+        <p className="brand">
+          <span className="wordmark">Oh Right!</span>
+          <span className="brand-team">{team}</span>
+        </p>
+        <ConnPill conn={conn} />
+      </div>
+      <h1 data-testid={titleTestId}>{title}</h1>
+      <p className="page-lead" data-testid={leadTestId}>{lead}</p>
+    </header>
+  );
+}
+
+/** The six child colors, named so the choice never rests on color alone. */
+export const KID_COLORS: { index: number; name: string }[] = [
+  { index: 5, name: 'Pink' },
+  { index: 2, name: 'Purple' },
+  { index: 3, name: 'Green' },
+  { index: 0, name: 'Blue' },
+  { index: 1, name: 'Orange' },
+  { index: 4, name: 'Yellow' },
+];
+
+/** The color the next child gets if nobody picks one: the first not already taken. */
+export function nextKidColor(patients: Patient[]): number {
+  const taken = new Set(patients.map((p) => childIndex(patients, p.id)));
+  return KID_COLORS.find((c) => !taken.has(c.index))?.index ?? KID_COLORS[patients.length % 6].index;
+}
+
+/** Pick a child's color: six named swatches, 48px each, the chosen one checked. */
+export function KidColorPicker({
+  value,
+  onChange,
+  name,
+  testId = 'kid-color',
+}: {
+  value: number;
+  onChange: (index: number) => void;
+  name: string;
+  testId?: string;
+}) {
+  return (
+    <div className="kid-colors" role="radiogroup" aria-label={`Color for ${name || 'this child'}`} data-testid={testId}>
+      {KID_COLORS.map((c) => (
+        <button
+          key={c.index}
+          type="button"
+          role="radio"
+          aria-checked={value === c.index}
+          aria-label={c.name}
+          title={c.name}
+          className={`kid-color kid-${c.index}`}
+          onClick={() => onChange(c.index)}
+          data-testid={`${testId}-${c.index}`}
+        >
+          {value === c.index && <Icon name="check" />}
+        </button>
+      ))}
+    </div>
   );
 }

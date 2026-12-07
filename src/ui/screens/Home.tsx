@@ -2,7 +2,7 @@ import { purposeText } from '../../domain/use';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { DoseEvent, Medication } from '../../domain/types';
 import { concurrentNotice, dedupeEvents, dosesToday, lastDose, nextPerPlan } from '../../domain/notices';
-import { elapsedParts, formatAgo, formatClock, isSameLocalDay, joinNames, startOfLocalDay } from '../../domain/time';
+import { elapsedParts, formatAgo, formatClock, isSameLocalDay, startOfLocalDay } from '../../domain/time';
 import { TIME_CHANGE_WINDOW_MS, medInput, restoreDose, saveMedication, undoDose } from '../../data/repo';
 import { ChangeDoseTime } from '../components/ChangeDoseTime';
 import type { AppCtx } from '../App';
@@ -10,7 +10,7 @@ import { ConfirmDose } from '../components/ConfirmDose';
 import { EditMedicine } from '../components/EditMedicine';
 import { PLAN_CHANGE_SHOWN_MS, planDiffs } from '../../domain/plan';
 import { buildIcs } from '../../domain/ics';
-import { ChildHead, ConnPill, Fold, OfflineBanner, PersonChip, Roll, childIndex, personIndex, useFolded } from '../components/Common';
+import { ChildHead, Fold, PageHead, OfflineBanner, PersonChip, Roll, childIndex, personIndex, useFolded } from '../components/Common';
 import { Icon } from '../components/Icon';
 import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
 import { navigate } from '../router';
@@ -72,23 +72,19 @@ export function Home({ ctx }: { ctx: AppCtx }) {
   // One child (the usual case): the child's name is the page title.
   const single = withMeds.length === 1 ? withMeds[0] : null;
   const [folded, toggleFold] = useFolded(`today.${snap.group!.id}`);
-  const team = joinNames([
-    'You',
-    ...snap.members.filter((m) => m.caregiver_id !== ctx.user.uid).map((m) => m.display_name),
-  ]);
 
   return (
     <main className="page">
-      <div className="home-top">
-        <div>
-          <h1 data-testid="home-title">{single ? single.display_name : snap.group!.name}</h1>
-          <p className="home-sub">Care team · {team}</p>
-        </div>
-        <div className="home-actions">
-          <ConnPill conn={ctx.conn} />
-        </div>
-      </div>
+      <PageHead
+        team={snap.group!.name}
+        title="Today"
+        lead={single ? `Who gave ${single.display_name} what, and when.` : 'Who gave what, and when.'}
+        conn={ctx.conn}
+        titleTestId="home-title"
+        leadTestId="home-sub"
+      />
       <OfflineBanner conn={ctx.conn} />
+      <NowPanel ctx={ctx} meds={meds} doses={doses} now={now} />
 
       {meds.length === 0 && (
         <section className="empty">
@@ -193,6 +189,61 @@ function DoneMark() {
       <circle cx="12" cy="12" r="10" />
       <path d="M7 12.5l3.2 3.2L17 9" />
     </svg>
+  );
+}
+
+/**
+ * The answer before the list: the last thing anyone gave, and the next plan time. One place
+ * the eye lands first at 3 AM; the cards below hold the detail for each medicine.
+ */
+function NowPanel({ ctx, meds, doses, now }: { ctx: AppCtx; meds: Medication[]; doses: DoseEvent[]; now: number }) {
+  const { snap } = ctx;
+  const ids = new Set(meds.map((m) => m.id));
+  const last = meds
+    .map((m) => lastDose(doses, m.id))
+    .filter((d): d is DoseEvent => !!d && ids.has(d.medication_id))
+    .sort((a, b) => b.givenAtMs - a.givenAtMs)[0];
+  // With one medicine the card already is the answer; the panel would only repeat it.
+  if (!last || meds.length < 2) return null;
+  const med = meds.find((m) => m.id === last.medication_id)!;
+  const kids = snap.patients.length > 1;
+  const childName = (pid: string) => snap.patients.find((p) => p.id === pid)?.display_name ?? '';
+  const upcoming = meds
+    .filter((m) => !m.emergency && m.schedule !== 'as_needed')
+    .map((m) => ({ m, at: nextPerPlan(m, doses) }))
+    .filter((x): x is { m: Medication; at: number } => x.at != null)
+    .sort((a, b) => a.at - b.at)[0];
+  const due = !!upcoming && upcoming.at <= now;
+  return (
+    <section className="now" aria-label="Last dose" data-testid="now-panel">
+      <p className="now-k">{med.emergency ? 'Last used' : 'Last dose'}</p>
+      <div className="now-ago" key={last.id}>
+        <BigAgo ms={now - last.givenAtMs} id={`now:${last.id}`} />
+      </div>
+      <p className="now-what">
+        <span className="now-med">{med.name}</span>
+        {kids && <span className="now-kid"> · {childName(med.patient_id)}</span>}
+      </p>
+      <p className="who now-who">
+        <PersonChip name={last.caregiver_name} index={personIndex(snap.members, last.caregiver_id)} />
+        <span>
+          <span className="who-name">{last.caregiver_name}</span> · <span className="nw">{formatClock(last.givenAtMs)}</span>
+        </span>
+      </p>
+      {upcoming && (
+        <p className={`now-next ${due ? 'due' : ''}`} data-testid="now-next">
+          <Icon name="today" className="next-ic" />
+          <span>
+            {due ? 'Plan time passed' : 'Next'}{' '}
+            <b className="nw">{clockWithDay(upcoming.at, now)}</b>
+            <span className="now-next-med">
+              {upcoming.m.name}
+              {kids && ` · ${childName(upcoming.m.patient_id)}`}
+            </span>
+          </span>
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -332,6 +383,8 @@ function MedCard({
   onDetails: () => void;
 }) {
   const last = lastDose(doses, med.id);
+  // The child's color tints the printed strip, so whose medicine it is reads before the name.
+  const kidIndex = childIndex(ctx.snap.patients, med.patient_id);
   const isNew = !!last && look.prevSeenMs > 0 && last.caregiver_id !== ctx.user.uid && last.givenAtMs > look.prevSeenMs;
   const next = nextPerPlan(med, doses);
   const together = concurrentNotice(doses, med.id, ctx.user.uid, now);
@@ -356,7 +409,8 @@ function MedCard({
       data-testid={`med-card-${med.name}`}
       data-med={med.id}
       data-new={isNew || undefined}
-      style={{ ['--i' as string]: Math.min(index, 4) }}
+      data-kid={kidIndex}
+      style={{ ['--i' as string]: Math.min(index, 4), ['--kid' as string]: `var(--p${kidIndex})` }}
     >
       {/* The head opens the medicine's details: plan, reminder, Edit. */}
       <h3 className="label-h">

@@ -9,7 +9,7 @@ import { MAX_REPORT_RECORDS, TIME_CHANGE_WINDOW_MS, fetchDoses, restoreDose, und
 import { clock } from '../../data/clock';
 import type { AppCtx } from '../App';
 import { dayClock, schoolYearLabel, yearList, yearsWithItems, type Handoff } from '../../domain/handoff';
-import { ConnPill, Fold, FoldChev, PersonChip, personIndex } from '../components/Common';
+import { Fold, PageHead, FoldChev, PersonChip, personIndex } from '../components/Common';
 import { Icon } from '../components/Icon';
 import { formatExpiry } from '../../domain/ready';
 
@@ -131,12 +131,13 @@ export function Report({ ctx }: { ctx: AppCtx }) {
 
   return (
     <main className="page report-page">
-      <div className="home-top no-print">
-        <h1>History</h1>
-        <div className="home-actions">
-          <ConnPill conn={ctx.conn} />
-        </div>
-      </div>
+      <PageHead
+        className="no-print"
+        team={snap.group!.name}
+        title="History"
+        lead="Every dose and use, ready to print or share."
+        conn={ctx.conn}
+      />
 
       <div className="report-controls no-print">
         {withMeds.length > 1 && (

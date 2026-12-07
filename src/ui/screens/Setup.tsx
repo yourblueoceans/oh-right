@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { addPatient, renameGroup, saveMedication } from '../../data/repo';
 import type { AppCtx } from '../App';
-import { Field, Header } from '../components/Common';
+import { Field, Header, KidColorPicker, nextKidColor } from '../components/Common';
 import { MedicationForm } from '../components/MedicationForm';
 import { navigate } from '../router';
 
@@ -9,6 +9,7 @@ import { navigate } from '../router';
 export function Setup({ ctx }: { ctx: AppCtx }) {
   const existing = ctx.snap.patients[0];
   const [childName, setChildName] = useState('');
+  const [color, setColor] = useState(() => nextKidColor(ctx.snap.patients));
   const [patientId, setPatientId] = useState<string | null>(existing?.id ?? null);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,7 +23,7 @@ export function Setup({ ctx }: { ctx: AppCtx }) {
     const n = childName.trim();
     if (!n) return setError("Enter your child's first name or a nickname.");
     try {
-      const id = await addPatient(ctx.snap.group!.id, n);
+      const id = await addPatient(ctx.snap.group!.id, n, color);
       if (ctx.snap.group!.name === 'Our care team') {
         await renameGroup(ctx.snap.group!, `${n}'s care team`);
       }
@@ -43,6 +44,11 @@ export function Setup({ ctx }: { ctx: AppCtx }) {
           <Field label="Child's name" hint="A first name or nickname is enough. No full names or birthdays.">
             <input value={childName} maxLength={30} onChange={(e) => setChildName(e.target.value)} placeholder="Name" data-testid="child-name" />
           </Field>
+          <div className="field">
+            <span className="field-label" id="kid-color-label">Color</span>
+            <KidColorPicker name={childName} value={color} onChange={setColor} />
+            <span className="field-hint">Their badge and medicine cards wear it, so you can tell whose medicine it is at a glance.</span>
+          </div>
           {error && <p className="error">{error}</p>}
           <button className="btn btn-primary btn-lg" onClick={saveChild} data-testid="child-save">
             Next

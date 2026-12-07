@@ -34,7 +34,7 @@ not a template. Use caps nowhere else: not on screen headings, chips, buttons or
 child's name. The card head sits on its own printed strip (`--label-band`) with the name at 1.3rem, so the name never blends into the dose time under it. It is always two lines, name then strength, with a `›` at the
 right across both, so every card lines up whatever the name length. The head opens the
 medicine's details (plan, reminder, Edit); the home card itself shows only the last
-dose, who gave it, today's count and next time, and one Log dose button. Log dose is a tonal button (`btn-tonal`); the solid green is kept for Mark as given, the step that records. Emergency medicines (EpiPen, rescue inhaler) sit under "For emergencies" and answer "in date, in place" instead: expiry month, where it's kept, and a recent use as big as a dose.
+dose, who gave it, today's count and next time, and one Log dose button. Log dose is a tonal button (`btn-tonal`); the solid green is kept for Mark as given, the step that records. The printed strip takes a light tint of the child's color (picked from six named swatches, never color alone), so whose medicine it is reads before the name. With two or more medicines, Today opens with one "now" panel of ink: the last dose anyone gave, by whom, and the next plan time. It is the one big-number block; don't add another. Emergency medicines (EpiPen, rescue inhaler) sit under "For emergencies" and answer "in date, in place" instead: expiry month, where it's kept, and a recent use as big as a dose.
 
 ### Copy that reads like a person wrote it
 Ban these in UI text: "Seamlessly", "Effortlessly", "Elevate", "Unlock", "Empower",
@@ -75,7 +75,7 @@ joining have no bar. Don't add a fifth tab; a new area goes inside one of the fo
 - Touch targets at least 48×48px, primary action within thumb reach at the bottom.
 - Every dialog: Esc closes, focus moves in, and returns to the button that opened it.
 - Visible focus ring (`--ring`) on everything focusable.
-- Motion only shows cause and effect: a dose landing in its card, a record arriving from the other phone, a number rolling when it changes, a sheet opening, a sticker's label pressing on, and the read-back of a card that has a dose you haven't seen yet. Opening the app with nothing new moves nothing. Use the springs in `styles.css` (`--spring`, `--spring-calm`, about 1% overshoot or none); never a visible bounce. Presses give under the finger fast (~110ms) and settle back slower. Nothing moves under `prefers-reduced-motion`.
+- Motion only shows cause and effect: a dose landing in its card, a record arriving from the other phone, a number rolling when it changes, a sheet opening, a sticker's label pressing on, and the read-back of a card that has a dose you haven't seen yet. Opening the app with nothing new moves nothing. The Welcome screen's example (a dose from the other phone landing) is the one place motion plays on its own, once, before anyone depends on the app. Use the springs in `styles.css` (`--spring`, `--spring-calm`, about 1% overshoot or none); never a visible bounce. Presses give under the finger fast (~110ms) and settle back slower. Nothing moves under `prefers-reduced-motion`.
 - Night mode is dim and warm; check contrast in both schemes (WCAG AA, 4.5:1 for text).
 
 ## Before you open a UI pull request

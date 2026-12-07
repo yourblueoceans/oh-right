@@ -249,7 +249,7 @@ test('two caregivers: invite, 3-second sync both ways, notices, undo, stickers, 
   await mom.page.getByTestId('child-name-input').fill('Junie');
   await mom.page.getByTestId('child-name-save').click();
   await grandma.page.getByTestId('tab-today').click();
-  await expect(grandma.page.getByTestId('home-title')).toHaveText('Junie', { timeout: SYNC_MS });
+  await expect(grandma.page.getByTestId('home-sub')).toContainText('Junie', { timeout: SYNC_MS });
   const grandmaRow = mom.page.getByTestId('members').locator('li', { hasText: 'Grandma' });
   await grandmaRow.getByTestId('remove-helper').click();
   await expect(grandmaRow.getByTestId('remove-helper-confirm')).toBeVisible();

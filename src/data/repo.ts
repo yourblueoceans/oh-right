@@ -431,10 +431,15 @@ export async function setHelperInvites(group: CareGroup, current: GroupInvites, 
 
 // ---------------------------------------------------------------- patients / medications / stickers
 
-export async function addPatient(gid: string, name: string): Promise<string> {
+export async function addPatient(gid: string, name: string, color: number | null = null): Promise<string> {
   const ref = doc(collection(db, 'groups', gid, 'patients'));
-  await setDoc(ref, { group_id: gid, display_name: name, created_at: serverTimestamp() });
+  await setDoc(ref, { group_id: gid, display_name: name, color, created_at: serverTimestamp() });
   return ref.id;
+}
+
+/** A manager picks the child's color: the badge and the strip on that child's medicine cards. */
+export async function setPatientColor(gid: string, pid: string, color: number): Promise<void> {
+  await updateDoc(doc(db, 'groups', gid, 'patients', pid), { group_id: gid, color });
 }
 
 /** A manager renames a child (a nickname, a spelling fix). Records keep their medicine, not the name. */
@@ -958,9 +963,17 @@ export function subscribeGroup(
     onSnapshot(collection(db, 'groups', gid, 'patients'), opts, (s) => {
       cacheFlags.patients = s.metadata.fromCache;
       state.patients = s.docs
-        .map((p) => ({ id: p.id, display_name: p.get('display_name') as string, created: tsMs(p.get('created_at')) ?? 0 }))
+        .map((p) => {
+          const c = p.get('color');
+          return {
+            id: p.id,
+            display_name: p.get('display_name') as string,
+            color: typeof c === 'number' && c >= 0 && c <= 5 ? c : null,
+            created: tsMs(p.get('created_at')) ?? 0,
+          };
+        })
         .sort((a, b) => a.created - b.created)
-        .map(({ id, display_name }) => ({ id, display_name }));
+        .map(({ id, display_name, color }) => ({ id, display_name, color }));
       emit();
     }, onErr),
   );

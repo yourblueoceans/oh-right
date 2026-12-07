@@ -43,6 +43,8 @@ export interface Member {
 export interface Patient {
   id: string;
   display_name: string;
+  /** The color a manager picked (0–5, the --p palette). Missing: the next one in the default order. */
+  color?: number | null;
 }
 
 /** How the label says to give it. Only "scheduled" medicines get reminders and gap counts. */

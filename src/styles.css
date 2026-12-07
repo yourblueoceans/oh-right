@@ -35,6 +35,10 @@
   --marker: rgba(62, 178, 138, 0.42);
   /* The printed strip at the top of a label: the drug name sits on it, apart from everything else. */
   --label-band: #ece8dd;
+  /* The "now" block: a printed panel of ink on the paper, the one place the eye lands first. */
+  --now-bg: #18211d;
+  --now-ink: #f5f3ed;
+  --now-muted: #b9c2bc;
   color-scheme: light dark;
   font-family: 'Atkinson Hyperlegible Next Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 106.25%;
@@ -60,6 +64,9 @@
     --glass: rgba(13, 17, 16, 0.7);
     --marker: rgba(127, 195, 173, 0.34);
     --label-band: #212a27;
+    --now-bg: #1b2a25;
+    --now-ink: #e3e8e4;
+    --now-muted: #a3b0a9;
     --notice-bg: #2e2711;
     --notice-ink: #f0da98;
     --notice-bar: #c99a2e;
@@ -129,6 +136,14 @@ p { margin: 0 0 0.75rem; text-wrap: pretty; }
 .home-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(12px + env(safe-area-inset-top)) 0 16px; }
 .home-top h1 { font-size: 2rem; margin: 0; overflow-wrap: anywhere; }
 .home-sub { color: var(--muted); font-size: 0.92rem; margin: 2px 0 0; }
+/* The top of every tab: wordmark and team, then the screen's title and what it is for. */
+.page-head { padding: calc(8px + env(safe-area-inset-top)) 0 16px; }
+.brand-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; margin-bottom: 12px; }
+.brand { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin: 0; font-size: 1rem; }
+.wordmark { font-weight: 800; letter-spacing: -0.01em; color: var(--text); flex: none; }
+.brand-team { color: var(--muted); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-head h1 { font-size: 2rem; margin: 0; overflow-wrap: break-word; }
+.page-lead { color: var(--muted); font-size: 1rem; margin: 4px 0 0; }
 /* Level with the child's name, not centered on name + care team line. */
 .home-actions { display: flex; align-items: center; gap: 4px; flex: none; align-self: flex-start; margin-top: -4px; }
 
@@ -235,6 +250,12 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
   width: 24px; height: 24px; border-radius: 6px; flex: none;
   display: inline-grid; place-items: center; font-size: 0.8rem; font-weight: 800; color: var(--chip-ink);
 }
+/* A child's color, picked from six named swatches. */
+.kid-colors { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+.kid-color { width: 48px; height: 48px; border-radius: 12px; border: 0; display: inline-grid; place-items: center; color: var(--chip-ink); cursor: pointer; }
+.kid-color[aria-checked='true'] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--text); }
+.kid-color .ic { width: 24px; height: 24px; }
+.kid-color:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--ring); }
 .kid-lg { width: 32px; height: 32px; border-radius: 8px; font-size: 1rem; }
 .kid-0 { background: var(--p0); } .kid-1 { background: var(--p1); } .kid-2 { background: var(--p2); }
 .kid-3 { background: var(--p3); } .kid-4 { background: var(--p4); } .kid-5 { background: var(--p5); }
@@ -1101,3 +1122,47 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
 .med-row .row-actions { gap: 8px; margin: 0 0 -8px -12px; }
 /* Narrow phones: a record's actions use the whole row, so "Undo this record" stays on one line. */
 @media (max-width: 359px) { .tl-actions { margin-left: 0; } }
+
+/* The answer before the list: last dose (anyone, any medicine) and the next plan time. */
+.now { background: var(--now-bg); color: var(--now-ink); border-radius: var(--radius); padding: 16px 16px 12px; margin: 0 0 24px; }
+.now p { margin: 0; }
+.now-k { font-size: 1rem; font-weight: 600; color: var(--now-muted); }
+.now-ago .ago { font-size: clamp(2.4rem, 11vw, 3rem); line-height: 1.05; margin: 0 0 4px; color: var(--now-ink); }
+.now-ago .ago small { font-size: 1.5rem; }
+.now-what { font-size: 1.15rem; font-weight: 800; line-height: 1.3; overflow-wrap: break-word; }
+.now-kid { font-weight: 600; color: var(--now-muted); }
+.now .who { color: var(--now-muted); margin-top: 4px; }
+.now .who-name { color: var(--now-ink); }
+.now-next { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px !important; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--now-ink) 18%, transparent); color: var(--now-muted); font-size: 1rem; }
+.now-next b { color: var(--now-ink); font-weight: 800; }
+.now-next-med { display: block; color: var(--now-muted); }
+.now-next .next-ic { flex: none; width: 1.1em; height: 1.1em; margin-top: 0.15em; }
+.now-next.due b { color: var(--notice-bg); }
+@media (prefers-color-scheme: dark) { .now-next.due b { color: var(--notice-ink); } }
+
+/* Whose medicine, before the name: the child's color tints the printed strip. */
+.label[data-kid] .label-head { background: color-mix(in srgb, var(--kid) 16%, var(--label-band)); }
+@media (prefers-color-scheme: dark) { .label[data-kid] .label-head { background: color-mix(in srgb, var(--kid) 17%, #1e1d1c); } }
+
+/* Welcome: the one example, a dose from the other phone landing on this one. */
+.demo { margin: 24px 0 0; }
+.demo-panel { background: var(--now-bg); color: var(--now-ink); border-radius: var(--radius); padding: 16px; }
+.demo-panel .now-k { margin: 0 0 4px; }
+.demo-swap { display: grid; }
+.demo-before, .demo-after { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 8px; }
+.demo-before { visibility: hidden; }
+.demo-ago { display: inline-flex; align-items: center; gap: 8px; font-size: 2.3rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
+.demo-check { width: 28px; height: 28px; color: var(--toast-action); }
+.demo-who { display: inline-flex; align-items: center; gap: 8px; color: var(--now-muted); }
+.demo-who .who-name { color: var(--now-ink); font-weight: 600; }
+.demo figcaption { margin-top: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .demo-before { visibility: visible; animation: demo-out 420ms 1600ms var(--ease-out) forwards; }
+  .demo-after { animation: demo-in 620ms 1700ms var(--spring) backwards; }
+  .demo-check { animation: mark-in var(--t-medium) 2100ms var(--spring) backwards; }
+}
+@keyframes demo-out { to { opacity: 0; transform: translateY(-12px); visibility: hidden; } }
+@keyframes demo-in { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-color-scheme: dark) { .demo-check { color: var(--brand); } }
+/* On a tinted strip the strength line needs a touch more ink to keep 4.5:1. */
+.label[data-kid] .label-dose { color: color-mix(in srgb, var(--muted) 70%, var(--text)); }

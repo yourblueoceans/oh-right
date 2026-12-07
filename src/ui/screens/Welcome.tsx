@@ -33,6 +33,7 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
         <BrandMark />
         <h1>Who gave the last dose?</h1>
         <p className="lead">One shared medicine log for everyone caring for your child. No more texting at 3 AM.</p>
+        <WelcomeDemo />
         <ol className="steps">
           <li>
             <span className="step-num">1</span>Tap the sticker on the bottle
@@ -84,5 +85,42 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
         </button>
       </div>
     </main>
+  );
+}
+
+/**
+ * What you get, shown once: Dan logs a dose on his phone and it lands on yours. The one place
+ * the app shows off a little, because nobody is waiting on an answer yet.
+ */
+function WelcomeDemo() {
+  return (
+    <figure className="demo" aria-label="Example: Dan gave Children's Tylenol just now, and it shows on your phone.">
+      <div className="demo-panel" aria-hidden>
+        <p className="now-k">Last dose · Children's Tylenol</p>
+        <div className="demo-swap">
+          <div className="demo-before">
+            <span className="demo-ago">4h 10m ago</span>
+            <span className="demo-who">
+              <span className="chip chip-3">E</span>
+              <span>
+                <span className="who-name">Esther</span> · 11:50 PM
+              </span>
+            </span>
+          </div>
+          <div className="demo-after">
+            <span className="demo-ago">
+              Just now <Icon name="check" className="demo-check" />
+            </span>
+            <span className="demo-who">
+              <span className="chip chip-1">D</span>
+              <span>
+                <span className="who-name">Dan</span> · 4:00 AM
+              </span>
+            </span>
+          </div>
+        </div>
+      </div>
+      <figcaption className="muted small">Dan logs it on his phone. It shows on yours in seconds.</figcaption>
+    </figure>
   );
 }

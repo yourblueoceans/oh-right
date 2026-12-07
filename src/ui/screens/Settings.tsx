@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   addPatient,
+  setPatientColor,
   createTransfer,
   TRANSFER_MINUTES,
   createSticker,
@@ -26,7 +27,7 @@ import { p95 } from '../../domain/notices';
 import { formatExpiry, readiness } from '../../domain/ready';
 import type { Medication, Sticker } from '../../domain/types';
 import type { AppCtx } from '../App';
-import { ChildBadge, ChildHead, ConnPill, DisclaimerText, Field, Fold, PersonChip, SavedLabel, childIndex, personIndex, useArrived, useFolded } from '../components/Common';
+import { ChildBadge, ChildHead, DisclaimerText, KidColorPicker, PageHead, nextKidColor, Field, Fold, PersonChip, SavedLabel, childIndex, personIndex, useArrived, useFolded } from '../components/Common';
 import { Icon } from '../components/Icon';
 import { MedicationForm } from '../components/MedicationForm';
 import { navigate } from '../router';
@@ -95,12 +96,13 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
 
   return (
     <main className="page">
-      <div className="home-top">
-        <h1 data-testid="team-title">Care team</h1>
-        <div className="home-actions">
-          <ConnPill conn={ctx.conn} />
-        </div>
-      </div>
+      <PageHead
+        team={snap.group!.name}
+        title="Care team"
+        lead="Who can see and log doses, and your settings."
+        conn={ctx.conn}
+        titleTestId="team-title"
+      />
       {error && <p className="error">{error}</p>}
 
       <section className="section">
@@ -322,6 +324,8 @@ function RenameRow({
   lead,
   testId,
   onSave,
+  extra,
+  editLabel = 'Rename',
 }: {
   value: string;
   label: string;
@@ -330,6 +334,9 @@ function RenameRow({
   lead?: React.ReactNode;
   testId: string;
   onSave: (name: string) => Promise<void>;
+  /** More to change beside the name (a child's color), saved on its own. */
+  extra?: React.ReactNode;
+  editLabel?: string;
 }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(value);
@@ -343,7 +350,7 @@ function RenameRow({
       {canEdit && !editing && (
         <button
           className="btn btn-ghost btn-sm"
-          aria-label={`Rename ${value}`}
+          aria-label={`${editLabel} ${value}`}
           onClick={() => {
             setName(value);
             setError(null);
@@ -356,7 +363,7 @@ function RenameRow({
           ) : (
             <>
               <Icon name="edit" />
-              Rename
+              {editLabel}
             </>
           )}
         </button>
@@ -387,6 +394,7 @@ function RenameRow({
               Cancel
             </button>
           </form>
+          {extra}
           {error && <p className="error">{error}</p>}
         </Fold>
       )}
@@ -419,7 +427,15 @@ function Names({ ctx }: { ctx: AppCtx }) {
             canEdit={isManager}
             lead={<ChildBadge name={p.display_name} index={childIndex(snap.patients, p.id)} />}
             testId="child-name"
+            editLabel="Edit"
             onSave={(n) => renamePatient(group.id, p.id, n)}
+            extra={
+              <KidColorPicker
+                name={p.display_name}
+                value={childIndex(snap.patients, p.id)}
+                onChange={(c) => void setPatientColor(group.id, p.id, c).catch(console.error)}
+              />
+            }
           />
         ))}
       </ul>
@@ -471,6 +487,7 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
   const gid = snap.group!.id;
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   const [childName, setChildName] = useState('');
+  const [childColor, setChildColor] = useState<number | null>(null);
   const [addingChild, setAddingChild] = useState(false);
   const [folded, toggleFold] = useFolded(`meds.${gid}`);
   const arrivedMed = useArrived(snap.medications.map((m) => m.id));
@@ -602,19 +619,23 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
       )}
       {isManager &&
         (addingChild ? (
+          <div className="add-child">
           <div className="copy-row">
             <input value={childName} maxLength={30} placeholder="Child's name" onChange={(e) => setChildName(e.target.value)} />
             <button
               className="btn btn-secondary btn-sm"
               disabled={!childName.trim()}
               onClick={async () => {
-                await addPatient(gid, childName.trim());
+                await addPatient(gid, childName.trim(), childColor ?? nextKidColor(snap.patients));
                 setChildName('');
+                setChildColor(null);
                 setAddingChild(false);
               }}
             >
               Add
             </button>
+          </div>
+          <KidColorPicker name={childName} value={childColor ?? nextKidColor(snap.patients)} onChange={setChildColor} />
           </div>
         ) : (
           <button className="btn btn-ghost" onClick={() => setAddingChild(true)}>

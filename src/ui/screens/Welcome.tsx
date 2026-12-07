@@ -89,38 +89,71 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
 }
 
 /**
- * What you get, shown once: Dan logs a dose on one phone and it lands on yours. The one place
- * the app shows off a little, because nobody is waiting on an answer yet.
+ * What you get, told once in about three seconds: Dan presses once on his phone, and a moment
+ * later the dose lands on yours. The one place the app plays on its own, because nobody is
+ * waiting on an answer yet. With reduced motion, both phones simply show the result.
  */
 function WelcomeDemo() {
   return (
-    <figure className="demo" aria-label="Example: Dan gave Children's Tylenol just now, and it shows on your phone.">
-      <div className="demo-panel" aria-hidden>
-        <p className="now-k">Last dose · Children's Tylenol</p>
-        <div className="demo-swap">
-          <div className="demo-before">
-            <span className="demo-ago">4h 10m ago</span>
-            <span className="demo-who">
-              <span className="chip chip-3">E</span>
-              <span>
-                <span className="who-name">Esther</span> · 11:50 PM
+    <figure className="demo" aria-label="Example: Dan marks Children's Tylenol as given on his phone, and it shows on yours as given just now by Dan.">
+      <div className="demo-phones" aria-hidden>
+        <div className="demo-col">
+          <p className="demo-whose">
+            <span className="chip chip-1">D</span>
+            Dan's phone
+          </p>
+          <div className="demo-phone demo-theirs">
+            <p className="demo-med">Children's Tylenol</p>
+            <p className="demo-dose">5{'\u00a0'}mL</p>
+            <div className="demo-swap demo-press">
+              <span className="demo-btn demo-before">Mark as given</span>
+              <span className="demo-btn demo-after">
+                <Icon name="check" />
+                Given
               </span>
-            </span>
+              <span className="demo-tap" />
+            </div>
           </div>
-          <div className="demo-after">
-            <span className="demo-ago">
-              Just now <Icon name="check" className="demo-check" />
-            </span>
-            <span className="demo-who">
-              <span className="chip chip-1">D</span>
-              <span>
-                <span className="who-name">Dan</span> · 4:00 AM
-              </span>
-            </span>
+        </div>
+        <div className="demo-col">
+          <p className="demo-whose">
+            <span className="chip chip-3">E</span>
+            Your phone
+          </p>
+          <div className="demo-phone demo-yours">
+            <p className="demo-k">Last given</p>
+            <div className="demo-swap demo-land">
+              <div className="demo-before">
+                <span className="demo-ago">
+                  <span className="nw">4h 10m</span> ago
+                </span>
+                <span className="demo-who">
+                  <span className="chip chip-3">E</span>
+                  <span>
+                    <span className="who-name">Esther</span>
+                    <br />
+                    11:50 PM
+                  </span>
+                </span>
+              </div>
+              <div className="demo-after">
+                <span className="demo-ago">
+                  Just now <Icon name="check" className="demo-check" />
+                </span>
+                <span className="demo-who">
+                  <span className="chip chip-1">D</span>
+                  <span>
+                    <span className="who-name">Dan</span>
+                    <br />
+                    4:00 AM
+                  </span>
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-      <figcaption className="muted small">Dan logs it on one phone. It shows on yours in seconds.</figcaption>
+      <figcaption className="muted small">Dan presses once on his phone. It shows on yours in seconds.</figcaption>
     </figure>
   );
 }

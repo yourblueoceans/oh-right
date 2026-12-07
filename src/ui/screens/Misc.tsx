@@ -12,7 +12,11 @@ export function Loading({ text = 'Loading…', stage }: { text?: string; stage?:
   }, []);
   return (
     <main className="page center">
-      <p className="muted">{text}</p>
+      {/* A short load shows a plain page in the app's own color, like the first frame of the app.
+          The words only appear if it takes longer than a moment. */}
+      <p className={text === 'Loading…' ? 'muted loading-text' : 'muted'} role="status">
+        {text}
+      </p>
       {slow && (
         <div data-testid="loading-slow">
           <p>This is taking longer than usual. Check your connection, then reload.</p>

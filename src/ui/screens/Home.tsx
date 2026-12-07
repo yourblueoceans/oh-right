@@ -466,7 +466,8 @@ function MedCard({
               {/* Each part keeps its words together; the dot before a part that starts a new line is hidden. */}
               <span className="plan-items">
                 {planLine.length > 0 && (
-                  <span className="today-count" data-testid="today-count">
+                  <span className={`today-count ${today === 0 ? 'zero' : ''}`} data-testid="today-count">
+                    <Icon name={today > 0 ? 'given' : 'pending'} className="count-ic" />
                     <Roll text={planLine[0]!} id={`${med.id}:today`} />
                   </span>
                 )}

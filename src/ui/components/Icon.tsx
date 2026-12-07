@@ -51,6 +51,9 @@ import {
   Users,
   WifiOff,
   type LucideIcon,
+  ShieldCheck,
+  HandHelping,
+  CircleDashed,
 } from 'lucide-react';
 
 /** A metered-dose inhaler in Lucide's style: the canister in an L-shaped boot. */
@@ -115,6 +118,9 @@ const ICONS = {
   notice: CircleAlert,
   addNote: NotebookPen,
   earlier: HistoryIcon,
+  manager: ShieldCheck,
+  helper: HandHelping,
+  pending: CircleDashed,
   // Kinds of medicine, in the order of MED_FORMS.
   liquid: PillBottle,
   tablet: Pill,

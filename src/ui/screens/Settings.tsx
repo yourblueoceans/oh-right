@@ -116,7 +116,10 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
                   {m.display_name}
                   {m.caregiver_id === ctx.user.uid && ' (you)'}
                 </span>
-                <span className="role">{m.role === 'manager' ? 'Manager' : 'Helper'}</span>
+                <span className="role">
+                  <Icon name={m.role === 'manager' ? 'manager' : 'helper'} />
+                  {m.role === 'manager' ? 'Manager' : 'Helper'}
+                </span>
               </span>
               {isManager && m.role === 'helper' && m.caregiver_id !== ctx.user.uid && (
                 <button className="btn btn-ghost btn-sm" onClick={() => setRemoving(removing === m.caregiver_id ? null : m.caregiver_id)} aria-expanded={removing === m.caregiver_id} data-testid="remove-helper">

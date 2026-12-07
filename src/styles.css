@@ -1342,3 +1342,15 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
   .guide-page .guide-pic .ic { width: 6mm; height: 6mm; }
   .guide-page .guide-pic .help-n { min-width: 4.5mm; height: 4.5mm; font-size: 7pt; top: -1mm; left: -1mm; }
 }
+/* Paper is always light: a phone in dark mode still prints the light palette. */
+@media print {
+  .guide-page .guide-sheet {
+    --bg: #efece4; --surface: #ffffff; --text: #18211d; --muted: #5b665f; --line: #ddd8cc; --track: #e7e3d9;
+    --brand: #1e5b4c; --brand-ink: #ffffff; --brand-soft: #e4ede8; --label-band: #e6e0d1;
+    --notice-bg: #fff3cf; --notice-ink: #4f3b00; --notice-bar: #c99212;
+    --p0: #2c64a8; --p1: #b04e27; --p2: #6b4fa0; --p3: #2f7d4f; --p4: #9a6a00; --p5: #b03a6e; --chip-ink: #ffffff;
+    color: var(--text);
+  }
+  .guide-page .guide-sheet .label[data-kid] .label-head { background: color-mix(in srgb, var(--kid) 16%, var(--label-band)); }
+}
+.guide-facts:empty { display: none; }

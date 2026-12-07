@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeNotices, concurrentNotice, dedupeEvents, dosesOnDay, dosesToday, nextPerPlan, p95 } from './notices';
+import { computeNotices, concurrentNotice, dedupeEvents, dosesOnDay, dosesToday, nextPerPlan, p95, upNext } from './notices';
 import type { DoseEvent, Medication } from './types';
 
 const H = 3_600_000;
@@ -212,5 +212,39 @@ describe('dosesOnDay', () => {
     const nextDay = new Date(2026, 10, 2, 0, 1, 0).getTime();
     const events = [ev({ givenAtMs: lastMinute }), ev({ givenAtMs: nextDay })];
     expect(dosesOnDay(events, 'amox', day)).toBe(1);
+  });
+});
+
+describe('upNext', () => {
+  const cet: Medication = { ...amox, id: 'cet', name: 'Cetirizine', interval_hours: 24, max_doses_per_day: 1 };
+  const ibu: Medication = { ...amox, id: 'ibu', name: 'Ibuprofen', interval_hours: 6, schedule: 'as_needed' };
+  const epi: Medication = { ...amox, id: 'epi', name: 'EpiPen', emergency: true };
+
+  it('puts the soonest plan time first, whichever medicine was given last', () => {
+    const events = [ev({ givenAtMs: NOW - 1 * H }), ev({ medication_id: 'cet', givenAtMs: NOW - 20 * H })];
+    expect(upNext([amox, cet], events, NOW).map((x) => [x.med.id, x.due])).toEqual([
+      ['cet', false],
+      ['amox', false],
+    ]);
+  });
+
+  it('a plan time that just passed leads, and moves on once that medicine is given', () => {
+    const before = [ev({ givenAtMs: NOW - 9 * H }), ev({ medication_id: 'cet', givenAtMs: NOW - 2 * H })];
+    expect(upNext([amox, cet], before, NOW)[0]).toMatchObject({ med: { id: 'amox' }, due: true });
+    const after = [...before, ev({ givenAtMs: NOW - 1 * MIN })];
+    expect(upNext([amox, cet], after, NOW).map((x) => [x.med.id, x.due])).toEqual([
+      ['amox', false],
+      ['cet', false],
+    ]);
+  });
+
+  it('leaves out a medicine missed by more than a whole interval, as-needed and emergency ones', () => {
+    const events = [
+      ev({ givenAtMs: NOW - 17 * H }),
+      ev({ medication_id: 'cet', givenAtMs: NOW - 2 * H }),
+      ev({ medication_id: 'ibu', givenAtMs: NOW - 1 * H }),
+      ev({ medication_id: 'epi', givenAtMs: NOW - 1 * H }),
+    ];
+    expect(upNext([amox, cet, ibu, epi], events, NOW).map((x) => x.med.id)).toEqual(['cet']);
   });
 });

@@ -1318,3 +1318,119 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
   .help-btn, .call-row { transition: transform 260ms var(--spring-calm), background-color 160ms; }
   .help-btn:active, .call-row:active { transform: scale(0.97); transition-duration: 110ms; }
 }
+
+/* ---------- Sitter guide: one printed page for the fridge ---------- */
+.guide-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 8px 0 16px; }
+.guide-actions p { margin: 0; flex: 1 1 12rem; }
+.guide-sheet { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px 16px; }
+.guide-head h1 { font-size: 2rem; margin: 4px 0 0; }
+.guide-brand { margin: 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+.guide-lead { margin: 4px 0 0; color: var(--muted); font-size: 1.05rem; }
+.guide-sec { margin-top: 24px; }
+.guide-sec h2 { font-size: 1.25rem; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+.guide-h3 { display: flex; align-items: center; gap: 8px; font-size: 1rem; font-weight: 600; color: var(--muted); margin: 12px 0 8px; }
+.guide-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.guide-steps li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; align-items: center; font-size: 1.1rem; line-height: 1.35; }
+.guide-pic { position: relative; width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
+.guide-pic .ic { width: 28px; height: 28px; }
+.guide-tip { display: grid; grid-template-columns: 1.2em minmax(0, 1fr); gap: 8px; margin: 16px 0 0; padding: 12px; border-radius: 12px; background: var(--brand-soft); }
+.guide-tip .ic { width: 1.2em; height: 1.2em; margin-top: 0.1em; color: var(--brand); }
+.guide-meds { display: grid; gap: 12px; }
+.guide-med { margin: 0; box-shadow: none; }
+.guide-med .label-head { border-bottom: 2px solid var(--text); }
+.guide-facts { padding: 12px 16px; color: var(--text); }
+.guide-warn { color: var(--notice-ink); font-weight: 600; }
+.guide-call-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.guide-call-list li { display: grid; grid-template-columns: 1.3em minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--line); }
+.guide-call-list li:last-child { border-bottom: 0; }
+.guide-call-list .ic { width: 1.3em; height: 1.3em; color: var(--brand); }
+.guide-call-list b { font-weight: 600; }
+.guide-num { font-weight: 800; font-size: 1.15rem; }
+.guide-write { grid-template-columns: 1.3em minmax(0, 1fr) minmax(0, 1fr) !important; }
+.guide-line { display: block; height: 1.6em; border-bottom: 1.5px solid var(--muted); }
+.guide-join { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 16px; align-items: center; }
+.guide-join img { width: 112px; height: 112px; image-rendering: pixelated; }
+.guide-join h2 { margin-bottom: 4px; }
+.guide-join p { margin: 0; }
+.guide-foot { margin: 24px 0 0; color: var(--muted); font-size: 0.9rem; }
+
+@media print {
+  @page { size: letter; margin: 12mm; }
+  .guide-page .header, .guide-page .guide-actions { display: none; }
+  .guide-page .guide-sheet, .guide-page .guide-sheet * { visibility: visible; }
+  .guide-page .guide-sheet {
+    position: absolute; left: 0; right: 0; top: 0; border: 0; box-shadow: none; padding: 0; background: #fff; color: #111;
+    font-size: 11pt; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .guide-page .guide-head h1 { font-size: 24pt; }
+  .guide-page .guide-sec { margin-top: 5mm; break-inside: avoid; }
+  .guide-page .guide-sec h2 { font-size: 14pt; margin-bottom: 2.5mm; }
+  .guide-page .guide-steps { grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+  .guide-page .guide-steps li { grid-template-columns: 1fr; gap: 2mm; font-size: 11pt; }
+  .guide-page .guide-meds { grid-template-columns: repeat(2, 1fr); gap: 3mm; }
+  .guide-page .guide-med { border: 0.3mm solid #999; break-inside: avoid; }
+  .guide-page .guide-med .label-name { font-size: 14pt; }
+  .guide-page .guide-facts { padding: 2mm 3mm; font-size: 10pt; }
+  .guide-page .guide-call-list li { min-height: 9mm; }
+  .guide-page .guide-foot { font-size: 8.5pt; }
+}
+@media print {
+  html:has(.guide-page), body:has(.guide-page), .guide-page { background: #fff !important; }
+  .guide-page { padding: 0 !important; margin: 0 !important; min-height: 0 !important; }
+  .guide-page .guide-sheet { border-radius: 0; }
+  .guide-page .guide-tip { margin-top: 3mm; padding: 2mm 3mm; font-size: 10pt; }
+  .guide-page .guide-h3 { margin: 2.5mm 0 2mm; font-size: 10pt; }
+  .guide-page .guide-med .label-head { padding: 2mm 3mm; }
+  .guide-page .guide-bottom { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 6mm; align-items: start; margin-top: 5mm; }
+  .guide-page .guide-bottom .guide-sec { margin-top: 0; }
+  .guide-page .guide-join { grid-template-columns: 28mm minmax(0, 1fr); gap: 3mm; }
+  .guide-page .guide-join img { width: 28mm; height: 28mm; }
+  .guide-page .guide-join h2 { font-size: 12pt; }
+  .guide-page .guide-join p { font-size: 9.5pt; }
+  .guide-page .guide-num { font-size: 11pt; }
+  .guide-page .guide-call-list b { font-size: 10pt; }
+  .guide-page .guide-foot { margin-top: 4mm; }
+}
+@media print {
+  .guide-page .guide-steps li { grid-template-columns: 12mm minmax(0, 1fr); gap: 2.5mm; font-size: 10pt; line-height: 1.3; }
+  .guide-page .guide-pic { width: 12mm; height: 12mm; border-radius: 3mm; }
+  .guide-page .guide-pic .ic { width: 6mm; height: 6mm; }
+  .guide-page .guide-pic .help-n { min-width: 4.5mm; height: 4.5mm; font-size: 7pt; top: -1mm; left: -1mm; }
+}
+/* Paper is always light: a phone in dark mode still prints the light palette. */
+@media print {
+  .guide-page .guide-sheet {
+    --bg: #efece4; --surface: #ffffff; --text: #18211d; --muted: #5b665f; --line: #ddd8cc; --track: #e7e3d9;
+    --brand: #1e5b4c; --brand-ink: #ffffff; --brand-soft: #e4ede8; --label-band: #e6e0d1;
+    --notice-bg: #fff3cf; --notice-ink: #4f3b00; --notice-bar: #c99212;
+    --p0: #2c64a8; --p1: #b04e27; --p2: #6b4fa0; --p3: #2f7d4f; --p4: #9a6a00; --p5: #b03a6e; --chip-ink: #ffffff;
+    color: var(--text);
+  }
+  .guide-page .guide-sheet .label[data-kid] .label-head { background: color-mix(in srgb, var(--kid) 16%, var(--label-band)); }
+}
+.guide-facts:empty { display: none; }
+
+/* Two or more children: each child's list sits in its own lightly tinted area, so whose medicines
+   these are reads from across the room. A wash, not a card: no border, no shadow. */
+.kid-group {
+  background: color-mix(in srgb, var(--kid) 9%, var(--bg));
+  border-radius: calc(var(--radius) + 4px); padding: 8px 12px 4px; margin: 0 -12px 24px;
+}
+.kid-group .child-h { margin-bottom: 8px; }
+.kid-group[data-folded] { padding-bottom: 8px; }
+.kid-group .label, .kid-group .tiles > .label, .kid-group .handoff-link { box-shadow: 0 1px 2px rgba(24, 33, 29, 0.06); }
+@media (prefers-color-scheme: dark) {
+  .kid-group { background: color-mix(in srgb, var(--kid) 12%, var(--bg)); }
+}
+@media print { .kid-group { background: none; padding: 0; margin: 0 0 16px; } }
+/* After Next: the next one or two plan times, small, so you can see the order is real. */
+.now-then { list-style: none; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid color-mix(in srgb, var(--brand) 18%, transparent); display: grid; gap: 8px; }
+.now-then li { display: flex; align-items: center; gap: 8px; font-size: 1rem; min-width: 0; }
+.now-then-time { color: var(--muted); font-weight: 500; min-width: 0; }
+.now-then-med { font-weight: 600; min-width: 0; overflow-wrap: break-word; }
+.now-then .kid { width: 22px; height: 22px; font-size: 0.75rem; border-radius: 6px; flex: none; }
+.now-then li { align-items: flex-start; }
+.now-then .kid, .now-then-ic { margin-top: 1px; }
+.now-then-ic { width: 20px; height: 20px; color: var(--muted); flex: none; }
+.now-then-text { min-width: 0; overflow-wrap: break-word; }
+

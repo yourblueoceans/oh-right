@@ -204,6 +204,26 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
         </section>
       )}
 
+      <section className="section">
+        <h2>For a sitter</h2>
+        <button
+          className="handoff-link"
+          onClick={() => navigate('/team/sitter', { direction: 'forward' })}
+          data-testid="open-sitter-guide"
+        >
+          <span className="handoff-ic" aria-hidden>
+            <Icon name="print" />
+          </span>
+          <span className="handoff-link-text">
+            <span className="handoff-link-name">Sitter guide</span>
+            <span className="handoff-link-sub">One page to print: how to log, each medicine, who to call</span>
+          </span>
+          <span className="label-more" aria-hidden>
+            <Icon name="more" />
+          </span>
+        </button>
+      </section>
+
       <MyName ctx={ctx} />
       <MoveDevice ctx={ctx} />
       <Feedback ctx={ctx} />
@@ -529,7 +549,12 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
         const isFolded = many && folded.has(p.id);
         const mineAll = snap.medications.filter((m) => m.patient_id === p.id);
         return (
-        <div key={p.id} className="subsection" data-folded={isFolded || undefined}>
+        <div
+          key={p.id}
+          className={`subsection ${many ? 'kid-group' : ''}`}
+          data-folded={isFolded || undefined}
+          style={many ? { ['--kid' as string]: `var(--p${childIndex(snap.patients, p.id)})` } : undefined}
+        >
           {!after && <h3>{p.display_name}</h3>}
           {many && (
             <ChildHead

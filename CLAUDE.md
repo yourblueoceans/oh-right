@@ -34,7 +34,7 @@ and caregivers reading English as a second language. Short field labels (`PLAN`,
 not on screen headings, chips, buttons or a child's name. The card head sits on its own printed strip (`--label-band`) with the name at 1.3rem, so the name never blends into the dose time under it. It is always two lines, name then strength, with a `›` at the
 right across both, so every card lines up whatever the name length. The head opens the
 medicine's details (plan, reminder, Edit); the home card itself shows only the last
-dose, who gave it, today's count and next time, and one Log dose button. Log dose is a tonal button (`btn-tonal`); the solid green is kept for Mark as given, the step that records. The printed strip takes a light tint of the child's color (picked from six named swatches, never color alone), so whose medicine it is reads before the name. With two or more medicines, Today opens with one "now" panel on soft green: a short line of time from the last dose anyone gave (filled check, by whom) to the next plan time (open clock), each with the child's badge. Never a black slab. It is the one big-number block; don't add another. Emergency medicines (EpiPen, rescue inhaler) sit under "For emergencies" and answer "in date, in place" instead: expiry month, where it's kept, and a recent use as big as a dose.
+dose, who gave it, today's count and next time, and one Log dose button. Log dose is a tonal button (`btn-tonal`); the solid green is kept for Mark as given, the step that records. The printed strip takes a light tint of the child's color (picked from six named swatches, never color alone), so whose medicine it is reads before the name. With two or more medicines, Today opens with one "now" panel on soft green: a short line of time from the last dose anyone gave (filled check, by whom) to the next plan time (open clock), each with the child's badge. Next is the soonest plan time across every scheduled medicine (`upNext`): one that just passed leads, one missed by more than a whole interval drops out, and the following one or two show small under it. Never a black slab. It is the one big-number block; don't add another. Emergency medicines (EpiPen, rescue inhaler) sit under "For emergencies" and answer "in date, in place" instead: expiry month, where it's kept, and a recent use as big as a dose.
 
 ### Read by picture and number, not grammar
 Some caregivers read English as a second language; some are grandparents. A fact on a card
@@ -66,12 +66,12 @@ Never give or imply a dose recommendation; warnings stay soft ("Logged 3 times t
 - Pure `#000` / `#fff` surfaces, gray text on a colored background.
 
 ### Where things live (tab bar)
-More than one child: each child's heading has a rounded-square initial badge (caregivers are circles) and folds that child's list; folded, it still says the count and the last dose. Today never folds a card by default (the answer must show without a tap). History folds each medicine to one line and older days to their date; print shows everything.
+More than one child: each child's list sits in its own light wash of the child's color (`.kid-group`, no border or shadow), and its heading has a rounded-square initial badge (caregivers are circles) and folds that child's list; folded, it still says the count and the last dose. Today never folds a card by default (the answer must show without a tap). History folds each medicine to one line and older days to their date; print shows everything.
 
 Four tabs at the bottom, icon plus one word: **Today** (dose cards, emergency cards, today's records),
 **Medicines** (every medicine for each child: add, edit, hide; emergency expiry and place;
-School handoff; stickers), **History** (the report), **Team** (care team, invites, your name, another
-phone, feedback, about, leave). A tab navigates, it never acts: "Log dose" and "Add a medicine" are
+School handoff; stickers), **History** (the report), **Team** (care team, invites, the printable Sitter guide, your name, another
+phone, feedback, need-help-now numbers, about, leave). A tab navigates, it never acts: "Log dose" and "Add a medicine" are
 buttons on a screen, not tabs (Apple HIG). Switching tabs doesn't slide; pushing into a page under a
 tab (School handoff) does, with a Back button. Sheets cover the bar. A sticker tap, first setup and
 joining have no bar. Don't add a fifth tab; a new area goes inside one of the four.

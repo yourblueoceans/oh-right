@@ -2,7 +2,7 @@ import { purposeText } from '../../domain/use';
 import { HowItWorksButton } from '../components/HowItWorks';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { DoseEvent, Medication } from '../../domain/types';
-import { concurrentNotice, dedupeEvents, dosesToday, lastDose, nextPerPlan } from '../../domain/notices';
+import { concurrentNotice, dedupeEvents, dosesToday, lastDose, nextPerPlan, upNext } from '../../domain/notices';
 import { elapsedParts, formatAgo, formatClock, isSameLocalDay, startOfLocalDay } from '../../domain/time';
 import { TIME_CHANGE_WINDOW_MS, medInput, restoreDose, saveMedication, undoDose } from '../../data/repo';
 import { ChangeDoseTime } from '../components/ChangeDoseTime';
@@ -11,7 +11,7 @@ import { ConfirmDose } from '../components/ConfirmDose';
 import { EditMedicine } from '../components/EditMedicine';
 import { PLAN_CHANGE_SHOWN_MS, planDiffs } from '../../domain/plan';
 import { buildIcs } from '../../domain/ics';
-import { ChildBadge, ChildHead, Fold, PageHead, OfflineBanner, PersonChip, Roll, childIndex, personIndex, useFolded } from '../components/Common';
+import { ChildBadge, ChildHead, Fold, useArrived, PageHead, OfflineBanner, PersonChip, Roll, childIndex, personIndex, useFolded } from '../components/Common';
 import { Icon } from '../components/Icon';
 import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
 import { navigate } from '../router';
@@ -103,7 +103,13 @@ export function Home({ ctx }: { ctx: AppCtx }) {
       )}
 
       {withMeds.map((p) => (
-        <section key={p.id} className="patient" data-folded={(!single && folded.has(p.id)) || undefined}>
+        <section
+          key={p.id}
+          className={`patient ${single ? '' : 'kid-group'}`}
+          data-folded={(!single && folded.has(p.id)) || undefined}
+          style={single ? undefined : { ['--kid' as string]: `var(--p${childIndex(snap.patients, p.id)})` }}
+          data-testid={single ? undefined : 'kid-group'}
+        >
           {!single && (
             <ChildHead
               name={p.display_name}
@@ -203,6 +209,11 @@ function DoneMark() {
 function NowPanel({ ctx, meds, doses, now, arrive }: { ctx: AppCtx; meds: Medication[]; doses: DoseEvent[]; now: number; arrive: boolean }) {
   const { snap } = ctx;
   const ids = new Set(meds.map((m) => m.id));
+  // Soonest first: a plan time that just passed, then what's coming. Recomputed every tick, so it
+  // moves on by itself once that medicine is given.
+  const queue = upNext(meds, doses, now);
+  const nextKey = queue[0] ? `${queue[0].med.id}:${queue[0].at}` : '';
+  const arrived = useArrived(nextKey ? [nextKey] : []);
   const last = meds
     .map((m) => lastDose(doses, m.id))
     .filter((d): d is DoseEvent => !!d && ids.has(d.medication_id))
@@ -212,12 +223,9 @@ function NowPanel({ ctx, meds, doses, now, arrive }: { ctx: AppCtx; meds: Medica
   const med = meds.find((m) => m.id === last.medication_id)!;
   const kids = snap.patients.length > 1;
   const childName = (pid: string) => snap.patients.find((p) => p.id === pid)?.display_name ?? '';
-  const upcoming = meds
-    .filter((m) => !m.emergency && m.schedule !== 'as_needed')
-    .map((m) => ({ m, at: nextPerPlan(m, doses) }))
-    .filter((x): x is { m: Medication; at: number } => x.at != null)
-    .sort((a, b) => a.at - b.at)[0];
-  const due = !!upcoming && upcoming.at <= now;
+  const upcoming = queue[0] ? { m: queue[0].med, at: queue[0].at } : null;
+  const due = !!queue[0]?.due;
+  const then = queue.slice(1, 3);
   // How far along the line of time we are, from the last dose to the next plan time. A fact, not advice.
   const span = upcoming ? upcoming.at - last.givenAtMs : 0;
   const share = !upcoming ? 0 : due || span <= 0 ? 1 : Math.min(1, Math.max(0, (now - last.givenAtMs) / span));
@@ -258,7 +266,7 @@ function NowPanel({ ctx, meds, doses, now, arrive }: { ctx: AppCtx; meds: Medica
           </div>
         </li>
         {upcoming && (
-          <li className={`now-step now-next ${due ? 'due' : ''}`} data-testid="now-next">
+          <li className={`now-step now-next ${due ? 'due' : ''} ${arrived(nextKey) ? 'arrive-in' : ''}`} data-testid="now-next">
             <span className="now-dot" aria-hidden>
               <Icon name={due ? 'notice' : 'today'} />
             </span>
@@ -269,6 +277,19 @@ function NowPanel({ ctx, meds, doses, now, arrive }: { ctx: AppCtx; meds: Medica
                 {kidBadge(upcoming.m.patient_id)}
                 <span className="now-med">{upcoming.m.name}</span>
               </p>
+              {then.length > 0 && (
+                <ul className="now-then" data-testid="now-then">
+                  {then.map((x) => (
+                    <li key={x.med.id}>
+                      {kidBadge(x.med.patient_id) ?? <Icon name="today" className="now-then-ic" />}
+                      <span className="now-then-text">
+                        <span className="now-then-med">{x.med.name}</span>{' '}
+                        <span className="now-then-time nw">{x.due ? 'Passed' : clockWithDay(x.at, now)}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </li>
         )}

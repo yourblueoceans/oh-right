@@ -160,3 +160,27 @@ export function p95(values: number[]): number | null {
   const idx = Math.min(s.length - 1, Math.ceil(0.95 * s.length) - 1);
   return s[idx];
 }
+
+export interface UpNext {
+  med: Medication;
+  at: number;
+  due: boolean;
+}
+
+/**
+ * What the plan says comes next across every medicine, soonest first: plan times that just passed
+ * lead, then the coming ones. A plan time missed by more than a whole interval is left out (the
+ * medicine was stopped or forgotten), so one old medicine never sits at the top for days; its own
+ * card still shows it. Only medicines on a schedule with an interval and a first dose count.
+ */
+export function upNext(meds: Medication[], events: DoseEvent[], nowMs: number): UpNext[] {
+  const out: UpNext[] = [];
+  for (const med of meds) {
+    if (med.archived || med.emergency || med.schedule === 'as_needed' || med.interval_hours == null) continue;
+    const at = nextPerPlan(med, events);
+    if (at == null) continue;
+    if (at <= nowMs - med.interval_hours * 3_600_000) continue;
+    out.push({ med, at, due: at <= nowMs });
+  }
+  return out.sort((a, b) => (a.due === b.due ? a.at - b.at : a.due ? -1 : 1));
+}

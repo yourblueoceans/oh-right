@@ -10,7 +10,7 @@ import { ConfirmDose } from '../components/ConfirmDose';
 import { EditMedicine } from '../components/EditMedicine';
 import { PLAN_CHANGE_SHOWN_MS, planDiffs } from '../../domain/plan';
 import { buildIcs } from '../../domain/ics';
-import { ChildHead, Fold, PageHead, OfflineBanner, PersonChip, Roll, childIndex, personIndex, useFolded } from '../components/Common';
+import { ChildBadge, ChildHead, Fold, PageHead, OfflineBanner, PersonChip, Roll, childIndex, personIndex, useFolded } from '../components/Common';
 import { Icon } from '../components/Icon';
 import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
 import { navigate } from '../router';
@@ -214,35 +214,49 @@ function NowPanel({ ctx, meds, doses, now }: { ctx: AppCtx; meds: Medication[]; 
     .filter((x): x is { m: Medication; at: number } => x.at != null)
     .sort((a, b) => a.at - b.at)[0];
   const due = !!upcoming && upcoming.at <= now;
+  const kidBadge = (pid: string) =>
+    kids ? <ChildBadge name={childName(pid)} index={childIndex(snap.patients, pid)} /> : null;
+  // Two steps on one line of time: what was given (done) and what the plan says next (coming).
   return (
-    <section className="now" aria-label="Last dose" data-testid="now-panel">
-      <p className="now-k">{med.emergency ? 'Last used' : 'Last dose'}</p>
-      <div className="now-ago" key={last.id}>
-        <BigAgo ms={now - last.givenAtMs} id={`now:${last.id}`} />
-      </div>
-      <p className="now-what">
-        <span className="now-med">{med.name}</span>
-        {kids && <span className="now-kid"> · {childName(med.patient_id)}</span>}
-      </p>
-      <p className="who now-who">
-        <PersonChip name={last.caregiver_name} index={personIndex(snap.members, last.caregiver_id)} />
-        <span>
-          <span className="who-name">{last.caregiver_name}</span> · <span className="nw">{formatClock(last.givenAtMs)}</span>
-        </span>
-      </p>
-      {upcoming && (
-        <p className={`now-next ${due ? 'due' : ''}`} data-testid="now-next">
-          <Icon name="today" className="next-ic" />
-          <span>
-            {due ? 'Plan time passed' : 'Next'}{' '}
-            <b className="nw">{clockWithDay(upcoming.at, now)}</b>
-            <span className="now-next-med">
-              {upcoming.m.name}
-              {kids && ` · ${childName(upcoming.m.patient_id)}`}
-            </span>
+    <section className="now" aria-label="Last dose and next plan time" data-testid="now-panel">
+      <ol className="now-line">
+        <li className="now-step now-done">
+          <span className="now-dot" aria-hidden>
+            <Icon name="check" />
           </span>
-        </p>
-      )}
+          <div className="now-body">
+            <p className="now-k">{med.emergency ? 'Last used' : 'Last given'}</p>
+            <div className="now-ago" key={last.id}>
+              <BigAgo ms={now - last.givenAtMs} id={`now:${last.id}`} />
+            </div>
+            <p className="now-what">
+              {kidBadge(med.patient_id)}
+              <span className="now-med">{med.name}</span>
+            </p>
+            <p className="who now-who">
+              <PersonChip name={last.caregiver_name} index={personIndex(snap.members, last.caregiver_id)} />
+              <span>
+                <span className="who-name">{last.caregiver_name}</span> · <span className="nw">{formatClock(last.givenAtMs)}</span>
+              </span>
+            </p>
+          </div>
+        </li>
+        {upcoming && (
+          <li className={`now-step now-next ${due ? 'due' : ''}`} data-testid="now-next">
+            <span className="now-dot" aria-hidden>
+              <Icon name={due ? 'notice' : 'today'} />
+            </span>
+            <div className="now-body">
+              <p className="now-k">{due ? 'Plan time passed' : 'Next'}</p>
+              <p className="now-when">{clockWithDay(upcoming.at, now)}</p>
+              <p className="now-what">
+                {kidBadge(upcoming.m.patient_id)}
+                <span className="now-med">{upcoming.m.name}</span>
+              </p>
+            </div>
+          </li>
+        )}
+      </ol>
     </section>
   );
 }

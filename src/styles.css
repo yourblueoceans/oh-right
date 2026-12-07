@@ -1204,6 +1204,18 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
 }
 @keyframes demo-tap { 0% { opacity: 0; transform: scale(0.5); } 18% { opacity: 0.16; transform: scale(0.8); } 100% { opacity: 0; transform: scale(1.5); } }
 @keyframes demo-press { 0% { transform: scale(1); } 26% { transform: scale(0.94); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  /* Opening the app: the answer is readable from the first frame. The check is pressed on, the
+     time settles into place, and the line fills from the last dose to where you are now. ~1 s, once. */
+  .now-track { transition: --fill 900ms var(--spring-calm); }
+  .now[data-arrive] .now-done .now-dot { animation: mark-in 520ms var(--spring) backwards; }
+  .now[data-arrive] .now-done .now-dot .ic path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: draw 420ms 160ms var(--ease-out) forwards; }
+  .now[data-arrive] .now-ago .ago { animation: settle 560ms 80ms var(--spring) backwards; }
+  .label[data-arrive]:not([data-new]) .last-row .ago { animation: settle 560ms 80ms var(--spring) backwards; }
+  .now[data-arrive] .now-track { animation: fill-to 1100ms 240ms var(--spring-calm) backwards; }
+}
+@keyframes settle { from { transform: translateY(8px); opacity: 0.4; } 50% { opacity: 1; } }
+@keyframes fill-to { from { --fill: 0; } }
 /* "Loading…" waits a moment before showing, so a fast open never flashes it. A delay, not motion. */
 .loading-text { animation: late-show 1ms 900ms both; }
 @keyframes late-show { from { visibility: hidden; } to { visibility: visible; } }

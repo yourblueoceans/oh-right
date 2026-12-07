@@ -1242,3 +1242,24 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
 .call-text b { font-weight: 600; }
 .call-text span { color: var(--brand); font-weight: 800; font-size: 1.15rem; }
 .call-row:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; border-radius: 8px; }
+
+/* Medicines tab: each medicine is a label, same printed strip as on Today, so the name reads first everywhere. */
+.tiles { list-style: none; margin: 0 0 8px; padding: 0; }
+.med-tile .label-body.med-row { padding-top: 4px; }
+.med-tile .med-row-text { padding-top: 8px; }
+.med-tile .med-facts { margin-top: 0; }
+.med-tile .med-facts:empty { display: none; }
+.med-tile.archived { opacity: 0.6; }
+.med-tile .label-head { border-bottom-width: 2px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Saved an edit: that label's name gets one marker stroke, so you see which one changed. */
+  .med-tile-head.stamped .hl::after { animation: marker 1200ms var(--ease-out); }
+  .med-tile { transition: opacity var(--t-short) var(--ease-out); }
+  /* The help sheet opens, then its steps come in one after another, in reading order. */
+  .help-step { animation: focus-in 420ms calc(180ms + var(--n, 0) * 80ms) var(--ease-out) backwards; }
+  .help-step .help-pic .ic { animation: mark-in 520ms calc(260ms + var(--n, 0) * 80ms) var(--spring) backwards; }
+  /* Presses give under the finger fast and settle back slower. */
+  .help-btn, .call-row { transition: transform 260ms var(--spring-calm), background-color 160ms; }
+  .help-btn:active, .call-row:active { transform: scale(0.97); transition-duration: 110ms; }
+}

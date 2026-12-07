@@ -25,7 +25,8 @@ import {
 import { clock } from '../../data/clock';
 import { MAX_MANAGERS } from '../../config';
 import { p95 } from '../../domain/notices';
-import { formatExpiry, readiness } from '../../domain/ready';
+import { readiness } from '../../domain/ready';
+import { purposeText } from '../../domain/use';
 import type { Medication, Sticker } from '../../domain/types';
 import type { AppCtx } from '../App';
 import { ChildBadge, ChildHead, DisclaimerText, KidColorPicker, PageHead, nextKidColor, Field, Fold, PersonChip, SavedLabel, childIndex, personIndex, useArrived, useFolded } from '../components/Common';
@@ -512,6 +513,7 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
   const { snap, isManager } = ctx;
   const gid = snap.group!.id;
   const [editing, setEditing] = useState<string | 'new' | null>(null);
+  const [stamped, setStamped] = useState<string | null>(null);
   const [childName, setChildName] = useState('');
   const [childColor, setChildColor] = useState<number | null>(null);
   const [addingChild, setAddingChild] = useState(false);
@@ -541,8 +543,27 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
           )}
           {/* Hidden, not removed: a medicine being edited keeps its unsaved changes while folded. */}
           <Fold open={!isFolded} id={`meds-${p.id}`}>{(() => {
+            const kid = childIndex(snap.patients, p.id);
             const row = (m: (typeof snap.medications)[number]) => (
-                <li key={m.id} className={`list-row ${editing === m.id ? '' : 'med-row'} ${m.archived ? 'archived' : ''} ${arrivedMed(m.id) ? 'arrive-in' : ''}`}>
+                <li
+                  key={m.id}
+                  className={`label med-tile ${m.archived ? 'archived' : ''} ${arrivedMed(m.id) ? 'arrive-in' : ''}`}
+                  data-kid={kid}
+                  style={{ ['--kid' as string]: `var(--p${kid})` }}
+                  data-testid={`med-tile-${m.name}`}
+                >
+                  {/* The same printed strip as the Today card: the name is the first thing you read. */}
+                  <div className={`label-head med-tile-head ${stamped === m.id ? 'stamped' : ''}`}>
+                    <span className="label-name"><span className="hl">{m.name}</span></span>
+                    <span className="label-dose">
+                      <span className="nw">
+                        {m.form && m.form !== 'other' && <Icon name={m.form} className="kind-ic" />}
+                        {m.dose_amount}{'\u00a0'}{m.dose_unit}
+                      </span>
+                      {m.purpose && <span> · {purposeText(m.purpose)}</span>}
+                    </span>
+                  </div>
+                  <div className={`label-body ${editing === m.id ? '' : 'med-row'}`}>
                   {editing === m.id ? (
                     <MedicationForm
                       initial={m}
@@ -551,40 +572,31 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
                       onSubmit={async (input) => {
                         await saveMedication(gid, input, m.id, { previous: m, byName: ctx.me.display_name });
                         setEditing(null);
+                        // The saved label presses on once, so you see which one changed.
+                        setStamped(m.id);
+                        setTimeout(() => setStamped((now) => (now === m.id ? null : now)), 700);
                       }}
                       onCancel={() => setEditing(null)}
                     />
                   ) : (
                     <>
                       <span className="med-row-text">
-                        {/* Name alone on the first line: a long name never leaves a dot at the start of a line. */}
-                        {m.name}
                         {/* Facts as picture plus value, so a sitter reading English as a second language doesn't parse a sentence. */}
                         <span className="facts-row med-facts">
-                          <span className="fact">
-                            <Icon name={m.form && m.form !== 'other' ? m.form : 'medicines'} />
-                            <b>{`${m.dose_amount}\u00a0${m.dose_unit}`}</b>
-                          </span>
-                          {m.emergency && !after && (
-                            <span className="fact"><Icon name="notice" />Emergency</span>
-                          )}
                           {m.interval_hours != null && !m.emergency && (
                             <span className="fact"><Icon name="today" />Every {m.interval_hours}{'\u00a0'}h</span>
                           )}
                           {m.max_doses_per_day != null && (
                             <span className="fact"><Icon name="given" />Up to {m.max_doses_per_day} a day</span>
                           )}
-                          {m.place && (m.emergency || after) && (
+                          {m.place && (
                             <span className="fact"><Icon name="place" />{m.place}</span>
-                          )}
-                          {m.expires && !after && (
-                            <span className="fact"><Icon name="expiry" />{formatExpiry(m.expires)}</span>
                           )}
                           {m.archived && (
                             <span className="fact"><Icon name="hide" />Hidden</span>
                           )}
                         </span>
-                        {after && (m.emergency || m.expires) && (() => {
+                        {(m.emergency || m.expires) && (() => {
                           // In date, in place: the expiry reads first, amber from 60 days before.
                           const r = readiness(m.expires, clock.now());
                           return (
@@ -612,20 +624,21 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
                       )}
                     </>
                   )}
+                  </div>
                 </li>
             );
             const mine = snap.medications.filter((m) => m.patient_id === p.id);
             // On the Medicines tab, emergency medicines sit in their own group, as on Today.
-            if (!after) return <ul className="list">{mine.map(row)}</ul>;
+            if (!after) return <ul className="tiles">{mine.map(row)}</ul>;
             const everyday = mine.filter((m) => !m.emergency);
             const emergency = mine.filter((m) => m.emergency);
             return (
               <>
-                {everyday.length > 0 && <ul className="list">{everyday.map(row)}</ul>}
+                {everyday.length > 0 && <ul className="tiles">{everyday.map(row)}</ul>}
                 {emergency.length > 0 && (
                   <>
                     <h3 className="group-h">For emergencies</h3>
-                    <ul className="list">{emergency.map(row)}</ul>
+                    <ul className="tiles">{emergency.map(row)}</ul>
                   </>
                 )}
               </>

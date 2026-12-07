@@ -80,7 +80,7 @@ function HowItWorksSheet({ tab, onDone }: { tab: HelpTab; onDone: () => void }) 
         <h2 className="sheet-title" id="help-title">{title}</h2>
         <ol className="help-steps">
           {steps.map((s, i) => (
-            <li key={i} className="help-step">
+            <li key={i} className="help-step" style={{ ['--n' as string]: i }}>
               <span className="help-pic" aria-hidden>
                 <Icon name={s.icon} />
                 <span className="help-n">{i + 1}</span>

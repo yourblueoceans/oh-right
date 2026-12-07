@@ -1129,7 +1129,13 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
 .now-step { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; }
 .now-step + .now-step { margin-top: 16px; }
 /* The line joining the two steps runs behind the dots. */
-.now-done:has(+ .now-step)::after { content: ''; position: absolute; left: 15px; top: 36px; bottom: -16px; width: 2px; background: color-mix(in srgb, var(--brand) 35%, transparent); }
+/* The part already lived (last dose → now) is solid; the rest to the next plan time stays faint. */
+.now-track { position: absolute; left: 15px; top: 36px; bottom: -16px; width: 2px; border-radius: 1px; background: color-mix(in srgb, var(--brand) 30%, transparent); --fill: var(--share, 0); }
+.now-track::before { content: ''; position: absolute; inset: 0; border-radius: 1px; background: var(--brand); transform-origin: top; transform: scaleY(var(--fill)); }
+/* Where you are now on that line: a small dot at the end of the solid part. */
+.now-track::after { content: ''; position: absolute; left: -4px; top: calc(var(--fill) * 100% - 5px); width: 10px; height: 10px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+@property --fill { syntax: '<number>'; inherits: true; initial-value: 0; }
+.now-next.due .now-dot { z-index: 1; }
 .now-dot { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; z-index: 1; }
 .now-dot .ic { width: 18px; height: 18px; }
 .now-done .now-dot { background: var(--brand); color: var(--brand-ink); }
@@ -1148,26 +1154,63 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
 .label[data-kid] .label-head { background: color-mix(in srgb, var(--kid) 16%, var(--label-band)); }
 @media (prefers-color-scheme: dark) { .label[data-kid] .label-head { background: color-mix(in srgb, var(--kid) 17%, #1e1d1c); } }
 
-/* Welcome: the one example, a dose from the other phone landing on this one. */
+/* Welcome: the one example. Two phones side by side; a press on one lands on the other. */
 .demo { margin: 24px 0 0; }
-.demo-panel { background: var(--brand-soft); color: var(--text); border-radius: var(--radius); padding: 16px; }
-.demo-panel .now-k { margin: 0 0 4px; }
-.demo-swap { display: grid; }
-.demo-before, .demo-after { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 8px; }
+.demo p { margin: 0; }
+.demo-phones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.demo-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.demo-whose { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+.demo-whose .chip { width: 22px; height: 22px; font-size: 0.75rem; }
+.demo-phone { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); overflow-wrap: break-word; }
+.demo-med { font-weight: 800; font-size: 1rem; line-height: 1.2; }
+.demo-dose, .demo-k { color: var(--muted); font-size: 0.9rem; font-weight: 500; }
+.demo-swap { display: grid; position: relative; }
+.demo-before, .demo-after { grid-area: 1 / 1; }
 .demo-before { visibility: hidden; }
-.demo-ago { display: inline-flex; align-items: center; gap: 8px; font-size: 2.3rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
-.demo-check { width: 28px; height: 28px; color: var(--brand); }
-.demo-who { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+.demo-press { margin-top: auto; padding-top: 8px; }
+.demo-btn { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 4px 8px; border-radius: 12px; background: var(--brand); color: var(--brand-ink); font-weight: 800; font-size: 0.9rem; line-height: 1.15; text-align: center; }
+.demo-btn .ic { width: 1.1em; height: 1.1em; }
+.demo-tap { display: none; }
+.demo-land .demo-before, .demo-land .demo-after { display: flex; flex-direction: column; gap: 8px; border-radius: 10px; }
+.demo-ago { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 4px; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; }
+.demo-check { width: 1em; height: 1em; color: var(--brand); }
+.demo-who { display: flex; align-items: flex-start; gap: 8px; color: var(--muted); font-size: 0.9rem; line-height: 1.3; }
+.demo-who .chip { width: 22px; height: 22px; font-size: 0.75rem; flex: none; }
 .demo-who .who-name { color: var(--text); font-weight: 600; }
-.demo figcaption { margin-top: 8px; }
+.demo figcaption { margin-top: 12px; }
+
 @media (prefers-reduced-motion: no-preference) {
-  .demo-before { visibility: visible; animation: demo-out 420ms 1600ms var(--ease-out) forwards; }
-  .demo-after { animation: demo-in 620ms 1700ms var(--spring) backwards; }
-  .demo-check { animation: mark-in var(--t-medium) 2100ms var(--spring) backwards; }
+  /* The page comes in once: the mark is pressed on like a label, then the words, then the example. */
+  .welcome .brandmark svg { animation: stamp 640ms 60ms var(--spring) backwards; transform-origin: 50% 70%; }
+  .welcome .brandmark path { stroke-dasharray: 18; stroke-dashoffset: 18; animation: draw 380ms 380ms var(--ease-out) forwards; }
+  .welcome h1 { animation: focus-in 560ms 120ms var(--ease-out) backwards; }
+  .welcome .lead { animation: focus-in 560ms 220ms var(--ease-out) backwards; }
+  .demo-phones .demo-col { animation: focus-in 600ms 320ms var(--ease-out) backwards; }
+  .demo-phones .demo-col + .demo-col { animation-delay: 400ms; }
+
+  /* 1.2 s: Dan's thumb presses Mark as given. It gives under the finger and turns to Given. */
+  .demo-tap { display: block; position: absolute; left: 50%; top: calc(50% + 4px); width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: var(--text); opacity: 0; pointer-events: none; animation: demo-tap 700ms 1200ms var(--ease-out) both; }
+  .demo-press { animation: demo-press 420ms 1200ms var(--ease-out) both; }
+  .demo-theirs .demo-before { visibility: visible; animation: demo-gone 1ms 1330ms both; }
+  .demo-theirs .demo-after { animation: land-in 200ms 1330ms var(--ease-out) backwards; }
+  .demo-theirs .demo-after .ic path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: draw 320ms 1400ms var(--ease-out) forwards; }
+
+  /* 2.3 s, "in seconds": the old answer lifts away and Dan's dose lands, with the same soft
+     green wash a real record from another phone gets in the app. */
+  .demo-yours .demo-before { visibility: visible; animation: demo-out 380ms 2300ms var(--ease-in) forwards; }
+  .demo-yours .demo-after { animation: demo-in 640ms 2420ms var(--spring) backwards, demo-wash 2200ms 2420ms var(--ease-out); }
+  .demo-yours .demo-check path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: draw 420ms 2800ms var(--ease-out) forwards; }
+  .demo-yours .demo-after .chip { animation: tag-in var(--t-medium) 2560ms var(--spring) backwards; }
 }
+@keyframes demo-tap { 0% { opacity: 0; transform: scale(0.5); } 18% { opacity: 0.16; transform: scale(0.8); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes demo-press { 0% { transform: scale(1); } 26% { transform: scale(0.94); } 100% { transform: scale(1); } }
+/* "Loading…" waits a moment before showing, so a fast open never flashes it. A delay, not motion. */
+.loading-text { animation: late-show 1ms 900ms both; }
+@keyframes late-show { from { visibility: hidden; } to { visibility: visible; } }
+@keyframes demo-wash { 0%, 55% { background-color: var(--wash); box-shadow: 0 0 0 6px var(--wash); } 100% { background-color: transparent; box-shadow: 0 0 0 6px transparent; } }
+@keyframes demo-gone { to { visibility: hidden; opacity: 0; } }
 @keyframes demo-out { to { opacity: 0; transform: translateY(-12px); visibility: hidden; } }
 @keyframes demo-in { from { opacity: 0; transform: translateY(16px); } }
-@media (prefers-color-scheme: dark) { .demo-check { color: var(--brand); } }
 /* On a tinted strip the strength line needs a touch more ink to keep 4.5:1. */
 .label[data-kid] .label-dose { color: color-mix(in srgb, var(--muted) 70%, var(--text)); }
 

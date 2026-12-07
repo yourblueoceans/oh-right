@@ -73,7 +73,9 @@ Firebase 콘솔 → **Firestore Database → 데이터 → `feedback`**. 앱에�
 ### 사용량 확인 (Spark 한도)
 
 Firebase 콘솔 → **Firestore Database → 사용량** 탭. 하루 읽기 50,000회, 쓰기 20,000회를 넘으면
-[그 달 남은 기간 동안 해당 기능이 꺼집니다](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans).
+그날 남은 시간 동안 읽기·쓰기가 거부되고, 한도는
+[태평양 시간 자정쯤(한국 시간 오후 4~5시) 다시 채워집니다](https://firebase.google.com/docs/firestore/quotas).
+새벽에 기록을 못 하는 몇 시간이 생길 수 있다는 뜻이므로, 한도에 닿기 전에 줄이는 것이 중요합니다.
 읽기의 대부분은 앱을 열 때 기록 300건을 구독하는 데서 나옵니다. 하루 읽기가 25,000회(절반)를 넘기 시작하면
 구독 범위를 줄이는 작업을 먼저 합니다.
 

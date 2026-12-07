@@ -1,6 +1,6 @@
 # Oh Right! 1차 프로토타입 명세서 v0.1
 
-> 이 파일은 2026-11-26 기준 사본입니다. 최신본은 원본 명세서 문서(Claude Docs)를 기준으로 합니다.
+> 이 파일은 2026-11-26 기준 사본입니다. 이후 바뀐 구조·데이터·권한은 [ARCHITECTURE.md](ARCHITECTURE.md), [DATA_MODEL.md](DATA_MODEL.md), [PERMISSIONS.md](PERMISSIONS.md)를 기준으로 합니다.
 
 ## 개요
 

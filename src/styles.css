@@ -1173,7 +1173,8 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
 
 /* Facts read by icon and value, not by grammar: "✓ 2 doses  ◷ Dec 6, 2:44 PM  (S) Suhlution". */
 .facts-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; color: var(--muted); font-size: 0.95rem; font-weight: 500; }
-.fact { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.fact { display: inline-flex; align-items: flex-start; gap: 4px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.fact .ic, .fact .chip { margin-top: 0.15em; }
 .fact .ic { width: 1.1em; height: 1.1em; flex: none; }
 .fact b { color: var(--text); font-weight: 600; }
 .fact-ok .ic { color: var(--brand); }

@@ -1354,3 +1354,28 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
   .guide-page .guide-sheet .label[data-kid] .label-head { background: color-mix(in srgb, var(--kid) 16%, var(--label-band)); }
 }
 .guide-facts:empty { display: none; }
+
+/* Two or more children: each child's list sits in its own lightly tinted area, so whose medicines
+   these are reads from across the room. A wash, not a card: no border, no shadow. */
+.kid-group {
+  background: color-mix(in srgb, var(--kid) 9%, var(--bg));
+  border-radius: calc(var(--radius) + 4px); padding: 8px 12px 4px; margin: 0 -12px 24px;
+}
+.kid-group .child-h { margin-bottom: 8px; }
+.kid-group[data-folded] { padding-bottom: 8px; }
+.kid-group .label, .kid-group .tiles > .label, .kid-group .handoff-link { box-shadow: 0 1px 2px rgba(24, 33, 29, 0.06); }
+@media (prefers-color-scheme: dark) {
+  .kid-group { background: color-mix(in srgb, var(--kid) 12%, var(--bg)); }
+}
+@media print { .kid-group { background: none; padding: 0; margin: 0 0 16px; } }
+/* After Next: the next one or two plan times, small, so you can see the order is real. */
+.now-then { list-style: none; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid color-mix(in srgb, var(--brand) 18%, transparent); display: grid; gap: 8px; }
+.now-then li { display: flex; align-items: center; gap: 8px; font-size: 1rem; min-width: 0; }
+.now-then-time { color: var(--muted); font-weight: 500; min-width: 0; }
+.now-then-med { font-weight: 600; min-width: 0; overflow-wrap: break-word; }
+.now-then .kid { width: 22px; height: 22px; font-size: 0.75rem; border-radius: 6px; flex: none; }
+.now-then li { align-items: flex-start; }
+.now-then .kid, .now-then-ic { margin-top: 1px; }
+.now-then-ic { width: 20px; height: 20px; color: var(--muted); flex: none; }
+.now-then-text { min-width: 0; overflow-wrap: break-word; }
+

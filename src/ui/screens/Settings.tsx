@@ -549,7 +549,12 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
         const isFolded = many && folded.has(p.id);
         const mineAll = snap.medications.filter((m) => m.patient_id === p.id);
         return (
-        <div key={p.id} className="subsection" data-folded={isFolded || undefined}>
+        <div
+          key={p.id}
+          className={`subsection ${many ? 'kid-group' : ''}`}
+          data-folded={isFolded || undefined}
+          style={many ? { ['--kid' as string]: `var(--p${childIndex(snap.patients, p.id)})` } : undefined}
+        >
           {!after && <h3>{p.display_name}</h3>}
           {many && (
             <ChildHead

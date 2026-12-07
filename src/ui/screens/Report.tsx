@@ -236,8 +236,18 @@ export function Report({ ctx }: { ctx: AppCtx }) {
                     <td className="mar-dose">
                       {e.dose_amount} {e.dose_unit}
                     </td>
-                    <td>{e.caregiver_name}</td>
-                    <td className="mar-src">{sourceLabel[e.source] ?? e.source}</td>
+                    <td>
+                      <span className="fact fact-who">
+                        <PersonChip name={e.caregiver_name} index={personIndex(snap.members, e.caregiver_id)} />
+                        {e.caregiver_name}
+                      </span>
+                    </td>
+                    <td className="mar-src">
+                      <span className="fact">
+                        <Icon name={e.source === 'nfc' ? 'nfc' : e.source === 'qr' ? 'qr' : 'phone'} />
+                        {sourceLabel[e.source] ?? e.source}
+                      </span>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -295,15 +305,31 @@ function SchoolHandoff({ handoffs, patientId }: { handoffs: Handoff[]; patientId
             {yearList(handoffs, patientId, year).map((h) => (
               <li key={h.id} data-testid="report-handoff-row">
                 <span className="report-handoff-what">{h.label}</span>
-                <span className="report-handoff-how">
-                  {h.handed ? (
-                    <>
-                      <b>{h.handed.to}</b> took it · <span className="nw">{dayClock(h.handed.atMs)}</span> · from {h.handed.by_name}
-                    </>
-                  ) : (
-                    'Not handed over'
-                  )}
-                </span>
+                {h.handed ? (
+                  <span className="facts-row">
+                    <span className="fact fact-ok">
+                      <Icon name="given" />
+                      <span>
+                        <b>{h.handed.to}</b> took it
+                      </span>
+                    </span>
+                    <span className="fact">
+                      <Icon name="today" />
+                      {dayClock(h.handed.atMs)}
+                    </span>
+                    <span className="fact">
+                      <Icon name="send" />
+                      From {h.handed.by_name}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="facts-row">
+                    <span className="fact">
+                      <Icon name="pending" />
+                      Not handed over
+                    </span>
+                  </span>
+                )}
               </li>
             ))}
           </ul>
@@ -523,16 +549,44 @@ function DayChart({ rep }: { rep: MedReport }) {
   );
 }
 
-/** The folded card's one line: "3 doses · last Dec 6, 2:10 PM by Dan", or the expiry for an EpiPen. */
-function foldLine(rep: MedReport): string {
+/**
+ * The folded card's facts, each an icon and a value rather than a sentence: how many doses,
+ * when the last one was, and who gave it. Read by the picture and the number, not the grammar.
+ */
+function FoldFacts({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
   const n = rep.given.length;
   if (rep.med.emergency) {
-    const exp = rep.med.expires ? `Expires ${formatExpiry(rep.med.expires)}` : 'Expiry not set';
-    return n ? `${exp} · used ${n} ${n === 1 ? 'time' : 'times'}` : `${exp} · not used`;
+    return (
+      <span className="facts-row">
+        <span className="fact">
+          <Icon name="expiry" />
+          {rep.med.expires ? `Expires ${formatExpiry(rep.med.expires)}` : 'Expiry not set'}
+        </span>
+        <span className="fact">
+          <Icon name={n ? 'given' : 'pending'} />
+          {n ? `Used ${n} ${n === 1 ? 'time' : 'times'}` : 'Not used'}
+        </span>
+      </span>
+    );
   }
-  if (!n) return 'No doses in this time';
+  if (!n) return <span className="facts-row"><span className="fact"><Icon name="pending" />No doses</span></span>;
   const last = rep.given.reduce((a, b) => (b.givenAtMs > a.givenAtMs ? b : a));
-  return `${n} ${n === 1 ? 'dose' : 'doses'} · last ${shortDay(last.givenAtMs)}, ${formatClock(last.givenAtMs)} by ${last.caregiver_name}`;
+  return (
+    <span className="facts-row">
+      <span className="fact">
+        <Icon name="given" />
+        {n} {n === 1 ? 'dose' : 'doses'}
+      </span>
+      <span className="fact">
+        <Icon name="today" />
+        {shortDay(last.givenAtMs)}, {formatClock(last.givenAtMs)}
+      </span>
+      <span className="fact fact-who">
+        <PersonChip name={last.caregiver_name} index={personIndex(ctx.snap.members, last.caregiver_id)} />
+        {last.caregiver_name}
+      </span>
+    </span>
+  );
 }
 
 function MedSummary({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
@@ -562,7 +616,7 @@ function MedSummary({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
           <span className="label-name">{rep.med.name}</span>
           <span className="label-dose" data-testid="report-med-summary">
             {rep.med.archived ? 'Hidden · ' : ''}
-            {foldLine(rep)}
+            <FoldFacts ctx={ctx} rep={rep} />
           </span>
           <span className="label-more" aria-hidden>
             <FoldChev open={open} />

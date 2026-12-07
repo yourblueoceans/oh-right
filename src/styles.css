@@ -3,7 +3,7 @@
  * amber only for notices. Built for a tired parent at 3 AM: big numbers, one hand.
  */
 :root {
-  --bg: #f5f3ed;
+  --bg: #efece4;
   --surface: #ffffff;
   --text: #18211d;
   --muted: #5b665f;
@@ -30,15 +30,12 @@
   --wash: rgba(30, 91, 76, 0.1);
   --ring: rgba(30, 91, 76, 0.18);
   --shadow: 0 1px 2px rgba(24, 33, 29, 0.05), 0 6px 20px rgba(24, 33, 29, 0.06);
-  --glass: rgba(245, 243, 237, 0.72);
+  --glass: rgba(239, 236, 228, 0.76);
   /* A pharmacist's highlighter on the label. */
   --marker: rgba(62, 178, 138, 0.42);
   /* The printed strip at the top of a label: the drug name sits on it, apart from everything else. */
-  --label-band: #ece8dd;
+  --label-band: #e6e0d1;
   /* The "now" block: a printed panel of ink on the paper, the one place the eye lands first. */
-  --now-bg: #18211d;
-  --now-ink: #f5f3ed;
-  --now-muted: #b9c2bc;
   color-scheme: light dark;
   font-family: 'Atkinson Hyperlegible Next Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 106.25%;
@@ -50,7 +47,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0d1110;
-    --surface: #151b19;
+    --surface: #18201d;
     --text: #e3e8e4;
     --muted: #919d97;
     --line: #27312d;
@@ -64,9 +61,6 @@
     --glass: rgba(13, 17, 16, 0.7);
     --marker: rgba(127, 195, 173, 0.34);
     --label-band: #212a27;
-    --now-bg: #1b2a25;
-    --now-ink: #e3e8e4;
-    --now-muted: #a3b0a9;
     --notice-bg: #2e2711;
     --notice-ink: #f0da98;
     --notice-bar: #c99a2e;
@@ -301,7 +295,7 @@ p.expiry-summary:not(.notice) { color: var(--muted); font-weight: 500; }
 .ready-unset { font-size: 1.05rem; font-weight: 600; color: var(--muted); }
 .card, .label {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  margin-bottom: 12px;
+  margin-bottom: 12px; box-shadow: var(--shadow);
 }
 .card { padding: 16px; }
 .label { overflow: hidden; }
@@ -313,7 +307,7 @@ p.expiry-summary:not(.notice) { color: var(--muted); font-weight: 500; }
 }
 /* Printed-label caps; wraps between words. Only a name longer than the whole line may split. */
 /* The name is read first on the card, so it is the largest text in the head (testers: "can't see the name"). */
-.label-name { grid-column: 1; font-size: 1.3rem; font-weight: 800; line-height: 1.2; letter-spacing: 0.04em; color: var(--text); text-transform: uppercase; margin: 0; min-width: 0; overflow-wrap: break-word; }
+.label-name { grid-column: 1; font-size: 1.3rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.005em; color: var(--text); margin: 0; min-width: 0; overflow-wrap: break-word; }
 .label-dose { grid-column: 1; justify-self: start; font-size: 1rem; font-weight: 500; color: var(--muted); transform-origin: left center; }
 .hl { position: relative; isolation: isolate; }
 .hl::after {
@@ -371,7 +365,7 @@ p.expiry-summary:not(.notice) { color: var(--muted); font-weight: 500; }
 .report-head h1, .report-head .report-title { font-size: 1.5rem; margin: 0 0 2px; }
 .report-range { font-weight: 600; margin: 0 0 4px; }
 .report-head { margin-bottom: 16px; }
-.report-h2 { font-size: 1rem; font-weight: 700; color: var(--text); margin: 24px 0 8px; }
+.report-h2 { font-size: 1.15rem; font-weight: 700; color: var(--text); margin: 32px 0 12px; }
 .report-day h3 { font-size: 1rem; margin: 8px 0 4px; }
 .report-day .fold-body { padding-top: 4px; }
 .mar { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
@@ -621,9 +615,11 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 .copy-row input { flex: 1; min-width: 0; font-size: 0.85rem; }
 
 /* settings */
-.section { border-top: 1px solid var(--line); padding: 16px 0; }
+.section { padding: 0; margin: 32px 0 0; }
+.section > h2 { font-size: 1.15rem; margin: 0 0 12px; }
 .subsection { margin-bottom: 8px; }
-.list { list-style: none; padding: 0; margin: 0 0 8px; }
+.list { list-style: none; margin: 0 0 8px; padding: 0 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.list > .list-row:last-child { border-bottom: 0; }
 .list-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .list-row.archived { opacity: 0.6; }
 .list-row .form { width: 100%; }
@@ -634,7 +630,8 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 .med-row-text .med-row-sub, .med-row-text .med-row-ready { font-size: 0.95rem; }
 .med-row-sub { display: block; color: var(--muted); font-size: 0.9rem; font-weight: 500; }
 .med-row .row-actions { margin-right: -12px; }
-.role { font-size: 0.85rem; color: var(--muted); }
+.role { display: inline-flex; align-items: center; gap: 4px; font-size: 0.95rem; color: var(--muted); }
+.role .ic { width: 1.05em; height: 1.05em; }
 .premium { font-size: 0.85rem; background: var(--notice-bg); color: var(--notice-ink); padding: 2px 8px; border-radius: 999px; vertical-align: middle; font-weight: 700; }
 .debug { margin-top: 24px; color: var(--muted); }
 
@@ -939,9 +936,10 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
   .handoff-btn { justify-self: start; }
   .handoff-item .btn-ghost.handoff-btn { margin: -8px 0 0 -8px; }
 }
-.report-handoff { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.report-handoff li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
-.report-handoff-what { font-weight: 600; overflow-wrap: break-word; }
+.report-handoff { list-style: none; margin: 0; padding: 0 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.report-handoff li:last-child { border-bottom: 0; }
+.report-handoff li { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.report-handoff-what { font-weight: 700; font-size: 1.05rem; overflow-wrap: break-word; }
 .report-handoff-how { color: var(--muted); font-size: 0.92rem; }
 .report-handoff-how b { color: var(--text); font-weight: 600; }
 .sheet-title + .field { margin-top: 12px; }
@@ -1123,38 +1121,44 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
 /* Narrow phones: a record's actions use the whole row, so "Undo this record" stays on one line. */
 @media (max-width: 359px) { .tl-actions { margin-left: 0; } }
 
-/* The answer before the list: last dose (anyone, any medicine) and the next plan time. */
-.now { background: var(--now-bg); color: var(--now-ink); border-radius: var(--radius); padding: 16px 16px 12px; margin: 0 0 24px; }
+/* The answer before the list: a short line of time, from the last dose (done) to the next
+   plan time (coming). Calm green paper, not a slab of ink: it reassures before it informs. */
+.now { background: var(--brand-soft); color: var(--text); border-radius: var(--radius); padding: 16px; margin: 0 0 24px; }
 .now p { margin: 0; }
-.now-k { font-size: 1rem; font-weight: 600; color: var(--now-muted); }
-.now-ago .ago { font-size: clamp(2.4rem, 11vw, 3rem); line-height: 1.05; margin: 0 0 4px; color: var(--now-ink); }
-.now-ago .ago small { font-size: 1.5rem; }
-.now-what { font-size: 1.15rem; font-weight: 800; line-height: 1.3; overflow-wrap: break-word; }
-.now-kid { font-weight: 600; color: var(--now-muted); }
-.now .who { color: var(--now-muted); margin-top: 4px; }
-.now .who-name { color: var(--now-ink); }
-.now-next { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px !important; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--now-ink) 18%, transparent); color: var(--now-muted); font-size: 1rem; }
-.now-next b { color: var(--now-ink); font-weight: 800; }
-.now-next-med { display: block; color: var(--now-muted); }
-.now-next .next-ic { flex: none; width: 1.1em; height: 1.1em; margin-top: 0.15em; }
-.now-next.due b { color: var(--notice-bg); }
-@media (prefers-color-scheme: dark) { .now-next.due b { color: var(--notice-ink); } }
-
+.now-line { list-style: none; margin: 0; padding: 0; }
+.now-step { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; }
+.now-step + .now-step { margin-top: 16px; }
+/* The line joining the two steps runs behind the dots. */
+.now-done:has(+ .now-step)::after { content: ''; position: absolute; left: 15px; top: 36px; bottom: -16px; width: 2px; background: color-mix(in srgb, var(--brand) 35%, transparent); }
+.now-dot { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; z-index: 1; }
+.now-dot .ic { width: 18px; height: 18px; }
+.now-done .now-dot { background: var(--brand); color: var(--brand-ink); }
+.now-next .now-dot { background: var(--surface); color: var(--brand); box-shadow: inset 0 0 0 2px var(--brand); }
+.now-next.due .now-dot { background: var(--notice-bg); color: var(--notice-ink); box-shadow: inset 0 0 0 2px var(--notice-bar); }
+.now-body { min-width: 0; padding-top: 4px; }
+.now-k { font-size: 1rem; font-weight: 600; color: var(--muted); }
+.now-next.due .now-k { color: var(--notice-ink); background: var(--notice-bg); border-radius: 6px; padding: 0 8px; margin-left: -8px; justify-self: start; display: inline-block; }
+.now-ago .ago { font-size: clamp(2.2rem, 10vw, 2.6rem); line-height: 1.05; margin: 0 0 4px; color: var(--text); }
+.now-ago .ago small { font-size: 1.3rem; }
+.now-when { font-size: 1.5rem; font-weight: 800; line-height: 1.2; margin: 0 0 4px !important; }
+.now-what { display: flex; align-items: center; gap: 8px; font-size: 1.1rem; font-weight: 700; line-height: 1.3; overflow-wrap: break-word; }
+.now-what .kid { flex: none; }
+.now-who { margin-top: 4px; }
 /* Whose medicine, before the name: the child's color tints the printed strip. */
 .label[data-kid] .label-head { background: color-mix(in srgb, var(--kid) 16%, var(--label-band)); }
 @media (prefers-color-scheme: dark) { .label[data-kid] .label-head { background: color-mix(in srgb, var(--kid) 17%, #1e1d1c); } }
 
 /* Welcome: the one example, a dose from the other phone landing on this one. */
 .demo { margin: 24px 0 0; }
-.demo-panel { background: var(--now-bg); color: var(--now-ink); border-radius: var(--radius); padding: 16px; }
+.demo-panel { background: var(--brand-soft); color: var(--text); border-radius: var(--radius); padding: 16px; }
 .demo-panel .now-k { margin: 0 0 4px; }
 .demo-swap { display: grid; }
 .demo-before, .demo-after { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 8px; }
 .demo-before { visibility: hidden; }
 .demo-ago { display: inline-flex; align-items: center; gap: 8px; font-size: 2.3rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
-.demo-check { width: 28px; height: 28px; color: var(--toast-action); }
-.demo-who { display: inline-flex; align-items: center; gap: 8px; color: var(--now-muted); }
-.demo-who .who-name { color: var(--now-ink); font-weight: 600; }
+.demo-check { width: 28px; height: 28px; color: var(--brand); }
+.demo-who { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+.demo-who .who-name { color: var(--text); font-weight: 600; }
 .demo figcaption { margin-top: 8px; }
 @media (prefers-reduced-motion: no-preference) {
   .demo-before { visibility: visible; animation: demo-out 420ms 1600ms var(--ease-out) forwards; }
@@ -1166,3 +1170,27 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
 @media (prefers-color-scheme: dark) { .demo-check { color: var(--brand); } }
 /* On a tinted strip the strength line needs a touch more ink to keep 4.5:1. */
 .label[data-kid] .label-dose { color: color-mix(in srgb, var(--muted) 70%, var(--text)); }
+
+/* Facts read by icon and value, not by grammar: "✓ 2 doses  ◷ Dec 6, 2:44 PM  (S) Suhlution". */
+.facts-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; color: var(--muted); font-size: 0.95rem; font-weight: 500; }
+.fact { display: inline-flex; align-items: flex-start; gap: 4px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.fact .ic, .fact .chip { margin-top: 0.15em; }
+.fact .ic { width: 1.1em; height: 1.1em; flex: none; }
+.fact b { color: var(--text); font-weight: 600; }
+.fact-ok .ic { color: var(--brand); }
+.fact-who { color: var(--text); font-weight: 600; }
+.fact .chip { width: 22px; height: 22px; font-size: 0.75rem; }
+.label-dose .facts-row { margin-top: 4px; }
+/* A day's records sit on one surface, apart from the day headings around them. */
+.report-day .mar { border-collapse: separate; border-spacing: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.mar td:first-child, .mar th:first-child { padding-left: 16px; }
+.mar td:last-child, .mar th:last-child { padding-right: 16px; }
+.mar tr:last-child td { border-bottom: 0; }
+@media screen and (max-width: 380px) {
+  .mar tr { padding: 12px 16px; }
+  .mar td:first-child, .mar td:last-child { padding: 0; }
+  .mar tr:last-child { border-bottom: 0; }
+}
+
+.today-count { display: inline-flex; align-items: center; gap: 4px; }
+.today-count .count-ic { width: 1.05em; height: 1.05em; flex: none; }

@@ -27,14 +27,22 @@ landing page.
 - Plain American English, sentence case in copy, buttons and headings. Same word for the same thing everywhere ("care team", never "care group").
 
 ### The pharmacy label is our one signature
-Inside a medicine card (home and report), the drug name and short field labels
-(`LAST GIVEN`, `PLAN`, `GIVEN BY`, `DOSE TIMES`) are printed-label caps: 800 weight,
-0.05–0.06em tracking, muted ink for labels. That's what makes it look like a label and
-not a template. Use caps nowhere else: not on screen headings, chips, buttons or a
-child's name. The card head sits on its own printed strip (`--label-band`) with the name at 1.3rem, so the name never blends into the dose time under it. It is always two lines, name then strength, with a `›` at the
+Inside a medicine card (home and report), the drug name is 800 weight in its own case
+("Amoxicillin", not "AMOXICILLIN"): capitals hide a word's shape, which slows grandparents
+and caregivers reading English as a second language. Short field labels (`PLAN`, `EXPIRES`,
+`KEPT AT`) stay printed-label caps: 0.05–0.06em tracking, muted ink. Use caps nowhere else:
+not on screen headings, chips, buttons or a child's name. The card head sits on its own printed strip (`--label-band`) with the name at 1.3rem, so the name never blends into the dose time under it. It is always two lines, name then strength, with a `›` at the
 right across both, so every card lines up whatever the name length. The head opens the
 medicine's details (plan, reminder, Edit); the home card itself shows only the last
-dose, who gave it, today's count and next time, and one Log dose button. Log dose is a tonal button (`btn-tonal`); the solid green is kept for Mark as given, the step that records. The printed strip takes a light tint of the child's color (picked from six named swatches, never color alone), so whose medicine it is reads before the name. With two or more medicines, Today opens with one "now" panel of ink: the last dose anyone gave, by whom, and the next plan time. It is the one big-number block; don't add another. Emergency medicines (EpiPen, rescue inhaler) sit under "For emergencies" and answer "in date, in place" instead: expiry month, where it's kept, and a recent use as big as a dose.
+dose, who gave it, today's count and next time, and one Log dose button. Log dose is a tonal button (`btn-tonal`); the solid green is kept for Mark as given, the step that records. The printed strip takes a light tint of the child's color (picked from six named swatches, never color alone), so whose medicine it is reads before the name. With two or more medicines, Today opens with one "now" panel on soft green: a short line of time from the last dose anyone gave (filled check, by whom) to the next plan time (open clock), each with the child's badge. Never a black slab. It is the one big-number block; don't add another. Emergency medicines (EpiPen, rescue inhaler) sit under "For emergencies" and answer "in date, in place" instead: expiry month, where it's kept, and a recent use as big as a dose.
+
+### Read by picture and number, not grammar
+Some caregivers read English as a second language; some are grandparents. A fact on a card
+or a list row is an icon plus a value (`✓ 2 doses`, `◷ Dec 6, 2:44 PM`, a person's circle
+plus their name), never a sentence like "2 doses · last Dec 6 by Dan". Use the plainest
+word for a state (Given, Next, Expires, Undo) and the same one everywhere. Space, not
+lines, separates areas: the page is a step darker than its cards, lists sit on their own
+surface, 32px between sections and 12px inside one.
 
 ### Copy that reads like a person wrote it
 Ban these in UI text: "Seamlessly", "Effortlessly", "Elevate", "Unlock", "Empower",

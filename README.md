@@ -2,8 +2,21 @@
 
 두 보호자가 NFC/QR 스티커 탭이나 버튼으로 투약을 기록하면 3초 안에 서로의 휴대폰 화면에 보이는 PWA(설치형 웹앱) 프로토타입입니다. 백엔드는 Firebase Cloud Firestore를 사용합니다.
 
-- 명세서: [docs/spec.md](docs/spec.md)
-- 상태: 1차 프로토타입 구현 완료, 실기기 테스트 전
+- 상태(2026-12-07): 기능을 갖춘 프로토타입, https://heyohright.web.app 에 배포. 테스터 3명과 사용성 테스트 중, 실제 가족 데이터는 받지 않음.
+- 화면: 탭 4개 Today · Medicines · History · Team. 디자인 규칙은 [CLAUDE.md](CLAUDE.md).
+
+## 문서
+
+| 문서 | 내용 |
+| --- | --- |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 서비스 구조 그림, 두 폰 동기화 순서, 폴더별 역할, 주요 결정 |
+| [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | Firestore 컬렉션, ERD, 필드와 제한 |
+| [docs/PERMISSIONS.md](docs/PERMISSIONS.md) | 관리자·도우미·팀 밖 사람 권한표 |
+| [docs/RUNBOOK.md](docs/RUNBOOK.md) | 배포·되돌리기, 관리자 자리 풀기, 사용량, 백업, 장애 대응 |
+| [docs/ACCOUNT_MIGRATION.md](docs/ACCOUNT_MIGRATION.md) | 개인 계정 → 비즈니스 계정 이전 체크리스트 |
+| [docs/spec.md](docs/spec.md) | 1차 명세서 v0.1 (2026-11-26, 이후 결정은 위 문서에) |
+
+그림은 Mermaid로 그려서 GitHub에서 바로 보입니다.
 
 ## 주의
 
@@ -15,7 +28,7 @@ Firebase는 무료 Spark 요금제로만 사용합니다. 결제 카드 등록, 
 | --- | --- |
 | `src/domain/` | 순수 로직: soft 알림(too_soon, over_daily, dose_differs, also_logged), 시간 표시, ID |
 | `src/data/repo.ts` | 저장소 계층: `recordDose`, `undoDose`, `subscribeGroup`, 초대·합류·나가기 등. 화면은 이것만 호출 |
-| `src/ui/` | 화면: Welcome, Join, Setup, Home, Confirm, Settings(초대, 도우미 스위치, 스티커 QR, Debug 패널) |
+| `src/ui/` | 화면: Welcome, Setup, Join, Move, Today(Home), Medicines, History(Report), Team(Settings), School, 스티커 |
 | `firestore.rules` | 권한 규칙. 관리자 최대 2명, 도우미는 기록만, 기록 삭제 금지, 취소는 관리자만 |
 | `tests/rules/` | 보안 규칙 테스트 (에뮬레이터) |
 | `e2e/` | 휴대폰 2대를 흉내 낸 Playwright 테스트 (에뮬레이터) |
@@ -52,7 +65,7 @@ npm run test:e2e       # 두 브라우저로 3초 동기화·오프라인·도�
 
 ## 스티커 만들기
 
-1. 앱 **Settings → Stickers**에서 약을 고르고 **Add sticker**.
+1. 앱 **Medicines** 탭 아래 **Stickers**에서 약을 고르고 **Add sticker**.
 2. **QR link**의 QR 이미지를 스티커 앞면에 인쇄합니다(**Print** 버튼). 주소 끝이 `?via=qr`입니다.
 3. **NFC link**(`?via=nfc`)를 복사해 무료 앱 "NFC Tools"로 NTAG213 스티커에 기록합니다: Write → Add a record → URL/URI → 붙여넣기 → Write → 스티커에 휴대폰 대기.
 4. 스티커 주소에는 약·아이 이름이 들어가지 않고, 그룹 멤버가 아니면 아무 정보도 보이지 않습니다.

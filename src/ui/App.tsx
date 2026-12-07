@@ -89,6 +89,19 @@ export function App() {
     measureClockOffset().catch(() => (measured.current = false));
   }, [caregiver, conn]);
 
+  // Opening the app: hold the first screen until every list has answered (from this phone's copy,
+  // usually in a fraction of a second), so Today appears whole instead of jumping as lists fill in.
+  // Never longer than 1.5 s: a slow list then fills in where it belongs.
+  const [waitedLong, setWaitedLong] = useState(false);
+  const loaded = !!snap?.loaded;
+  useEffect(() => {
+    setWaitedLong(false);
+    if (!loaded) return;
+    const t = setTimeout(() => setWaitedLong(true), 1500);
+    return () => clearTimeout(t);
+  }, [loaded, gid]);
+  const settled = !!snap && (snap.complete || snap.removed || waitedLong);
+
   const showToast = useCallback((t: ToastState) => setToast(t), []);
   const closeToast = useCallback(() => setToast(null), []);
 
@@ -122,7 +135,7 @@ export function App() {
   }
 
   if (caregiver.disclaimer_version !== DISCLAIMER_VERSION) return <ReAccept />;
-  if (!snap || !snap.loaded) return <Loading stage={!gid ? 'confirm' : 'group'} />;
+  if (!snap || !snap.loaded || !settled) return <Loading stage={!gid ? 'confirm' : 'group'} />;
   if (snap.removed) return <Removed />;
 
   const me = snap.members.find((m) => m.caregiver_id === user.uid);

@@ -800,6 +800,8 @@ export interface GroupSnapshot {
   /** True while any listener is still showing cached (possibly stale) data. */
   fromCache: boolean;
   loaded: boolean;
+  /** Every listener has answered at least once (cache or server), so the screen won't jump as lists fill in. */
+  complete: boolean;
   removed: boolean;
 }
 
@@ -919,12 +921,14 @@ export function subscribeGroup(
     handoffs: [],
     fromCache: true,
     loaded: false,
+    complete: false,
     removed: false,
   };
   const cacheFlags: Record<string, boolean> = {};
   const seen = new Set<string>();
   const emit = () => {
-    state.fromCache = Object.values(cacheFlags).some(Boolean) || Object.keys(cacheFlags).length < 7;
+    state.complete = Object.keys(cacheFlags).length >= 7;
+    state.fromCache = Object.values(cacheFlags).some(Boolean) || !state.complete;
     cb({ ...state });
   };
   const onErr = (e: unknown) => {

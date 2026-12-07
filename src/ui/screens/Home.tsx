@@ -86,7 +86,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
         leadTestId="home-sub"
       />
       <OfflineBanner conn={ctx.conn} />
-      <NowPanel ctx={ctx} meds={meds} doses={doses} now={now} />
+      <NowPanel key={playSweep ? look.key : 0} ctx={ctx} meds={meds} doses={doses} now={now} arrive={playSweep} />
 
       {meds.length === 0 && (
         <section className="empty">
@@ -131,6 +131,8 @@ export function Home({ ctx }: { ctx: AppCtx }) {
                 now={now}
                 look={look}
                 sweep={playSweep}
+                // One medicine: no "now" panel, so its card's time settles in on opening instead.
+                arrive={playSweep && meds.length === 1}
                 index={meds.indexOf(m)}
                 onLog={() => {
                   haptic(8);
@@ -204,7 +206,7 @@ function DoneMark() {
  * The answer before the list: the last thing anyone gave, and the next plan time. One place
  * the eye lands first at 3 AM; the cards below hold the detail for each medicine.
  */
-function NowPanel({ ctx, meds, doses, now }: { ctx: AppCtx; meds: Medication[]; doses: DoseEvent[]; now: number }) {
+function NowPanel({ ctx, meds, doses, now, arrive }: { ctx: AppCtx; meds: Medication[]; doses: DoseEvent[]; now: number; arrive: boolean }) {
   const { snap } = ctx;
   const ids = new Set(meds.map((m) => m.id));
   // Soonest first: a plan time that just passed, then what's coming. Recomputed every tick, so it
@@ -224,13 +226,25 @@ function NowPanel({ ctx, meds, doses, now }: { ctx: AppCtx; meds: Medication[]; 
   const upcoming = queue[0] ? { m: queue[0].med, at: queue[0].at } : null;
   const due = !!queue[0]?.due;
   const then = queue.slice(1, 3);
+  // How far along the line of time we are, from the last dose to the next plan time. A fact, not advice.
+  const span = upcoming ? upcoming.at - last.givenAtMs : 0;
+  const share = !upcoming ? 0 : due || span <= 0 ? 1 : Math.min(1, Math.max(0, (now - last.givenAtMs) / span));
   const kidBadge = (pid: string) =>
     kids ? <ChildBadge name={childName(pid)} index={childIndex(snap.patients, pid)} /> : null;
   // Two steps on one line of time: what was given (done) and what the plan says next (coming).
   return (
-    <section className="now" aria-label="Last dose and next plan time" data-testid="now-panel">
+    <section
+      className="now"
+      aria-label="Last dose and next plan time"
+      data-testid="now-panel"
+      // Opening the app (or coming back after a while): the answer is already there, and the line
+      // between the doses fills to where you are now. Once, about a second; tab switches stay still.
+      data-arrive={arrive || undefined}
+      style={{ ['--share' as string]: share.toFixed(3) }}
+    >
       <ol className="now-line">
         <li className="now-step now-done">
+          {upcoming && <span className="now-track" aria-hidden />}
           <span className="now-dot" aria-hidden>
             <Icon name="check" />
           </span>
@@ -405,6 +419,7 @@ function MedCard({
   now,
   look,
   sweep,
+  arrive,
   index,
   onLog,
   onDetails,
@@ -415,6 +430,7 @@ function MedCard({
   now: number;
   look: Look;
   sweep: boolean;
+  arrive?: boolean;
   index: number;
   onLog: () => void;
   onDetails: () => void;
@@ -446,6 +462,7 @@ function MedCard({
       data-testid={`med-card-${med.name}`}
       data-med={med.id}
       data-new={isNew || undefined}
+      data-arrive={arrive || undefined}
       data-kid={kidIndex}
       style={{ ['--i' as string]: Math.min(index, 4), ['--kid' as string]: `var(--p${kidIndex})` }}
     >

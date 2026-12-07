@@ -346,7 +346,9 @@ export function PageHead({
   titleTestId,
   leadTestId,
   className = '',
+  help,
 }: {
+  help?: ReactNode;
   team: string;
   title: string;
   lead: ReactNode;
@@ -364,7 +366,10 @@ export function PageHead({
         </p>
         <ConnPill conn={conn} />
       </div>
-      <h1 data-testid={titleTestId}>{title}</h1>
+      <div className="title-row">
+        <h1 data-testid={titleTestId}>{title}</h1>
+        {help}
+      </div>
       <p className="page-lead" data-testid={leadTestId}>{lead}</p>
     </header>
   );

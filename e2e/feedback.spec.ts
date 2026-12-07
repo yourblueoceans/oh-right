@@ -21,6 +21,6 @@ test('a tester can send feedback from Settings', async ({ page }) => {
   await expect(send).toBeDisabled();
   await page.getByTestId('feedback-text').fill("I couldn't find where to undo a dose.");
   await send.click();
-  await expect(page.getByTestId('feedback-status')).toHaveText('Sent. Thank you!');
+  await expect(page.getByTestId('feedback-status')).toHaveText('Sent. Thank you.');
   await expect(page.getByTestId('feedback-text')).toHaveValue('');
 });

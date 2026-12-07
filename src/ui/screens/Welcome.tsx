@@ -21,7 +21,7 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
       navigate('/setup', { replace: true });
     } catch (e) {
       console.error(e);
-      setError(`Couldn't create the group. Check your connection and try again. (${errorCode(e)})`);
+      setError(`Couldn't create the care team. Check your connection and try again. (${errorCode(e)})`);
     } finally {
       setBusy(false);
     }
@@ -68,7 +68,7 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
       <p className="muted">Please read this notice before you start.</p>
       <DisclaimerText />
       <DisclaimerCheck checked={ok} onChange={setOk} />
-      <Field label="Your name" hint="This is what others in your care team will see. For example, Dad, Grandma or Sam.">
+      <Field label="Your name" hint="This is what others in your care team will see. For example, Sam, Grandma or Rosa.">
         <input
           value={name}
           maxLength={20}
@@ -89,7 +89,7 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
 }
 
 /**
- * What you get, shown once: Dan logs a dose on his phone and it lands on yours. The one place
+ * What you get, shown once: Dan logs a dose on one phone and it lands on yours. The one place
  * the app shows off a little, because nobody is waiting on an answer yet.
  */
 function WelcomeDemo() {
@@ -120,7 +120,7 @@ function WelcomeDemo() {
           </div>
         </div>
       </div>
-      <figcaption className="muted small">Dan logs it on his phone. It shows on yours in seconds.</figcaption>
+      <figcaption className="muted small">Dan logs it on one phone. It shows on yours in seconds.</figcaption>
     </figure>
   );
 }

@@ -1,4 +1,5 @@
 import type { AppCtx } from '../App';
+import { HowItWorksButton } from '../components/HowItWorks';
 import { OfflineBanner, PageHead } from '../components/Common';
 import { Medicines as MedicineList, Stickers } from './Settings';
 import { HandoffLink } from './Home';
@@ -16,6 +17,7 @@ export function MedicinesTab({ ctx }: { ctx: AppCtx }) {
       <PageHead
         team={snap.group!.name}
         title="Medicines"
+        help={<HowItWorksButton tab="medicines" />}
         lead={
           single
             ? `Everything ${single.display_name} takes, where it's kept, and when it expires.`

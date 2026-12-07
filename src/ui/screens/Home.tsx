@@ -1,4 +1,5 @@
 import { purposeText } from '../../domain/use';
+import { HowItWorksButton } from '../components/HowItWorks';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { DoseEvent, Medication } from '../../domain/types';
 import { concurrentNotice, dedupeEvents, dosesToday, lastDose, nextPerPlan } from '../../domain/notices';
@@ -78,6 +79,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
       <PageHead
         team={snap.group!.name}
         title="Today"
+        help={<HowItWorksButton tab="today" />}
         lead={single ? `Who gave ${single.display_name} what, and when.` : 'Who gave what, and when.'}
         conn={ctx.conn}
         titleTestId="home-title"

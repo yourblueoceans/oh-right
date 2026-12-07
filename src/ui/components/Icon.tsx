@@ -8,6 +8,8 @@
  */
 import type { SVGProps } from 'react';
 import {
+  PhoneCall,
+  CircleHelp,
   AlarmClock,
   Check,
   CircleAlert,
@@ -121,6 +123,8 @@ const ICONS = {
   manager: ShieldCheck,
   helper: HandHelping,
   pending: CircleDashed,
+  help: CircleHelp,
+  call: PhoneCall,
   // Kinds of medicine, in the order of MED_FORMS.
   liquid: PillBottle,
   tablet: Pill,

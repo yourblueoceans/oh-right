@@ -1,4 +1,5 @@
 import type React from 'react';
+import { HowItWorksButton } from '../components/HowItWorks';
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
@@ -99,6 +100,7 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
       <PageHead
         team={snap.group!.name}
         title="Care team"
+        help={<HowItWorksButton tab="team" />}
         lead="Who can see and log doses, and your settings."
         conn={ctx.conn}
         titleTestId="team-title"
@@ -164,7 +166,7 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
           {group.manager_count < MAX_MANAGERS && invites.manager ? (
             <>
               <p className="muted small">
-                Send this link to the other person who manages care. Up to {MAX_MANAGERS} managers per group.
+                Send this link to the other person who manages care. Up to {MAX_MANAGERS} managers per care team.
               </p>
               <CopyRow value={inviteUrl(invites.manager)} testId="manager-invite" />
               <button className="btn btn-ghost btn-sm" onClick={run(() => regenerateManagerInvite(group, invites))}>
@@ -174,7 +176,7 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
             </>
           ) : (
             <p className="muted" data-testid="managers-full">
-              This group has {MAX_MANAGERS} managers, the maximum.
+              This care team has {MAX_MANAGERS} managers, the maximum.
             </p>
           )}
         </section>
@@ -204,6 +206,25 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
       <MyName ctx={ctx} />
       <MoveDevice ctx={ctx} />
       <Feedback ctx={ctx} />
+
+      <section className="section">
+        <h2>Need help now</h2>
+        {/* Tap to call: a sitter or grandparent shouldn't have to find the number. */}
+        <ul className="list call-list">
+          <li>
+            <a className="call-row" href="tel:911" data-testid="call-911">
+              <span className="call-ic"><Icon name="call" /></span>
+              <span className="call-text"><b>Emergency</b><span>911</span></span>
+            </a>
+          </li>
+          <li>
+            <a className="call-row" href="tel:18002221222" data-testid="call-poison">
+              <span className="call-ic"><Icon name="call" /></span>
+              <span className="call-text"><b>Poison Control</b><span>1-800-222-1222</span></span>
+            </a>
+          </li>
+        </ul>
+      </section>
 
       <section className="section">
         <h2>About Oh Right!</h2>
@@ -248,11 +269,12 @@ function MoveDevice({ ctx }: { ctx: AppCtx }) {
   }, [link]);
   return (
     <section className="section">
-      <h2>Use Oh Right! on another phone or browser</h2>
-      <p className="muted small">
-        Each browser keeps its own sign-in. Safari and the home-screen app count as different browsers. To keep your place
-        as {ctx.me.display_name}, open a move link there instead of a new invite.
-      </p>
+      <h2>Use Oh Right! on another phone</h2>
+      <div className="panel">
+      <ul className="tips">
+        <li><Icon name="check" />Keeps your name, {ctx.me.display_name}, and your place on the team.</li>
+        <li><Icon name="notice" />Safari and the home-screen app count as two browsers. Use a move link, not a new invite.</li>
+      </ul>
       {!link ? (
         <button
           className="btn btn-secondary"
@@ -279,13 +301,14 @@ function MoveDevice({ ctx }: { ctx: AppCtx }) {
         <>
           <p className="small">
             Open this on the new phone or browser within {TRANSFER_MINUTES} minutes. It works once. After that, this browser
-            is signed out of the group. Don't send it to anyone else.
+            is signed out of the care team. Don't send it to anyone else.
           </p>
           {qr && <img className="qr" src={qr} alt="QR code for the move link" />}
           <CopyRow value={link} testId="move-link" />
         </>
       )}
       {error && <p className="error">{error}</p>}
+      </div>
     </section>
   );
 }
@@ -297,7 +320,7 @@ function MyName({ ctx }: { ctx: AppCtx }) {
   return (
     <section className="section">
       <h2>Your name</h2>
-      <div className="copy-row">
+      <div className="copy-row panel">
         <input value={name} maxLength={20} onChange={(e) => setName(e.target.value)} aria-label="Your name" />
         <button
           className="btn btn-secondary btn-sm"
@@ -536,25 +559,37 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
                       <span className="med-row-text">
                         {/* Name alone on the first line: a long name never leaves a dot at the start of a line. */}
                         {m.name}
-                        <span className="med-row-sub">
-                          {[
-                            `${m.dose_amount}\u00a0${m.dose_unit}`,
-                            m.emergency && !after ? 'emergency' : null,
-                            m.interval_hours != null && !m.emergency ? `every ${m.interval_hours} h` : null,
-                            m.max_doses_per_day != null ? `up to ${m.max_doses_per_day} a day` : null,
-                            m.expires && !after ? `expires ${formatExpiry(m.expires)}` : null,
-                            m.place && (m.emergency || after) ? `kept at ${m.place}` : null,
-                            m.archived ? 'hidden' : null,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')
-                            .replace(/^./, (c) => c.toUpperCase())}
+                        {/* Facts as picture plus value, so a sitter reading English as a second language doesn't parse a sentence. */}
+                        <span className="facts-row med-facts">
+                          <span className="fact">
+                            <Icon name={m.form && m.form !== 'other' ? m.form : 'medicines'} />
+                            <b>{`${m.dose_amount}\u00a0${m.dose_unit}`}</b>
+                          </span>
+                          {m.emergency && !after && (
+                            <span className="fact"><Icon name="notice" />Emergency</span>
+                          )}
+                          {m.interval_hours != null && !m.emergency && (
+                            <span className="fact"><Icon name="today" />Every {m.interval_hours}{'\u00a0'}h</span>
+                          )}
+                          {m.max_doses_per_day != null && (
+                            <span className="fact"><Icon name="given" />Up to {m.max_doses_per_day} a day</span>
+                          )}
+                          {m.place && (m.emergency || after) && (
+                            <span className="fact"><Icon name="place" />{m.place}</span>
+                          )}
+                          {m.expires && !after && (
+                            <span className="fact"><Icon name="expiry" />{formatExpiry(m.expires)}</span>
+                          )}
+                          {m.archived && (
+                            <span className="fact"><Icon name="hide" />Hidden</span>
+                          )}
                         </span>
                         {after && (m.emergency || m.expires) && (() => {
                           // In date, in place: the expiry reads first, amber from 60 days before.
                           const r = readiness(m.expires, clock.now());
                           return (
                             <span className={`med-row-ready ready-${r.state}`} data-testid="medicines-ready">
+                              <Icon name={r.state === 'ok' ? 'expiry' : 'notice'} />
                               {r.text}
                             </span>
                           );
@@ -663,13 +698,20 @@ export function Stickers({ ctx }: { ctx: AppCtx }) {
   return (
     <section className="section">
       <h2>Stickers</h2>
-      <p className="muted small">Each sticker opens one medicine. Write the NFC link to the tag and print the QR on its front.</p>
-      <ul className="list" data-testid="stickers">
+      <p className="facts-row sticker-how">
+        <span className="fact"><Icon name="nfc" />Tap the tag to log</span>
+        <span className="fact"><Icon name="qr" />Or scan its QR</span>
+      </p>
+      <ul className="list" data-testid="stickers" hidden={snap.stickers.length === 0}>
         {snap.stickers.map((s) => (
           <li key={s.id} className="list-row">
-            <span>
-              {medName(s.medication_id)}
-              {s.label ? ` · ${s.label}` : ''}
+            <span className="sticker-row-text">
+              <span className="sticker-med">{medName(s.medication_id)}</span>
+              {s.label && (
+                <span className="facts-row">
+                  <span className="fact"><Icon name="place" />{s.label}</span>
+                </span>
+              )}
             </span>
             <span className="row-actions">
               <button className="btn btn-secondary btn-sm" onClick={() => setShowing(s)} data-testid="show-sticker">
@@ -687,7 +729,7 @@ export function Stickers({ ctx }: { ctx: AppCtx }) {
         ))}
       </ul>
       {isManager && meds.length > 0 && (
-        <div className="form">
+        <div className="form panel">
           <div className="row">
             <Field label="Medicine">
               <select value={medId} onChange={(e) => setMedId(e.target.value)} data-testid="sticker-med">
@@ -831,7 +873,8 @@ function Feedback({ ctx }: { ctx: AppCtx }) {
   return (
     <section className="section feedback" data-testid="feedback">
       <h2>Trying out Oh Right?</h2>
-      <p className="muted small">Tell us what was confusing, slow or missing. Your name and phone model are sent with it.</p>
+      <div className="panel">
+      <p className="feedback-ask">What was confusing, slow or missing?</p>
       <textarea
         value={text}
         maxLength={2000}
@@ -850,8 +893,10 @@ function Feedback({ ctx }: { ctx: AppCtx }) {
           Send
         </button>
         <span className="small muted" role="status" data-testid="feedback-status">
-          {state === 'sent' ? 'Sent. Thank you!' : state === 'error' ? "Couldn't send. Try again." : ''}
+          {state === 'sent' ? 'Sent. Thank you.' : state === 'error' ? "Couldn't send. Try again." : ''}
         </span>
+      </div>
+      <p className="muted small feedback-note">Your name and phone model are sent with it.</p>
       </div>
     </section>
   );

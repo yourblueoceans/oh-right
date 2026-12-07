@@ -49,7 +49,7 @@ export function School({ ctx, search }: { ctx: AppCtx; search: string }) {
     console.error(e);
     ctx.showToast({
       key: Date.now(),
-      text: isPermissionDenied(e) ? "That change wasn't accepted. You may no longer be in this group." : "That change couldn't be saved.",
+      text: isPermissionDenied(e) ? "That change wasn't accepted. You may no longer be on this care team." : "That change couldn't be saved.",
     });
   };
   const add = (items: Suggestion[]) => {

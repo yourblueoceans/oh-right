@@ -12,6 +12,7 @@ import {
 import type { Caregiver, Member } from '../domain/types';
 import { DISCLAIMER_VERSION } from '../config';
 import { navigate, useRoute } from './router';
+import { SitterGuide } from './screens/SitterGuide';
 import { useConnection, type ConnState } from './hooks';
 import { Welcome } from './screens/Welcome';
 import { Join } from './screens/Join';
@@ -149,6 +150,9 @@ export function App() {
     case 'team':
       screen = <Settings ctx={ctx} />;
       break;
+    case 'sitter':
+      screen = <SitterGuide ctx={ctx} />;
+      break;
     case 'report':
       screen = <Report ctx={ctx} />;
       break;
@@ -173,7 +177,7 @@ export function App() {
       ? 'medicines'
       : route.name === 'report'
         ? 'history'
-        : route.name === 'team'
+        : route.name === 'team' || route.name === 'sitter'
           ? 'team'
           : route.name === 'home' || route.name === 'root'
             ? 'today'

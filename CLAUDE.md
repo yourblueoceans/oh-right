@@ -70,8 +70,8 @@ More than one child: each child's heading has a rounded-square initial badge (ca
 
 Four tabs at the bottom, icon plus one word: **Today** (dose cards, emergency cards, today's records),
 **Medicines** (every medicine for each child: add, edit, hide; emergency expiry and place;
-School handoff; stickers), **History** (the report), **Team** (care team, invites, your name, another
-phone, feedback, about, leave). A tab navigates, it never acts: "Log dose" and "Add a medicine" are
+School handoff; stickers), **History** (the report), **Team** (care team, invites, the printable Sitter guide, your name, another
+phone, feedback, need-help-now numbers, about, leave). A tab navigates, it never acts: "Log dose" and "Add a medicine" are
 buttons on a screen, not tabs (Apple HIG). Switching tabs doesn't slide; pushing into a page under a
 tab (School handoff) does, with a Back button. Sheets cover the bar. A sticker tap, first setup and
 joining have no bar. Don't add a fifth tab; a new area goes inside one of the four.

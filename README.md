@@ -1,22 +1,22 @@
 # Oh Right!
 
-두 보호자가 NFC/QR 스티커 탭이나 버튼으로 투약을 기록하면 3초 안에 서로의 휴대폰 화면에 보이는 PWA(설치형 웹앱) 프로토타입입니다. 백엔드는 Firebase Cloud Firestore를 사용합니다.
+보호자 한 명이 버튼이나 NFC·QR 스티커로 투약을 기록하면 3초 안에 다른 보호자 폰에도 뜨는 PWA(설치형 웹앱) 프로토타입입니다. 백엔드는 Firebase Cloud Firestore입니다.
 
-- 상태(2026-12-07): 기능을 갖춘 프로토타입, https://heyohright.web.app 에 배포. 테스터 3명과 사용성 테스트 중, 실제 가족 데이터는 받지 않음.
-- 화면: 탭 4개 Today · Medicines · History · Team. 디자인 규칙은 [CLAUDE.md](CLAUDE.md).
+- 상태(2026-12-08): 주요 기능이 들어간 프로토타입으로 https://heyohright.web.app 에 배포돼 있습니다. 테스터 3명과 사용성 테스트 중이고, 실제 가족 데이터는 아직 받지 않습니다.
+- 화면: 아래쪽 탭 4개(Today, Medicines, History, Team). 디자인 규칙은 [CLAUDE.md](CLAUDE.md)에 있습니다.
 
 ## 문서
 
 | 문서 | 내용 |
 | --- | --- |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 서비스 구조 그림, 두 폰 동기화 순서, 폴더별 역할, 주요 결정 |
-| [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | Firestore 컬렉션, ERD, 필드와 제한 |
-| [docs/PERMISSIONS.md](docs/PERMISSIONS.md) | 관리자·도우미·팀 밖 사람 권한표 |
-| [docs/RUNBOOK.md](docs/RUNBOOK.md) | 배포·되돌리기, 관리자 자리 풀기, 사용량, 백업, 장애 대응 |
-| [docs/ACCOUNT_MIGRATION.md](docs/ACCOUNT_MIGRATION.md) | 개인 계정 → 비즈니스 계정 이전 체크리스트 |
-| [docs/spec.md](docs/spec.md) | 1차 명세서 v0.1 (2026-11-26, 이후 결정은 위 문서에) |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 전체 구성도, 두 폰 사이 기록 전달 과정, 폴더 구성, 이렇게 정한 이유 |
+| [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | Firestore 컬렉션, 관계도(ERD), 컬렉션별 필드와 제한 |
+| [docs/PERMISSIONS.md](docs/PERMISSIONS.md) | 관리자, 도우미, 팀 밖 사람이 할 수 있는 일 |
+| [docs/RUNBOOK.md](docs/RUNBOOK.md) | 배포와 되돌리기, 관리자 자리 풀기, 사용량, 백업, 장애 대응 |
+| [docs/ACCOUNT_MIGRATION.md](docs/ACCOUNT_MIGRATION.md) | 개인 계정에서 비즈니스 계정으로 옮기는 체크리스트 |
+| [docs/spec.md](docs/spec.md) | 1차 명세서 v0.1 (2026-11-26). 그 뒤에 바뀐 내용은 위 문서들에 있음 |
 
-그림은 Mermaid로 그려서 GitHub에서 바로 보입니다.
+그림은 Mermaid로 그려서 GitHub에서 바로 그림으로 보입니다.
 
 ## 주의
 

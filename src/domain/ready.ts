@@ -49,5 +49,23 @@ export function readiness(expires: string, now: number): Ready {
   if (end <= now) return { state: 'expired', text: `Expired ${label}`, daysLeft: null };
   const daysLeft = Math.ceil((end - now) / DAY_MS);
   if (daysLeft <= EXPIRY_SOON_DAYS) return { state: 'soon', text: `Expires ${label}`, daysLeft };
-  return { state: 'ok', text: `In date until ${label}`, daysLeft: null };
+  // "Expires Mar 2028" reads more naturally than "In date until" (tester 12-08), and it is the same word
+  // as the amber state; the color and the picture say which one it is.
+  return { state: 'ok', text: `Expires ${label}`, daysLeft: null };
+}
+
+/**
+ * How many emergency pens or inhalers are left where they're kept: the last count a parent saved,
+ * minus every use logged after it (by when it was logged; undone uses don't count). Null when nobody counted.
+ * Never below zero. Uses come from the recent records the app holds (the newest 300).
+ */
+export function onHandLeft(
+  med: { id: string; on_hand: number | null; on_hand_at_ms: number | null },
+  doses: { medication_id: string; status: string; givenAtMs: number; receivedAtMs: number | null }[],
+): number | null {
+  if (med.on_hand == null) return null;
+  const since = med.on_hand_at_ms ?? 0;
+  // A use counts down when it was logged after the count, even if it was logged as "earlier".
+  const used = doses.filter((d) => d.medication_id === med.id && d.status !== 'undone' && (d.receivedAtMs ?? d.givenAtMs) > since).length;
+  return Math.max(0, med.on_hand - used);
 }

@@ -25,7 +25,7 @@ import {
 import { clock } from '../../data/clock';
 import { MAX_MANAGERS } from '../../config';
 import { p95 } from '../../domain/notices';
-import { readiness } from '../../domain/ready';
+import { onHandLeft, readiness } from '../../domain/ready';
 import { purposeText } from '../../domain/use';
 import type { Medication, Sticker } from '../../domain/types';
 import { ingredientLabel } from '../../domain/types';
@@ -597,7 +597,7 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
                   <div className={`label-body ${editing === m.id ? '' : 'med-row'}`}>
                   {editing === m.id ? (
                     <MedicationForm
-                      initial={m}
+                      initial={{ ...m, on_hand: onHandLeft(m, snap.doses) }}
                       fixedPatientId={p.id}
                       submitLabel="Save"
                       onSubmit={async (input) => {
@@ -625,6 +625,11 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
                           )}
                           {m.place && (
                             <span className="fact"><Icon name="place" />{m.place}</span>
+                          )}
+                          {m.emergency && onHandLeft(m, snap.doses) != null && (
+                            <span className={`fact${onHandLeft(m, snap.doses)! <= 1 ? ' left-low' : ''}`} data-testid="medicines-left">
+                              <Icon name="onHand" />{onHandLeft(m, snap.doses)} left
+                            </span>
                           )}
                           {m.archived && (
                             <span className="fact"><Icon name="hide" />Hidden</span>
@@ -741,7 +746,14 @@ export function Stickers({ ctx }: { ctx: AppCtx }) {
   const [medId, setMedId] = useState('');
   const [label, setLabel] = useState('');
   const [showing, setShowing] = useState<Sticker | null>(null);
-  const medName = (id: string) => snap.medications.find((m) => m.id === id)?.name ?? 'Removed medicine';
+  // With two or more children a sticker says whose medicine it is, on screen and on the printed label.
+  const many = snap.patients.length > 1;
+  const childOf = (m: { patient_id: string }) => snap.patients.find((p) => p.id === m.patient_id)?.display_name ?? '';
+  const medName = (id: string) => {
+    const m = snap.medications.find((x) => x.id === id);
+    if (!m) return 'Removed medicine';
+    return many && childOf(m) ? `${m.name} · ${childOf(m)}` : m.name;
+  };
 
   return (
     <section className="section">
@@ -784,7 +796,7 @@ export function Stickers({ ctx }: { ctx: AppCtx }) {
                 <option value="">Choose…</option>
                 {meds.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.name}
+                    {medName(m.id)}
                   </option>
                 ))}
               </select>
@@ -902,8 +914,29 @@ function DebugPanel({ ctx }: { ctx: AppCtx }) {
 }
 
 /** Usability test: one box, sent straight to the team. Kept first so testers find it. */
+const FEEDBACK_DRAFT = 'ohright.feedbackDraft';
+
 function Feedback({ ctx }: { ctx: AppCtx }) {
-  const [text, setText] = useState('');
+  // The draft stays on this phone while you go try something in another tab (tester 12-08:
+  // "I can't use the app while I'm writing"). Cleared once it's sent.
+  const [text, setTextState] = useState(() => {
+    try {
+      return localStorage.getItem(FEEDBACK_DRAFT) ?? '';
+    } catch {
+      return '';
+    }
+  });
+  const setText = (v: string | ((now: string) => string)) =>
+    setTextState((now) => {
+      const next = typeof v === 'function' ? v(now) : v;
+      try {
+        if (next) localStorage.setItem(FEEDBACK_DRAFT, next);
+        else localStorage.removeItem(FEEDBACK_DRAFT);
+      } catch {
+        /* private mode: the draft just isn't kept */
+      }
+      return next;
+    });
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const trimmed = text.trim();
   async function send() {
@@ -945,7 +978,7 @@ function Feedback({ ctx }: { ctx: AppCtx }) {
           {state === 'sent' ? 'Sent. Thank you.' : state === 'error' ? "Couldn't send. Try again." : ''}
         </span>
       </div>
-      <p className="muted small feedback-note">Your name and phone model are sent with it.</p>
+      <p className="muted small feedback-note">Your draft stays here while you try things in other tabs. Your name and phone model are sent with it.</p>
       </div>
     </section>
   );

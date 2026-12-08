@@ -267,6 +267,9 @@ service cloud.firestore {
         && (!('purpose' in data()) || (data().purpose is string && data().purpose.size() <= 30))
         // Acetaminophen or ibuprofen, marked so two products with the same one are noticed.
         && (!('ingredient' in data()) || data().ingredient == null || data().ingredient in ['acetaminophen', 'ibuprofen'])
+        // Emergency medicines: how many are there, and when they were counted (uses after it count down).
+        && (!('on_hand' in data()) || data().on_hand == null || (data().on_hand is int && data().on_hand >= 0 && data().on_hand <= 50))
+        && (!('on_hand_at' in data()) || data().on_hand_at == null || data().on_hand_at is timestamp)
         // "Changed by ..." can only name the person making the change, at the time of the change.
         && (request.method == 'create'
             ? (!('last_change' in data()) || data().last_change == null)

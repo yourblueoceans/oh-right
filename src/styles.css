@@ -1806,3 +1806,16 @@ input, select, textarea { border-radius: 12px; border-color: var(--line); }
 .timeline .tl-what { position: relative; display: block; }
 .timeline .tl-what > .chip { position: absolute; left: 0; bottom: 0; width: 22px; height: 22px; font-size: 0.72rem; }
 .timeline .tl-who { display: block; padding-left: 30px; min-height: 22px; line-height: 22px; }
+/* One or no emergency pens left where they're kept: amber ink, the picture stays. */
+.left-low, .left-low b { color: var(--notice-ink); font-weight: 700; }
+.ready > .ic { width: 1em; height: 1em; }
+.row-stack { flex-direction: column; gap: 16px; }
+input[type='month'] { min-width: 0; max-width: 100%; display: block; }
+.now-kid { font-weight: 500; color: var(--muted); }
+/* A dose given in a different amount than saved: amber ink and its own picture (never color alone). */
+.dose-diff { align-self: flex-start; margin-left: -8px; display: inline-flex; align-items: center; gap: 8px; color: var(--notice-ink); background: var(--notice-bg); border-radius: 8px; padding: 2px 8px; font-size: 0.95rem; font-weight: 500; }
+.dose-diff .ic { width: 18px; height: 18px; }
+.dose-diff b { font-weight: 800; }
+.tl-dose-diff { color: var(--notice-ink); font-weight: 700; background: var(--notice-bg); border-radius: 6px; padding: 0 4px; }
+/* "Amoxicillin · Jun" on a 30 mm label: two lines rather than cut off. */
+.sticker-name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-align: center; }

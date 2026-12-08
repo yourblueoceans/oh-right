@@ -2,6 +2,7 @@ import { Icon } from './Icon';
 import { useState } from 'react';
 import type { Medication } from '../../domain/types';
 import { planDiffs } from '../../domain/plan';
+import { onHandLeft } from '../../domain/ready';
 import { medInput, saveMedication, setMedicationHidden, type MedicationInput } from '../../data/repo';
 import type { AppCtx } from '../App';
 import { MedicationForm } from './MedicationForm';
@@ -48,7 +49,8 @@ export function EditMedicine({ ctx, med, onDone }: { ctx: AppCtx; med: Medicatio
           <>
             <h2 className="sheet-title">Edit {med.name}</h2>
             <MedicationForm
-              initial={draft ? { ...med, ...draft } : med}
+              // The count shown is what's left now, so saving without touching it keeps the right number.
+              initial={draft ? { ...med, ...draft } : { ...med, on_hand: onHandLeft(med, ctx.snap.doses) }}
               fixedPatientId={med.patient_id}
               submitLabel="Next"
               onSubmit={async (input) => {

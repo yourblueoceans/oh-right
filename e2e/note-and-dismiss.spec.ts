@@ -152,7 +152,7 @@ test('an emergency medicine sits apart on home, with its expiry month and where 
     const group = p.getByTestId('emergency-group');
     await expect(group.getByTestId('med-card-EpiPen Jr')).toBeVisible();
     await expect(group.getByTestId('med-card-Amoxicillin')).toHaveCount(0);
-    await expect(group.getByTestId('card-ready')).toHaveText('In date until Mar 2099');
+    await expect(group.getByTestId('card-ready')).toHaveText('Expires Mar 2099');
     await expect(group.getByTestId('card-place')).toContainText('Kept at School');
   }
 

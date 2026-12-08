@@ -465,6 +465,8 @@ export interface MedicationInput {
   place: string;
   purpose: string;
   ingredient: Ingredient | null;
+  /** Emergency medicines: how many are there now (null: not counted). */
+  on_hand: number | null;
 }
 
 /** A medicine as the form would send it, so a change can be put back exactly as it was. */
@@ -486,6 +488,7 @@ export function medInput(m: Medication): MedicationInput {
     place: m.place,
     purpose: m.purpose,
     ingredient: m.ingredient,
+    on_hand: m.on_hand,
   };
 }
 
@@ -501,15 +504,18 @@ export async function saveMedication(
 ): Promise<string> {
   if (!id) {
     const ref = doc(collection(db, 'groups', gid, 'medications'));
-    await setDoc(ref, { ...input, group_id: gid, last_change: null });
+    await setDoc(ref, { ...input, group_id: gid, last_change: null, on_hand_at: input.on_hand == null ? null : serverTimestamp() });
     return ref.id;
   }
   const ref = doc(db, 'groups', gid, 'medications', id);
   const prev = edit?.previous;
   const changedPlan = prev ? planDiffs(prev, input).length > 0 : false;
+  // A new count starts from now: uses logged before it are already counted out.
+  const recount = !prev || prev.on_hand !== input.on_hand;
   await updateDoc(ref, {
     ...input,
     group_id: gid,
+    ...(recount ? { on_hand_at: input.on_hand == null ? null : serverTimestamp() } : {}),
     ...(changedPlan && prev
       ? {
           last_change: {
@@ -1008,6 +1014,8 @@ export function subscribeGroup(
           place: typeof d.place === 'string' ? d.place : '',
           purpose: typeof d.purpose === 'string' ? d.purpose : '',
           ingredient: d.ingredient === 'acetaminophen' || d.ingredient === 'ibuprofen' ? d.ingredient : null,
+          on_hand: Number.isInteger(d.on_hand) ? d.on_hand : null,
+          on_hand_at_ms: m.data({ serverTimestamps: 'estimate' }).on_hand_at?.toMillis?.() ?? null,
         };
       });
       // A steady order (by name) so cards don't swap places between phones or visits.

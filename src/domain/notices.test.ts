@@ -8,6 +8,8 @@ const MIN = 60_000;
 const NOW = new Date(2026, 10, 26, 15, 0, 0).getTime();
 
 const amox: Medication = {
+  on_hand: null,
+  on_hand_at_ms: null,
   id: 'amox',
   patient_id: 'mia',
   name: 'Amoxicillin',

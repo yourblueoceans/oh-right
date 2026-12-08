@@ -163,3 +163,14 @@ export function Icon({ name, className, strokeWidth }: { name: IconName; classNa
   const C = ICONS[name];
   return <C className={`ic ic-${name}${className ? ` ${className}` : ''}`} strokeWidth={strokeWidth ?? 2} aria-hidden="true" focusable="false" />;
 }
+
+/**
+ * The picture for a medicine's kind. A medicine saved as "something else", or before kinds
+ * existed, still gets one from its unit (2 drop → a drop, 2 tablet → a tablet), so every card
+ * in a list carries a picture, not only some.
+ */
+export function kindIcon(m: { form: string | null; dose_unit: string }): IconName {
+  if (m.form && m.form !== 'other' && m.form in ICONS) return m.form as IconName;
+  const byUnit: Record<string, IconName> = { mL: 'liquid', tablet: 'tablet', drop: 'drops', puff: 'inhaler', pen: 'injector', mg: 'tablet' };
+  return byUnit[m.dose_unit] ?? 'medicines';
+}

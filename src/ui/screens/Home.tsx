@@ -915,9 +915,10 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
               <div className="tl-main">
                 <span className="tl-time">{formatClock(d.givenAtMs)}</span>
                 <span className="tl-what">
+                  {/* Drawn beside the name under the medicine (CSS), but first in reading order: "Amoxicillin 5 mL · Dad". */}
                   <PersonChip name={d.caregiver_name} index={personIndex(ctx.snap.members, d.caregiver_id)} />
                   <span className="tl-text">
-                    {d.medication_name} <span className="nw">{`${d.dose_amount} ${d.dose_unit}`}</span>
+                    <span className="tl-med">{d.medication_name}</span> <span className="nw tl-dose">{`${d.dose_amount} ${d.dose_unit}`}</span>
                     <span className="vh"> · </span>
                     <span className="tl-who">
                       {d.caregiver_name}

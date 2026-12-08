@@ -15,11 +15,6 @@
   --brand: #0b6b4e;
   --brand-ink: #ffffff;
   --brand-soft: #dcefe6;
-  /* The "now" panel: the one solid block of color on Today, the first place the eye lands. */
-  --hero-bg: #0b6b4e;
-  --hero-ink: #ffffff;
-  --hero-muted: rgba(255, 255, 255, 0.84);
-  --hero-line: rgba(255, 255, 255, 0.28);
   --notice-bg: #fff3cf;
   --notice-ink: #4f3b00;
   --notice-bar: #c99212;
@@ -64,10 +59,6 @@
     --brand: #6dcfa9;
     --brand-ink: #05130e;
     --brand-soft: #16302a;
-    --hero-bg: #134a3a;
-    --hero-ink: #effaf5;
-    --hero-muted: rgba(239, 250, 245, 0.8);
-    --hero-line: rgba(239, 250, 245, 0.24);
     --wash: rgba(109, 207, 169, 0.14);
     --ring: rgba(109, 207, 169, 0.3);
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -1638,20 +1629,9 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
 .child-head .kid { width: 36px; height: 36px; border-radius: 10px; font-size: 1.05rem; }
 .child-head-name { font-size: 1.4rem; letter-spacing: -0.01em; }
 
-/* ---- "now": one solid green block, white type ---- */
-.now { background: var(--hero-bg); color: var(--hero-ink); border-radius: 24px; padding: 20px; margin: 0 0 32px; }
-.now .now-k, .now .now-then-time, .now .now-jump-ic, .now .now-then-ic { color: var(--hero-muted); }
-.now .now-ago .ago, .now .now-when, .now .now-what { color: var(--hero-ink); }
-.now .who, .now .who-name { color: var(--hero-ink); }
-.now .now-track { background: var(--hero-line); }
-.now .now-track::before, .now .now-track::after { background: var(--hero-ink); }
-.now .now-track::after { box-shadow: 0 0 0 3px var(--hero-bg); }
-.now .now-done .now-dot { background: var(--hero-ink); color: var(--hero-bg); }
-.now .now-next .now-dot { background: transparent; color: var(--hero-ink); box-shadow: inset 0 0 0 2px var(--hero-ink); }
-.now .now-next.due .now-dot { background: var(--notice-bg); color: var(--notice-ink); box-shadow: none; }
-.now .now-then { border-top-color: var(--hero-line); }
-.now .kid { box-shadow: 0 0 0 2px var(--hero-ink); }
-.now .now-jump:focus-visible { outline: 3px solid var(--hero-ink); outline-offset: 2px; }
+/* ---- "now": the soft green panel (tester 12-09: the solid green was too heavy). It stays the one
+   colored block on Today; on the new light-gray page it reads as its own surface without shouting. ---- */
+.now { border-radius: 24px; padding: 20px; margin: 0 0 32px; }
 .now-ago .ago { font-size: clamp(2.4rem, 11vw, 2.9rem); }
 
 /* ---- lists on their own surface (today's records, History days) ---- */
@@ -1710,10 +1690,9 @@ input, select, textarea { border-radius: 12px; border-color: var(--line); }
   .tabbar { background: var(--surface); }
 }
 @media (forced-colors: active) {
-  .med-ic, .info-ic, .now { border: 1px solid CanvasText; }
+  .med-ic, .info-ic { border: 1px solid CanvasText; }
 }
 @media print {
-  .now { background: none; color: inherit; border: 1px solid #999; }
   .label-body { border-top: 1px solid #999; }
 }
 .sheet-actions .btn-secondary { background: var(--brand-soft); color: var(--brand); font-weight: 800; }
@@ -1743,3 +1722,87 @@ input, select, textarea { border-radius: 12px; border-color: var(--line); }
 .label:has(.last-row.fresh) .label-body::before,
 .label.here .label-body::before { inset: 0 -16px; border-radius: 0 0 var(--radius) var(--radius); }
 @media (max-width: 359px) { .now { padding: 16px; } }
+
+/* ---------- smoother motion (12-09) ----------
+ * Testers felt the moves were quick and snappy. Apple's own sheets and pushes use a critically
+ * damped spring (no overshoot) that starts fast and settles long; these curves follow it.
+ * Shorter travel, gentler scale, less blur: the eye follows a glide, not a pop. */
+:root {
+  /* Like iOS's default spring (damping 1.0): quick start, long soft landing, no overshoot. */
+  --spring: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Slower still, for lines that fill and bars that grow. */
+  --spring-calm: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.4, 0, 0.7, 0.2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet { animation: sheet-in 560ms var(--spring) both; }
+  .sheet-backdrop { animation: backdrop-in 420ms var(--ease-out) both; }
+  .sheet-backdrop[data-state='closing'] { animation: backdrop-out 360ms var(--spring) both; }
+  .sheet-backdrop[data-state='closing'] .sheet { animation: sheet-out 360ms var(--spring) both; }
+  .toast { animation: toast-in 520ms var(--spring) both; }
+  .toast[data-state='closing'] { animation: toast-out 320ms var(--spring) both; }
+  /* Presses: a smaller give, and a slower, smooth return. */
+  .btn:not(:disabled):active, .icon-btn:active, .chip-btn:active, .purpose:active, .label-edit:active, .remind:active, .link-btn:active { transform: scale(0.975); transition-duration: 120ms; }
+  .btn, .icon-btn, .chip-btn, .purpose, .label-edit, .remind, .link-btn { transition-duration: 420ms; }
+  .tab:active { transform: scale(0.96); transition-duration: 120ms; }
+  .tab { transition: color 240ms var(--ease-out), transform 420ms var(--spring); }
+  .tab-ind { transition: transform 480ms var(--spring); }
+  .label[data-open]:not(.label-new) { animation: rise-in 820ms calc(80ms + var(--i, 0) * 60ms) var(--spring) backwards; }
+  .label[data-open].here:not(.label-new) { animation: rise-in 820ms calc(80ms + var(--i, 0) * 60ms) var(--spring) backwards, here-ring 1600ms var(--ease-out) both; }
+  .sheet-details .info-row { animation: focus-in 520ms calc(140ms + var(--n, 0) * 45ms) var(--ease-out) backwards; }
+  .sheet-details .med-ic-lg { animation: mark-in 620ms 100ms var(--spring) backwards; }
+  .label.here .med-ic, .label.look .med-ic { animation: mark-in 620ms 120ms var(--spring) backwards; }
+  .fold[data-moved] { transition: grid-template-rows 520ms var(--spring), visibility 0s; }
+  .fold[data-moved][data-open='false'] { transition: grid-template-rows 360ms var(--spring), visibility 0s 360ms; }
+  .fold-chev { transition: transform 420ms var(--spring); }
+  ::view-transition-old(root) { animation-duration: 240ms; animation-timing-function: var(--ease-in); }
+  ::view-transition-new(root) { animation-duration: 560ms; animation-timing-function: var(--spring); }
+}
+@keyframes rise-in { from { transform: translateY(12px); } }
+@keyframes focus-in { from { opacity: 0; transform: translateY(6px); filter: blur(2px); } }
+@keyframes mark-in { from { transform: scale(0.82); } }
+@keyframes tag-in { from { transform: scale(0.7); opacity: 0; } }
+@keyframes emph-pop {
+  0% { color: inherit; transform: scale(1); }
+  35% { color: var(--brand); transform: scale(1.03); }
+  100% { color: inherit; transform: scale(1); }
+}
+@keyframes stamp {
+  0% { transform: scale(1.04) rotate(-1deg); opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 16px) scale(0.98); } }
+@keyframes toast-out { to { opacity: 0; transform: translate(-50%, 8px) scale(0.99); } }
+@keyframes card-in { from { opacity: 0; transform: translateY(10px); filter: blur(2px); } }
+@keyframes in-right { from { transform: translateX(5%); opacity: 0; } }
+@keyframes in-left { from { transform: translateX(-5%); opacity: 0; } }
+
+/* ---------- today's records: medicine first, who under it ---------- */
+.timeline { --tl-indent: calc(var(--tl-col) + 12px); }
+.tl-med { font-weight: 600; }
+.tl-dose { color: var(--muted); }
+.tl-who { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 0.9rem; }
+.tl-who .chip { width: 22px; height: 22px; font-size: 0.72rem; }
+@media (max-width: 359px) { .timeline { --tl-col: 4.25rem; } }
+
+/* ---------- History time range: one segmented control (iOS), so "14 days" never splits ---------- */
+.chips-range {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px;
+  background: var(--track); border-radius: 16px;
+}
+.chips-range .chip-btn {
+  min-height: 44px; padding: 8px 4px; border: 0; border-radius: 12px; background: transparent;
+  white-space: nowrap; font-size: 0.95rem; color: var(--text);
+}
+.chips-range .chip-btn.on { background: var(--surface); color: var(--text); font-weight: 800; box-shadow: 0 1px 3px rgba(17, 26, 22, 0.12); }
+@media (prefers-color-scheme: dark) {
+  :root { --seg-on: #3d4844; }
+  .chips-range .chip-btn.on { background: var(--seg-on); box-shadow: none; }
+}
+@media (forced-colors: active) { .chips-range .chip-btn.on { outline: 3px solid Highlight; outline-offset: -3px; } }
+/* Who gave it: their circle sits at the start of the name line under the medicine, so the medicine gets the row's width. */
+.timeline .tl-what { position: relative; display: block; }
+.timeline .tl-what > .chip { position: absolute; left: 0; bottom: 0; width: 22px; height: 22px; font-size: 0.72rem; }
+.timeline .tl-who { display: block; padding-left: 30px; min-height: 22px; line-height: 22px; }

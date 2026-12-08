@@ -50,7 +50,7 @@ export function EditMedicine({ ctx, med, onDone }: { ctx: AppCtx; med: Medicatio
             <h2 className="sheet-title">Edit {med.name}</h2>
             <MedicationForm
               // The count shown is what's left now, so saving without touching it keeps the right number.
-              initial={draft ? { ...med, ...draft } : { ...med, on_hand: onHandLeft(med, ctx.snap.doses) }}
+              initial={draft ? { ...med, ...draft } : { ...med, on_hand: onHandLeft(med, ctx.snap.countedUses) }}
               fixedPatientId={med.patient_id}
               submitLabel="Next"
               onSubmit={async (input) => {

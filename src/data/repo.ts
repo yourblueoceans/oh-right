@@ -467,6 +467,11 @@ export interface MedicationInput {
   ingredient: Ingredient | null;
   /** Emergency medicines: how many are there now (null: not counted). */
   on_hand: number | null;
+  /**
+   * Only when putting a saved medicine back exactly as it was (Undo, Change back): the time its
+   * count was taken. Left out by the form, whose count is "what's there now", so it starts fresh.
+   */
+  on_hand_at_ms?: number | null;
 }
 
 /** A medicine as the form would send it, so a change can be put back exactly as it was. */
@@ -489,7 +494,18 @@ export function medInput(m: Medication): MedicationInput {
     purpose: m.purpose,
     ingredient: m.ingredient,
     on_hand: m.on_hand,
+    on_hand_at_ms: m.on_hand_at_ms,
   };
+}
+
+/**
+ * When the count was taken. The form shows what is left now and every save from it is a fresh
+ * count (so refilling back to the first number also starts over); a put-back keeps its old time.
+ */
+function onHandAt(input: MedicationInput) {
+  if (input.on_hand == null) return null;
+  if (input.on_hand_at_ms !== undefined) return input.on_hand_at_ms == null ? null : Timestamp.fromMillis(input.on_hand_at_ms);
+  return serverTimestamp();
 }
 
 /**
@@ -504,18 +520,18 @@ export async function saveMedication(
 ): Promise<string> {
   if (!id) {
     const ref = doc(collection(db, 'groups', gid, 'medications'));
-    await setDoc(ref, { ...input, group_id: gid, last_change: null, on_hand_at: input.on_hand == null ? null : serverTimestamp() });
+    const { on_hand_at_ms: _ms, ...fields } = input;
+    await setDoc(ref, { ...fields, group_id: gid, last_change: null, on_hand_at: onHandAt(input) });
     return ref.id;
   }
   const ref = doc(db, 'groups', gid, 'medications', id);
   const prev = edit?.previous;
   const changedPlan = prev ? planDiffs(prev, input).length > 0 : false;
-  // A new count starts from now: uses logged before it are already counted out.
-  const recount = !prev || prev.on_hand !== input.on_hand;
+  const { on_hand_at_ms: _ms, ...fields } = input;
   await updateDoc(ref, {
-    ...input,
+    ...fields,
     group_id: gid,
-    ...(recount ? { on_hand_at: input.on_hand == null ? null : serverTimestamp() } : {}),
+    on_hand_at: onHandAt(input),
     ...(changedPlan && prev
       ? {
           last_change: {
@@ -803,6 +819,8 @@ export interface GroupSnapshot {
   patients: Patient[];
   medications: Medication[];
   doses: DoseEvent[];
+  /** Every use of each counted emergency medicine (all time, not just the newest 300 records), so "2 left" never goes back up. */
+  countedUses: DoseEvent[];
   stickers: Sticker[];
   /** School handoff items, every school year (a handful a year). */
   handoffs: Handoff[];
@@ -926,6 +944,7 @@ export function subscribeGroup(
     patients: [],
     medications: [],
     doses: [],
+    countedUses: [],
     stickers: [],
     handoffs: [],
     fromCache: true,
@@ -1020,6 +1039,7 @@ export function subscribeGroup(
       });
       // A steady order (by name) so cards don't swap places between phones or visits.
       state.medications.sort((a, b) => a.name.localeCompare(b.name));
+      syncCounted();
       emit();
     }, onErr),
   );
@@ -1043,6 +1063,30 @@ export function subscribeGroup(
       emit();
     }, onErr),
   );
+
+  // Counted emergency medicines: one small listener each for every use ever logged (equality only,
+  // no index). Uses are rare, so this costs a few reads; the 300-record window could drop old uses.
+  const counted = new Map<string, { unsub: () => void; docs: DoseEvent[] }>();
+  function syncCounted() {
+    const want = new Set(state.medications.filter((m) => m.emergency && m.on_hand != null).map((m) => m.id));
+    for (const [id, c] of counted) if (!want.has(id)) { c.unsub(); counted.delete(id); }
+    for (const id of want) {
+      if (counted.has(id)) continue;
+      const entry = { unsub: () => {}, docs: [] as DoseEvent[] };
+      counted.set(id, entry);
+      entry.unsub = onSnapshot(
+        query(collection(db, 'groups', gid, 'doses'), where('medication_id', '==', id)),
+        (s) => {
+          entry.docs = s.docs.map(toDose);
+          state.countedUses = [...counted.values()].flatMap((c) => c.docs);
+          emit();
+        },
+        onErr,
+      );
+    }
+    state.countedUses = [...counted.values()].flatMap((c) => c.docs);
+  }
+  unsubs.push(() => counted.forEach((c) => c.unsub()));
 
   // The most recent 300 records: today's timeline plus enough history for "last dose" and
   // "every N hours" even when a medicine is given only every few days. (A time window would

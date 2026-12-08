@@ -649,7 +649,7 @@ function MedCard({
 function EmergencyStatus({ ctx, med, last, now, fresh }: { ctx: AppCtx; med: Medication; last: DoseEvent | null; now: number; fresh: boolean }) {
   const ready = readiness(med.expires, now);
   const recent = !!last && now - last.givenAtMs < 86_400_000;
-  const left = onHandLeft(med, ctx.snap.doses);
+  const left = onHandLeft(med, ctx.snap.countedUses);
   return (
     <div className={`last-row ${fresh ? 'fresh' : ''}`} data-testid="card-last" key={last?.id ?? 'none'}>
       {recent && last && (
@@ -772,8 +772,8 @@ function MedDetails({
           {med.place && (
             <li className="info-row"><span className="info-ic"><Icon name="place" /></span><span className="info-v">Kept at {med.place}</span></li>
           )}
-          {med.emergency && onHandLeft(med, doses) != null && (() => {
-            const left = onHandLeft(med, doses)!;
+          {med.emergency && onHandLeft(med, ctx.snap.countedUses) != null && (() => {
+            const left = onHandLeft(med, ctx.snap.countedUses)!;
             return (
               <li className={`info-row${left <= 1 ? ' due' : ''}`} data-testid="details-left">
                 <span className="info-ic"><Icon name="onHand" /></span>

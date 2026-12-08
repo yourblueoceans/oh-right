@@ -41,6 +41,12 @@ test('an emergency medicine counts down how many are left, and says when it expi
   // Editing shows what's left now, not the first count.
   await card.getByTestId('med-details').click();
   await expect(page.getByTestId('details-left')).toHaveText('1 left');
+  // A refill back to the first number starts a fresh count: the old use no longer counts.
+  await page.getByTestId('edit-med').click();
+  await expect(page.getByTestId('med-on-hand')).toHaveValue('1');
+  await page.getByTestId('med-on-hand').fill('2');
+  await page.getByTestId('med-save').click();
+  await expect(card.getByTestId('card-left')).toHaveText('2 left');
 });
 
 test('a different amount than the saved dose is called out on the card and in the list', async ({ page }) => {

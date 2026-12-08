@@ -597,7 +597,7 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
                   <div className={`label-body ${editing === m.id ? '' : 'med-row'}`}>
                   {editing === m.id ? (
                     <MedicationForm
-                      initial={{ ...m, on_hand: onHandLeft(m, snap.doses) }}
+                      initial={{ ...m, on_hand: onHandLeft(m, snap.countedUses) }}
                       fixedPatientId={p.id}
                       submitLabel="Save"
                       onSubmit={async (input) => {
@@ -626,9 +626,9 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
                           {m.place && (
                             <span className="fact"><Icon name="place" />{m.place}</span>
                           )}
-                          {m.emergency && onHandLeft(m, snap.doses) != null && (
-                            <span className={`fact${onHandLeft(m, snap.doses)! <= 1 ? ' left-low' : ''}`} data-testid="medicines-left">
-                              <Icon name="onHand" />{onHandLeft(m, snap.doses)} left
+                          {m.emergency && onHandLeft(m, snap.countedUses) != null && (
+                            <span className={`fact${onHandLeft(m, snap.countedUses)! <= 1 ? ' left-low' : ''}`} data-testid="medicines-left">
+                              <Icon name="onHand" />{onHandLeft(m, snap.countedUses)} left
                             </span>
                           )}
                           {m.archived && (

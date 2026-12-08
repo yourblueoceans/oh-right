@@ -87,7 +87,20 @@ export function Home({ ctx }: { ctx: AppCtx }) {
         leadTestId="home-sub"
       />
       <OfflineBanner conn={ctx.conn} />
-      <NowPanel key={playSweep ? look.key : 0} ctx={ctx} meds={meds} doses={doses} now={now} arrive={playSweep} />
+      <NowPanel
+        key={playSweep ? look.key : 0}
+        ctx={ctx}
+        meds={meds}
+        doses={doses}
+        now={now}
+        arrive={playSweep}
+        onJump={(m) => {
+          // A folded child opens first, so the card is there to scroll to and focus.
+          const wasFolded = !single && folded.has(m.patient_id);
+          if (wasFolded) toggleFold(m.patient_id);
+          window.setTimeout(() => jumpToCard(m.id), wasFolded ? 380 : 0);
+        }}
+      />
 
       {meds.length === 0 && (
         <section className="empty">
@@ -207,7 +220,21 @@ function DoneMark() {
  * The answer before the list: the last thing anyone gave, and the next plan time. One place
  * the eye lands first at 3 AM; the cards below hold the detail for each medicine.
  */
-function NowPanel({ ctx, meds, doses, now, arrive }: { ctx: AppCtx; meds: Medication[]; doses: DoseEvent[]; now: number; arrive: boolean }) {
+function NowPanel({
+  ctx,
+  meds,
+  doses,
+  now,
+  arrive,
+  onJump,
+}: {
+  ctx: AppCtx;
+  meds: Medication[];
+  doses: DoseEvent[];
+  now: number;
+  arrive: boolean;
+  onJump: (m: Medication) => void;
+}) {
   const { snap } = ctx;
   const ids = new Set(meds.map((m) => m.id));
   // Soonest first: a plan time that just passed, then what's coming. Recomputed every tick, so it
@@ -254,7 +281,7 @@ function NowPanel({ ctx, meds, doses, now, arrive }: { ctx: AppCtx; meds: Medica
             <div className="now-ago" key={last.id}>
               <BigAgo ms={now - last.givenAtMs} id={`now:${last.id}`} />
             </div>
-            <button type="button" className="now-what now-jump" onClick={() => jumpToCard(med.id)} data-testid="now-jump">
+            <button type="button" className="now-what now-jump" onClick={() => onJump(med)} data-testid="now-jump">
               {kidBadge(med.patient_id)}
               <span className="now-med">{med.name}</span>
               <Icon name="more" className="now-jump-ic" />
@@ -275,7 +302,7 @@ function NowPanel({ ctx, meds, doses, now, arrive }: { ctx: AppCtx; meds: Medica
             <div className="now-body">
               <p className="now-k">{due ? 'Plan time passed' : 'Next'}</p>
               <p className="now-when">{clockWithDay(upcoming.at, now)}</p>
-              <button type="button" className="now-what now-jump" onClick={() => jumpToCard(upcoming.m.id)}>
+              <button type="button" className="now-what now-jump" onClick={() => onJump(upcoming.m)}>
                 {kidBadge(upcoming.m.patient_id)}
                 <span className="now-med">{upcoming.m.name}</span>
                 <Icon name="more" className="now-jump-ic" />

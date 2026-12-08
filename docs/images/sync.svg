@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" role="img" aria-label="두 폰 사이 기록 전달 순서: A 폰 outbox 저장, 쓰기 요청, 규칙 검사, 저장, 저장 확인, B 폰 실시간 전달">
+<style>
+svg{color-scheme:light dark;font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif}
+.bg{fill:light-dark(#ffffff,#0d1117)}
+.band{fill:light-dark(#f4f6f8,#161b22)}
+.box{fill:light-dark(#ffffff,#0d1117);stroke:light-dark(#8c959f,#5a636d);stroke-width:1}
+.loc{fill:light-dark(#ffffff,#0d1117);stroke:light-dark(#8c959f,#5a636d);stroke-width:1;stroke-dasharray:4 3}
+.ext{fill:none;stroke:light-dark(#aab1b9,#4a525b);stroke-width:1;stroke-dasharray:4 3}
+.gate{fill:light-dark(#ffffff,#0d1117);stroke:light-dark(#1f2328,#e6edf3);stroke-width:2.5}
+.h{font-size:15px;font-weight:700;fill:light-dark(#1f2328,#e6edf3)}
+.hs{font-size:13px;fill:light-dark(#59636e,#9198a1)}
+.t{font-size:14.5px;font-weight:700;fill:light-dark(#1f2328,#e6edf3)}
+.s{font-size:12.5px;fill:light-dark(#59636e,#9198a1)}
+.l{font-size:12.5px;fill:light-dark(#3d444d,#c9d1d9)}
+.la{font-size:12.5px;font-weight:700;fill:light-dark(#2457a6,#79a6f2)}
+.c{text-anchor:middle}
+.w{fill:none;stroke:light-dark(#6e7781,#7d8590);stroke-width:1.25}
+.wd{stroke-dasharray:4 3}
+.a{fill:none;stroke:light-dark(#2457a6,#79a6f2);stroke-width:3}
+.pill{fill:light-dark(#ffffff,#0d1117);stroke:light-dark(#2457a6,#79a6f2);stroke-width:1.25}
+.pillw{fill:light-dark(#ffffff,#0d1117);stroke:none}
+.life{stroke:light-dark(#d0d7de,#30363d);stroke-width:1.25;stroke-dasharray:3 4}
+.mk{fill:light-dark(#6e7781,#7d8590)}
+.mka{fill:light-dark(#2457a6,#79a6f2)}
+</style>
+<defs>
+<marker id="syw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,1L9,5L0,9z" class="mk"/></marker>
+<marker id="sya" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="mka"/></marker>
+</defs>
+<rect width="960" height="430" class="bg"/>
+<rect x="16" y="16" width="312" height="398" rx="10" class="band"/><text x="36" y="42" class="h">보호자 A 폰</text>
+<rect x="344" y="16" width="384" height="398" rx="10" class="band"/><text x="364" y="42" class="h">Firebase</text>
+<rect x="744" y="16" width="200" height="398" rx="10" class="band"/><text x="764" y="42" class="h">보호자 B 폰</text>
+<rect x="32" y="58" width="136" height="40" rx="6" class="box"/><text x="100" y="83" class="t c">앱</text>
+<path d="M100,98 V402" class="life"/>
+<rect x="192" y="58" width="136" height="40" rx="6" class="loc"/><text x="260" y="83" class="t c">outbox</text>
+<path d="M260,98 V402" class="life"/>
+<rect x="388" y="58" width="136" height="40" rx="6" class="gate"/><text x="456" y="83" class="t c">Security Rules</text>
+<path d="M456,98 V402" class="life"/>
+<rect x="564" y="58" width="136" height="40" rx="6" class="box"/><text x="632" y="83" class="t c">Firestore</text>
+<path d="M632,98 V402" class="life"/>
+<rect x="776" y="58" width="136" height="40" rx="6" class="box"/><text x="844" y="83" class="t c">앱</text>
+<path d="M844,98 V402" class="life"/>
+<path d="M100,136 H256" class="w" marker-end="url(#syw)"/><text x="180.0" y="126" class="l c">1  폰에 먼저 저장</text>
+<path d="M100,186 H452" class="a" marker-end="url(#sya)"/><text x="278.0" y="176" class="la c">2  doses/{id} 쓰기 요청</text>
+<path d="M456,214 h44 v26 h-40" class="w" marker-end="url(#syw)"/><text x="510" y="232" class="l">3  팀원 · 본인 이름 확인</text>
+<path d="M456,286 H628" class="a" marker-end="url(#sya)"/><text x="544.0" y="276" class="la c">4  통과 시 저장</text>
+<path d="M632,336 H104" class="w wd" marker-end="url(#syw)"/><text x="366.0" y="326" class="l c">5  저장 확인 → outbox에서 삭제</text>
+<path d="M632,386 H840" class="a" marker-end="url(#sya)"/><text x="738.0" y="376" class="la c">6  실시간 전달 · 목표 3초</text>
+</svg>

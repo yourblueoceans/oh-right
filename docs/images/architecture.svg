@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 664" role="img" aria-label="Oh Right! 3-tier 구성도: 표현 계층(보호자 폰 PWA), 애플리케이션 계층(Firebase Hosting, Authentication, Security Rules), 데이터 계층(Cloud Firestore), CI/CD(GitHub Actions)">
+<style>
+svg{color-scheme:light dark;font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif}
+.bg{fill:light-dark(#ffffff,#0d1117)}
+.band{fill:light-dark(#f4f6f8,#161b22)}
+.box{fill:light-dark(#ffffff,#0d1117);stroke:light-dark(#8c959f,#5a636d);stroke-width:1}
+.loc{fill:light-dark(#ffffff,#0d1117);stroke:light-dark(#8c959f,#5a636d);stroke-width:1;stroke-dasharray:4 3}
+.ext{fill:none;stroke:light-dark(#aab1b9,#4a525b);stroke-width:1;stroke-dasharray:4 3}
+.gate{fill:light-dark(#ffffff,#0d1117);stroke:light-dark(#1f2328,#e6edf3);stroke-width:2.5}
+.h{font-size:15px;font-weight:700;fill:light-dark(#1f2328,#e6edf3)}
+.hs{font-size:13px;fill:light-dark(#59636e,#9198a1)}
+.t{font-size:14.5px;font-weight:700;fill:light-dark(#1f2328,#e6edf3)}
+.s{font-size:12.5px;fill:light-dark(#59636e,#9198a1)}
+.l{font-size:12.5px;fill:light-dark(#3d444d,#c9d1d9)}
+.la{font-size:12.5px;font-weight:700;fill:light-dark(#2457a6,#79a6f2)}
+.c{text-anchor:middle}
+.w{fill:none;stroke:light-dark(#6e7781,#7d8590);stroke-width:1.25}
+.wd{stroke-dasharray:4 3}
+.a{fill:none;stroke:light-dark(#2457a6,#79a6f2);stroke-width:3}
+.pill{fill:light-dark(#ffffff,#0d1117);stroke:light-dark(#2457a6,#79a6f2);stroke-width:1.25}
+.pillw{fill:light-dark(#ffffff,#0d1117);stroke:none}
+.life{stroke:light-dark(#d0d7de,#30363d);stroke-width:1.25;stroke-dasharray:3 4}
+.mk{fill:light-dark(#6e7781,#7d8590)}
+.mka{fill:light-dark(#2457a6,#79a6f2)}
+</style>
+<defs>
+<marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,1L9,5L0,9z" class="mk"/></marker>
+<marker id="ara" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="mka"/></marker>
+</defs>
+<rect width="1120" height="664" class="bg"/>
+<rect x="224" y="84" width="880" height="176" rx="10" class="band"/>
+<text x="248" y="112" class="h">1  표현 계층 · Presentation</text><text x="1080" y="112" class="hs" text-anchor="end">보호자 폰 N대 · iOS Safari, Android Chrome · 홈 화면 설치</text>
+<rect x="224" y="280" width="880" height="176" rx="10" class="band"/>
+<text x="248" y="308" class="h">2  애플리케이션 계층 · Application</text><text x="916" y="308" class="hs" text-anchor="end">자체 서버 없음 · Firebase 관리형 · Spark 무료</text>
+<rect x="224" y="476" width="880" height="172" rx="10" class="band"/>
+<text x="248" y="504" class="h">3  데이터 계층 · Data</text><text x="916" y="504" class="hs" text-anchor="end">NoSQL 문서 DB · 예약 백업 없음(Spark 제한)</text>
+<rect x="16" y="84" width="184" height="564" rx="10" class="band"/><text x="40" y="112" class="h">CI/CD · GitHub</text>
+<rect x="28" y="128" width="160" height="80" rx="6" class="box"/>
+<text x="108.0" y="155.0" class="t c">GitHub 저장소</text>
+<text x="108.0" y="175.0" class="s c">TypeScript 소스</text>
+<text x="108.0" y="192.0" class="s c">PR 리뷰</text>
+<rect x="28" y="324" width="160" height="80" rx="6" class="box"/>
+<text x="108.0" y="351.0" class="t c">GitHub Actions</text>
+<text x="108.0" y="371.0" class="s c">Node 22 · Vitest</text>
+<text x="108.0" y="388.0" class="s c">Playwright · Emulator</text>
+<path d="M108,208 V324" class="w" marker-end="url(#arw)"/>
+<text x="40" y="520" class="l">PR</text><text x="40" y="540" class="s">단위·규칙·E2E·빌드</text>
+<text x="40" y="572" class="l">main 반영</text><text x="40" y="592" class="s">테스트 후 자동 배포</text>
+<rect x="264" y="16" width="114" height="52" rx="6" class="ext"/>
+<text x="321.0" y="46.0" class="l c">NFC·QR 스티커</text>
+<rect x="390" y="16" width="114" height="52" rx="6" class="ext"/>
+<text x="447.0" y="46.0" class="l c">폰 캘린더</text>
+<rect x="264" y="128" width="240" height="80" rx="6" class="box"/>
+<text x="384.0" y="155.0" class="t c">PWA 화면</text>
+<text x="384.0" y="175.0" class="s c">React 19 · TypeScript 7</text>
+<text x="384.0" y="192.0" class="s c">Vite 8 · Service Worker</text>
+<rect x="544" y="128" width="240" height="80" rx="6" class="box"/>
+<text x="664.0" y="155.0" class="t c">데이터 접근</text>
+<text x="664.0" y="175.0" class="s c">src/data/repo.ts</text>
+<text x="664.0" y="192.0" class="s c">Firebase JS SDK 13</text>
+<rect x="824" y="128" width="240" height="80" rx="6" class="loc"/>
+<text x="944.0" y="155.0" class="t c">로컬 저장소</text>
+<text x="944.0" y="175.0" class="s c">IndexedDB 오프라인 캐시</text>
+<text x="944.0" y="192.0" class="s c">localStorage outbox</text>
+<rect x="264" y="324" width="240" height="80" rx="6" class="box"/>
+<text x="384.0" y="351.0" class="t c">Firebase Hosting</text>
+<text x="384.0" y="371.0" class="s c">정적 파일 · CDN</text>
+<text x="384.0" y="388.0" class="s c">HTTPS · 보안 헤더</text>
+<rect x="544" y="324" width="240" height="80" rx="6" class="box"/>
+<text x="664.0" y="351.0" class="t c">Firebase Authentication</text>
+<text x="664.0" y="371.0" class="s c">익명 로그인</text>
+<text x="664.0" y="388.0" class="s c">uid 발급</text>
+<rect x="824" y="324" width="240" height="80" rx="6" class="gate"/>
+<text x="944.0" y="351.0" class="t c">Security Rules</text>
+<text x="944.0" y="371.0" class="s c">firestore.rules</text>
+<text x="944.0" y="388.0" class="s c">권한 · 입력 검증 · 서버 시각</text>
+<path d="M824,528 V616 A120,12 0 0 0 1064,616 V528" class="box"/><ellipse cx="944" cy="528" rx="120" ry="12" class="box"/>
+<text x="944" y="564" class="t c">Cloud Firestore</text><text x="944" y="584" class="s c">컬렉션 13개 · 실시간 리스너</text><text x="944" y="601" class="s c">팀 · 아이 · 약 · 투약 기록</text>
+<path d="M321,68 V128" class="w" marker-end="url(#arw)"/>
+<path d="M447,128 V68" class="w wd" marker-end="url(#arw)"/>
+<path d="M504,168 H544" class="w" marker-end="url(#arw)"/>
+<path d="M784,168 H824" class="w" marker-end="url(#arw)"/>
+<path d="M384,324 V208" class="w" marker-end="url(#arw)"/>
+<text x="392" y="244" class="l">앱 파일</text>
+<path d="M624,208 V324" class="w" marker-end="url(#arw)"/>
+<text x="614" y="244" class="l" text-anchor="end">로그인 · uid</text>
+<path d="M200,352 H264" class="w" marker-end="url(#arw)"/>
+<text x="232" y="344" class="l c">배포</text>
+<path d="M200,388 H236 V436 H864 V404" class="w" marker-end="url(#arw)"/>
+<text x="560" y="428" class="l c">규칙 배포</text>
+<path d="M704,208 V244 H944 V324" class="a" marker-start="url(#ara)" marker-end="url(#ara)"/>
+<path d="M944,404 V516" class="a" marker-start="url(#ara)" marker-end="url(#ara)"/>
+<rect x="772.1" y="232" width="131.8" height="24" rx="12" class="pill"/><text x="838" y="248.5" class="la c">① 쓰기 · 실시간 구독</text>
+<rect x="860.9" y="454" width="166.2" height="24" rx="12" class="pill"/><text x="944" y="470.5" class="la c">② 통과 시 저장 · 변경 알림</text>
+</svg>

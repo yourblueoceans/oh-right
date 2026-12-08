@@ -9,8 +9,10 @@ Cloud Functions, no paid services). Merging to `main` deploys to heyohright.web.
 
 ## Design rules
 
-The look is a pharmacy label: warm paper, near-black ink, one deep green for actions,
-amber only for notices. Tokens live in `src/styles.css` `:root`; use them, never a raw
+The look is grouped surfaces, as Apple Health and Toss build them: a light, nearly neutral
+page, white cards on it (a hairline instead of a shadow at night), near-black ink, one saturated
+green for actions, amber only for notices. Tints of beige or a child's color under text made
+everything look muddy (tester feedback 12-08); color goes into solid marks instead. Tokens live in `src/styles.css` `:root`; use them, never a raw
 hex in a component.
 
 These rules come from Anthropic's `frontend-design` skill, Paul Bakaus's
@@ -22,7 +24,7 @@ landing page.
 - One family: Atkinson Hyperlegible Next. Don't add a second font or a display face.
 - Numbers use `tabular-nums` (already on `:root`). Times read `2h 10m ago`, not `2 hours and 10 minutes ago`.
 - Use real typography: `…` not `...`, curly quotes in copy, a non-breaking space between a number and its unit (`5 mL`).
-- Weight carries the hierarchy, not lighter gray (`--muted` is already near the 4.5:1 floor). 800 only for the medicine name, the "ago" time and solid buttons; 600 for who gave it and links; 400–500 in `--muted` for clock times, counts, strength and section headings like "Today".
+- Weight carries the hierarchy, not lighter gray (`--muted` is already near the 4.5:1 floor). 800 only for the medicine name, the "ago" time and solid buttons; 600 for who gave it and links; 400–500 in `--muted` for clock times, counts and strength. Section titles ("Today", "For emergencies") are 1.25rem 800 in full ink: size and weight say where a new part starts.
 - Body text at least 1rem; nothing a parent must read under 0.85rem. Printed-label caps (below) and the captions under report numbers may go to 0.8rem.
 - Plain American English, sentence case in copy, buttons and headings. Same word for the same thing everywhere ("care team", never "care group").
 
@@ -31,10 +33,10 @@ Inside a medicine card (home and report), the drug name is 800 weight in its own
 ("Amoxicillin", not "AMOXICILLIN"): capitals hide a word's shape, which slows grandparents
 and caregivers reading English as a second language. Short field labels (`PLAN`, `EXPIRES`,
 `KEPT AT`) stay printed-label caps: 0.05–0.06em tracking, muted ink. Use caps nowhere else:
-not on screen headings, chips, buttons or a child's name. The card head sits on its own printed strip (`--label-band`) with the name at 1.3rem, so the name never blends into the dose time under it. It is always two lines, name then strength, with a `›` at the
+not on screen headings, chips, buttons or a child's name. The card head is the medicine's mark (`MedIcon`: its kind, white on the child's color, 48px rounded square, as Apple Health gives each medicine a colored shape), then the name at 1.3rem, with a hairline under the head so the name never blends into the dose time. It is always two lines, name then strength, with a `›` at the
 right across both, so every card lines up whatever the name length. The head opens the
 medicine's details (plan, reminder, Edit); the home card itself shows only the last
-dose, who gave it, a thin line that fills from that dose to the parent's own plan time (amber once it passes), today's count and next time, and one Log dose button. Every card shows a kind picture; a medicine saved as "something else" takes one from its unit. Log dose is a tonal button (`btn-tonal`); the solid green is kept for Mark as given, the step that records. The printed strip takes a light tint of the child's color (picked from six named swatches, never color alone), so whose medicine it is reads before the name. With two or more medicines, Today opens with one "now" panel on soft green: a short line of time from the last dose anyone gave (filled check, by whom) to the next plan time (open clock), each with the child's badge. Next is the soonest plan time across every scheduled medicine (`upNext`): one that just passed leads, one missed by more than a whole interval drops out, and the following one or two show small under it. Never a black slab. It is the one big-number block; don't add another. Emergency medicines (EpiPen, rescue inhaler) sit under "For emergencies" and answer "in date, in place" instead: expiry month, where it's kept, and a recent use as big as a dose.
+dose, who gave it, a thin line that fills from that dose to the parent's own plan time (amber once it passes), today's count and next time, and one full-width Log dose button at the bottom. Every card shows a kind picture; a medicine saved as "something else" takes one from its unit. Log dose is a tonal button (`btn-tonal`); the solid green is kept for Mark as given, the step that records. The mark takes the child's color (picked from six named swatches, never color alone: the child's heading and badge say the name), so whose medicine it is reads before the name. The same mark heads the details sheet, the confirm sheet, Medicines and History. The details sheet lists its facts one per row on a white grouped list, each row a picture in a soft green square plus a value. With two or more medicines, Today opens with one "now" panel, a solid green block with white type (`--hero-*`): a short line of time from the last dose anyone gave (filled check, by whom) to the next plan time (open clock), each with the child's badge. Next is the soonest plan time across every scheduled medicine (`upNext`): one that just passed leads, one missed by more than a whole interval drops out, and the following one or two show small under it. Never a black slab, and the one solid block of color on the screen. It is the one big-number block; don't add another. Emergency medicines (EpiPen, rescue inhaler) sit under "For emergencies" and answer "in date, in place" instead: expiry month, where it's kept, and a recent use as big as a dose.
 
 ### Read by picture and number, not grammar
 Some caregivers read English as a second language; some are grandparents. A fact on a card
@@ -57,7 +59,7 @@ Never give or imply a dose recommendation; warnings stay soft ("Logged 3 times t
 ### Things that make a screen look AI-made (don't add more of them)
 - Colored side-tab borders (`border-left: 4px solid`) on cards or notices.
 - Gradient text, purple or blue gradients, glows behind cards, neon on dark.
-- Glass cards. Glass is only for surfaces that float over scrolling content, as iOS 26 does: the sticky header, the tab bar, the toast, and the dimmed page behind a sheet. The tab bar stays nearly solid so its labels read over any card.
+- Glass cards. Glass is only for surfaces that float over scrolling content, as iOS 26 does: the sticky header, the tab bar, the toast, and the dimmed page behind a sheet. The tab bar floats 12px off the edges as one rounded bar (iOS 26, Toss) and stays nearly solid so its labels read over any card. The dim behind a sheet is dark and barely blurred: a heavy blur of a beige page read as gray mud.
 - A small uppercase, wide-tracked "eyebrow" label above every heading (field labels on the medicine card are the exception above).
 - "Big number + tiny label + three stat cards" as a default layout. Use it only where the number is the answer (the "last given" time).
 - Cards inside cards; every section in its own rounded box with a shadow.
@@ -66,7 +68,7 @@ Never give or imply a dose recommendation; warnings stay soft ("Logged 3 times t
 - Pure `#000` / `#fff` surfaces, gray text on a colored background.
 
 ### Where things live (tab bar)
-More than one child: each child's list sits in its own light wash of the child's color (`.kid-group`, no border or shadow), and its heading has a rounded-square initial badge (caregivers are circles) and folds that child's list; folded, it still says the count and the last dose. Today never folds a card by default (the answer must show without a tap). History folds each medicine to one line and older days to their date; print shows everything.
+More than one child: each child's list sits under its own heading (`.kid-group`, no wash behind the cards: the marks carry the color), and its heading has a rounded-square initial badge (caregivers are circles) and folds that child's list; folded, it still says the count and the last dose. Today never folds a card by default (the answer must show without a tap). History folds each medicine to one line and older days to their date; print shows everything.
 
 Four tabs at the bottom, icon plus one word: **Today** (dose cards, emergency cards, today's records),
 **Medicines** (every medicine for each child: add, edit, hide; emergency expiry and place;

@@ -29,7 +29,7 @@ test('a medicine saved as "something else" still shows a picture; the now panel 
   await page.getByTestId('tab-today').click();
 
   const zinc = page.getByTestId('med-card-Zinc');
-  await expect(zinc.locator('.kind-ic.ic-tablet')).toBeVisible();
+  await expect(zinc.locator('.med-ic .ic-tablet')).toBeVisible();
 
   await zinc.getByTestId('log-dose').click();
   await page.getByTestId('mark-given').click();

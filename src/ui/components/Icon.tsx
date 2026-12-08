@@ -66,6 +66,7 @@ import {
   ShieldCheck,
   HandHelping,
   CircleDashed,
+  Stethoscope,
 } from 'lucide-react';
 
 /** A metered-dose inhaler in Lucide's style: the canister in an L-shaped boot. */
@@ -143,6 +144,8 @@ const ICONS = {
   tooSoon: Hourglass,
   countLimit: ListOrdered,
   amount: Pipette,
+  // What it is for ("For fever or pain").
+  purpose: Stethoscope,
   // How a medicine is given.
   scheduled: AlarmClock,
   asNeeded: Thermometer,
@@ -173,4 +176,17 @@ export function kindIcon(m: { form: string | null; dose_unit: string }): IconNam
   if (m.form && m.form !== 'other' && m.form in ICONS) return m.form as IconName;
   const byUnit: Record<string, IconName> = { mL: 'liquid', tablet: 'tablet', drop: 'drops', puff: 'inhaler', pen: 'injector', mg: 'tablet' };
   return byUnit[m.dose_unit] ?? 'medicines';
+}
+
+/**
+ * A medicine's mark: what kind it is (bottle, tablet, pen), white on the child's color, as Apple
+ * Health and Medisafe give each medicine a colored shape. The color comes from the card's --kid,
+ * so whose medicine it is reads before the name; the shape is never the only cue (the unit says it too).
+ */
+export function MedIcon({ med, size }: { med: { form: string | null; dose_unit: string }; size?: 'lg' }) {
+  return (
+    <span className={`med-ic${size ? ` med-ic-${size}` : ''}`} aria-hidden>
+      <Icon name={kindIcon(med)} />
+    </span>
+  );
 }

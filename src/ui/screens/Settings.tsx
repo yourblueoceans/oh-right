@@ -31,7 +31,7 @@ import type { Medication, Sticker } from '../../domain/types';
 import { ingredientLabel } from '../../domain/types';
 import type { AppCtx } from '../App';
 import { ChildBadge, ChildHead, DisclaimerText, KidColorPicker, PageHead, nextKidColor, Field, Fold, PersonChip, SavedLabel, childIndex, personIndex, useArrived, useFolded } from '../components/Common';
-import { Icon, kindIcon } from '../components/Icon';
+import { Icon, MedIcon } from '../components/Icon';
 import { MedicationForm } from '../components/MedicationForm';
 import { navigate } from '../router';
 import { useDialog, useSheetDismiss } from '../hooks';
@@ -585,10 +585,10 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
                 >
                   {/* The same printed strip as the Today card: the name is the first thing you read. */}
                   <div className={`label-head med-tile-head ${stamped === m.id ? 'stamped' : ''}`}>
+                    <MedIcon med={m} />
                     <span className="label-name"><span className="hl">{m.name}</span></span>
                     <span className="label-dose">
                       <span className="nw">
-                        <Icon name={kindIcon(m)} className="kind-ic" />
                         {m.dose_amount}{'\u00a0'}{m.dose_unit}
                       </span>
                       {m.purpose && <span> · {purposeText(m.purpose)}</span>}

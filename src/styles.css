@@ -3,15 +3,23 @@
  * amber only for notices. Built for a tired parent at 3 AM: big numbers, one hand.
  */
 :root {
-  --bg: #efece4;
+  /* Grouped surfaces, as Apple Health and Toss build them: a cool, light page; white cards on it;
+     one saturated green for what you press. The beige paper made every tint look muddy. */
+  --bg: #f0f2f0;
   --surface: #ffffff;
-  --text: #18211d;
-  --muted: #5b665f;
-  --line: #ddd8cc;
-  --track: #e7e3d9;
-  --brand: #1e5b4c;
+  --surface-2: #f6f7f6;
+  --text: #111a16;
+  --muted: #56615c;
+  --line: #e1e5e2;
+  --track: #e4e8e5;
+  --brand: #0b6b4e;
   --brand-ink: #ffffff;
-  --brand-soft: #e4ede8;
+  --brand-soft: #dcefe6;
+  /* The "now" panel: the one solid block of color on Today, the first place the eye lands. */
+  --hero-bg: #0b6b4e;
+  --hero-ink: #ffffff;
+  --hero-muted: rgba(255, 255, 255, 0.84);
+  --hero-line: rgba(255, 255, 255, 0.28);
   --notice-bg: #fff3cf;
   --notice-ink: #4f3b00;
   --notice-bar: #c99212;
@@ -26,11 +34,11 @@
   --p4: #9a6a00;
   --p5: #b03a6e;
   --chip-ink: #ffffff;
-  --radius: 18px;
-  --wash: rgba(30, 91, 76, 0.1);
-  --ring: rgba(30, 91, 76, 0.18);
-  --shadow: 0 1px 2px rgba(24, 33, 29, 0.05), 0 6px 20px rgba(24, 33, 29, 0.06);
-  --glass: rgba(239, 236, 228, 0.76);
+  --radius: 20px;
+  --wash: rgba(11, 107, 78, 0.1);
+  --ring: rgba(11, 107, 78, 0.22);
+  --shadow: 0 1px 2px rgba(17, 26, 22, 0.04), 0 4px 16px rgba(17, 26, 22, 0.06);
+  --glass: rgba(240, 242, 240, 0.8);
   /* A pharmacist's highlighter on the label. */
   --marker: rgba(62, 178, 138, 0.42);
   /* The printed strip at the top of a label: the drug name sits on it, apart from everything else. */
@@ -46,19 +54,24 @@
 /* Night: dim, warm, never pure white text on pure black. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0d1110;
-    --surface: #18201d;
-    --text: #e3e8e4;
-    --muted: #919d97;
-    --line: #27312d;
-    --track: #232c29;
-    --brand: #7fc3ad;
-    --brand-ink: #0a1411;
-    --brand-soft: #1b2a25;
-    --wash: rgba(127, 195, 173, 0.12);
-    --ring: rgba(127, 195, 173, 0.22);
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
-    --glass: rgba(13, 17, 16, 0.7);
+    --bg: #0b0e0d;
+    --surface: #171c1a;
+    --surface-2: #1e2421;
+    --text: #e8ece9;
+    --muted: #9aa59f;
+    --line: #29312e;
+    --track: #29312e;
+    --brand: #6dcfa9;
+    --brand-ink: #05130e;
+    --brand-soft: #16302a;
+    --hero-bg: #134a3a;
+    --hero-ink: #effaf5;
+    --hero-muted: rgba(239, 250, 245, 0.8);
+    --hero-line: rgba(239, 250, 245, 0.24);
+    --wash: rgba(109, 207, 169, 0.14);
+    --ring: rgba(109, 207, 169, 0.3);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --glass: rgba(11, 14, 13, 0.76);
     --marker: rgba(127, 195, 173, 0.34);
     --label-band: #212a27;
     --notice-bg: #2e2711;
@@ -1549,3 +1562,184 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
   .ic, svg { forced-color-adjust: auto; }
 }
 .sheet-last .fact .ic, .sheet-last .fact .chip, .sheet-when .fact .ic { margin-top: 0; }
+
+/* =====================================================================
+ * Redesign 12-09: grouped surfaces, a colored mark per medicine, one solid "now" block.
+ * Sources: Apple HIG (inset grouped lists, sheets), Apple Health Medications (a colored shape per
+ * medicine), Toss (white cards on a light gray page, bold section titles, one CTA per card),
+ * Google's Material 3 Expressive study (bigger, contained, colored actions were found up to 4x faster,
+ * and people over 45 found them as fast as younger people).
+ * ===================================================================== */
+
+/* Page and section titles: weight and size carry the order, not gray. */
+.page-head h1, .home-top h1 { font-size: 2.1rem; letter-spacing: -0.02em; }
+.timeline > .tl-head h2, .group-h, .report-h2 {
+  font-size: 1.25rem; font-weight: 800; color: var(--text); letter-spacing: -0.01em; margin: 32px 0 12px;
+}
+.med-tab .group-h { margin: 32px 0 12px; }
+
+/* ---- the medicine card ---- */
+.card, .label, .panel, .guide-sheet { border: 0; box-shadow: var(--shadow); }
+@media (prefers-color-scheme: dark) {
+  /* No shadows to speak of at night: a hairline keeps the card's edge. */
+  .card, .label, .panel { box-shadow: inset 0 0 0 1px var(--line); }
+}
+.label { border-radius: var(--radius); margin-bottom: 12px; }
+.label-head,
+.label-compact .label-head,
+.label[data-kid] .label-head {
+  grid-template-columns: 48px minmax(0, 1fr) auto; column-gap: 12px; row-gap: 0;
+  background: var(--surface); border-bottom: 0; padding: 16px 16px 12px;
+}
+.label-head > .med-ic { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+.label-head > .label-name, .label-head > .label-dose { grid-column: 2; }
+.label-head > .label-more, .label-head > .label-edit { grid-column: 3; }
+.label-name { font-size: 1.3rem; line-height: 1.2; }
+.label-dose, .label[data-kid] .label-dose { color: var(--muted); font-size: 1rem; font-weight: 500; margin-top: 2px; }
+.label-more { color: var(--muted); padding-left: 4px; }
+.med-tile .label-head { border-bottom: 0; }
+.fold-head { border-bottom: 0; }
+
+/* A medicine's mark: its kind, white on the child's color (Apple Health's colored pill shapes). */
+.med-ic {
+  width: 48px; height: 48px; border-radius: 14px; flex: none;
+  display: inline-grid; place-items: center;
+  background: var(--kid, var(--brand)); color: var(--chip-ink);
+}
+.med-ic .ic { width: 26px; height: 26px; stroke-width: 2; }
+.med-ic-lg { width: 56px; height: 56px; border-radius: 16px; }
+.med-ic-lg .ic { width: 30px; height: 30px; }
+
+/* Head and body read as two parts of one label: a hairline inset from the edges, as iOS lists do. */
+.label-body { margin: 0 16px; padding: 12px 0 16px; border-top: 1px solid var(--line); }
+.report-med .label-body { margin: 0 16px; }
+.label-main { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+.label-compact .last-row { gap: 8px; }
+.ago { font-size: 2.4rem; letter-spacing: -0.03em; }
+.ago small { font-size: 1.15rem; }
+.who { font-size: 1rem; }
+.who .chip { width: 28px; height: 28px; font-size: 0.85rem; }
+/* The line from the last dose to the plan time: full width and thick enough to read at arm's length. */
+.gap-track { max-width: none; height: 8px; margin: 4px 0 0; }
+.plan-items { flex-direction: row; flex-wrap: wrap; gap: 4px 16px; }
+.label-plan { font-size: 1rem; }
+/* One full-width action per card, at the bottom where the thumb is. */
+.label-log { width: 100%; min-height: 52px; font-size: 1.05rem; border-radius: 14px; }
+.btn-tonal { background: var(--brand-soft); color: var(--brand); font-weight: 800; }
+.btn { border-radius: 14px; }
+.btn-primary { box-shadow: none; }
+
+/* ---- children: the heading and the colored marks say whose; no tinted wash under the cards ---- */
+.kid-group, .kid-group[data-folded] { background: none; padding: 0; margin: 0 0 24px; border-radius: 0; }
+@media (prefers-color-scheme: dark) { .kid-group { background: none; } }
+.kid-group .label, .kid-group .tiles > .label, .kid-group .handoff-link { box-shadow: var(--shadow); }
+@media (prefers-color-scheme: dark) { .kid-group .label, .kid-group .tiles > .label { box-shadow: inset 0 0 0 1px var(--line); } }
+.child-head { min-height: 56px; }
+.child-head .kid { width: 36px; height: 36px; border-radius: 10px; font-size: 1.05rem; }
+.child-head-name { font-size: 1.4rem; letter-spacing: -0.01em; }
+
+/* ---- "now": one solid green block, white type ---- */
+.now { background: var(--hero-bg); color: var(--hero-ink); border-radius: 24px; padding: 20px; margin: 0 0 32px; }
+.now .now-k, .now .now-then-time, .now .now-jump-ic, .now .now-then-ic { color: var(--hero-muted); }
+.now .now-ago .ago, .now .now-when, .now .now-what { color: var(--hero-ink); }
+.now .who, .now .who-name { color: var(--hero-ink); }
+.now .now-track { background: var(--hero-line); }
+.now .now-track::before, .now .now-track::after { background: var(--hero-ink); }
+.now .now-track::after { box-shadow: 0 0 0 3px var(--hero-bg); }
+.now .now-done .now-dot { background: var(--hero-ink); color: var(--hero-bg); }
+.now .now-next .now-dot { background: transparent; color: var(--hero-ink); box-shadow: inset 0 0 0 2px var(--hero-ink); }
+.now .now-next.due .now-dot { background: var(--notice-bg); color: var(--notice-ink); box-shadow: none; }
+.now .now-then { border-top-color: var(--hero-line); }
+.now .kid { box-shadow: 0 0 0 2px var(--hero-ink); }
+.now .now-jump:focus-visible { outline: 3px solid var(--hero-ink); outline-offset: 2px; }
+.now-ago .ago { font-size: clamp(2.4rem, 11vw, 2.9rem); }
+
+/* ---- lists on their own surface (today's records, History days) ---- */
+.timeline ul { background: var(--surface); border-top: 0; border-radius: var(--radius); padding: 0 16px; box-shadow: var(--shadow); }
+.timeline .tl-item:last-child { border-bottom: 0; }
+@media (prefers-color-scheme: dark) { .timeline ul { box-shadow: inset 0 0 0 1px var(--line); } }
+
+/* ---- tab bar: a floating bar off the edges, as on iOS 26 and Toss ---- */
+.tabbar {
+  left: 12px; right: 12px; bottom: calc(8px + env(safe-area-inset-bottom));
+  padding: 4px; border: 0; border-radius: 28px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: 0 0 0 1px var(--line), 0 8px 28px rgba(17, 26, 22, 0.14);
+}
+@media (prefers-color-scheme: dark) { .tabbar { box-shadow: 0 0 0 1px var(--line), 0 8px 28px rgba(0, 0, 0, 0.5); } }
+.tab { min-height: 56px; border-radius: 24px; }
+.tab-ind::before { inset: 0 4px; border-radius: 24px; }
+body:has(.tabbar) .page { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+body:has(.tabbar):not(:has(.sheet-backdrop)) .toast { bottom: calc(88px + env(safe-area-inset-bottom)); }
+html:has(.tabbar) { scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+
+/* ---- sheets: a clean dim, and facts on a grouped surface ---- */
+.sheet-backdrop { background: rgba(6, 10, 8, 0.48); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+.sheet { background: var(--bg); padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); }
+.sheet::before { margin-bottom: 20px; background: color-mix(in srgb, var(--muted) 45%, transparent); }
+.sheet-actions { background: var(--bg); }
+.sheet-name { display: flex; align-items: center; gap: 12px; font-size: 1.4rem; }
+.sheet-name .med-ic { width: 40px; height: 40px; border-radius: 12px; }
+.sheet-name .med-ic .ic { width: 22px; height: 22px; }
+.sheet-med-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; margin: 0 0 16px; }
+.sheet-med-text .sheet-kicker { display: inline-flex; align-items: center; gap: 8px; }
+.sheet-med-text .sheet-title { margin: 2px 0 0; }
+.sheet-details .sheet-name { font-size: 1.5rem; line-height: 1.2; overflow-wrap: break-word; }
+.sheet-details .sheet-sub { margin-top: 2px; }
+.info-list { list-style: none; margin: 0 0 16px; padding: 0 16px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }
+@media (prefers-color-scheme: dark) { .info-list { box-shadow: inset 0 0 0 1px var(--line); } }
+.info-row { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 52px; padding: 8px 0; }
+.info-row + .info-row { border-top: 1px solid var(--line); }
+.info-ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
+.info-ic .ic { width: 18px; height: 18px; }
+.info-v { font-size: 1.05rem; font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
+.info-v b { font-weight: 800; }
+.info-row.ready-soon .info-ic, .info-row.ready-expired .info-ic, .info-row.due .info-ic { background: var(--notice-bg); color: var(--notice-ink); }
+.info-row.ready-soon .info-v, .info-row.ready-expired .info-v { color: var(--notice-ink); font-weight: 700; }
+.info-row.ready-unset .info-v { color: var(--muted); }
+.info-track { display: block; height: 6px; margin-top: 8px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.info-row.due .gap-fill { background: var(--notice-bar); }
+.sheet-details .remind { margin: 0 0 8px; }
+
+/* ---- inputs and choices: white on the page, a little rounder ---- */
+input, select, textarea { border-radius: 12px; border-color: var(--line); }
+.chip-btn.on { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+
+@media (prefers-contrast: more) {
+  .label, .panel, .card, .info-list, .timeline ul { box-shadow: 0 0 0 1px var(--line); }
+  .tabbar { background: var(--surface); }
+}
+@media (forced-colors: active) {
+  .med-ic, .info-ic, .now { border: 1px solid CanvasText; }
+}
+@media print {
+  .now { background: none; color: inherit; border: 1px solid #999; }
+  .label-body { border-top: 1px solid #999; }
+}
+.sheet-actions .btn-secondary { background: var(--brand-soft); color: var(--brand); font-weight: 800; }
+/* Confirm: whose medicine, in that child's color (with the name, never color alone). */
+.sheet-for { background: var(--kid, var(--text)); color: var(--chip-ink); }
+/* The last dose and "Given now" sit together on one surface: the two facts you check before pressing. */
+.sheet-last, .sheet-when { background: var(--surface); padding: 12px 16px; margin: 0; }
+.sheet-last { border-radius: var(--radius) var(--radius) 0 0; margin-top: 12px; }
+.sheet-last:not(:has(+ .sheet-when)) { border-radius: var(--radius); margin-bottom: 12px; }
+.sheet-when { border-radius: 0 0 var(--radius) var(--radius); border-top: 1px solid var(--line); border-bottom: 0; margin: 0 0 12px; padding: 4px 16px; align-items: center; }
+@media (prefers-color-scheme: dark) {
+  :root { --sheet-bg: #111614; }
+  .sheet, .sheet-actions { background: var(--sheet-bg); }
+  .sheet-actions.is-floating::before { background: linear-gradient(to bottom, transparent, var(--sheet-bg)); }
+  .info-list, .sheet-last, .sheet-when { background: var(--surface); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The details sheet opens, then its facts come in one after another, in reading order. */
+  .sheet-details .info-row { animation: focus-in 380ms calc(120ms + var(--n, 0) * 50ms) var(--ease-out) backwards; }
+  .sheet-details .med-ic-lg { animation: mark-in 520ms 80ms var(--spring) backwards; }
+  /* The card a tap pointed to, or one with a dose from the other phone: its mark presses on once. */
+  .label.here .med-ic, .label.look .med-ic { animation: mark-in 560ms 120ms var(--spring) backwards; }
+}
+.info-row:nth-child(2) { --n: 1; } .info-row:nth-child(3) { --n: 2; } .info-row:nth-child(4) { --n: 3; }
+.info-row:nth-child(5) { --n: 4; } .info-row:nth-child(6) { --n: 5; } .info-row:nth-child(n + 7) { --n: 6; }
+/* The body now sits inside the card's side margins: the wash reaches the card's edges and bottom corners. */
+.label:has(.last-row.fresh) .label-body::before,
+.label.here .label-body::before { inset: 0 -16px; border-radius: 0 0 var(--radius) var(--radius); }
+@media (max-width: 359px) { .now { padding: 16px; } }

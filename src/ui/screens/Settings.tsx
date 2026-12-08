@@ -31,7 +31,7 @@ import type { Medication, Sticker } from '../../domain/types';
 import { ingredientLabel } from '../../domain/types';
 import type { AppCtx } from '../App';
 import { ChildBadge, ChildHead, DisclaimerText, KidColorPicker, PageHead, nextKidColor, Field, Fold, PersonChip, SavedLabel, childIndex, personIndex, useArrived, useFolded } from '../components/Common';
-import { Icon } from '../components/Icon';
+import { Icon, kindIcon } from '../components/Icon';
 import { MedicationForm } from '../components/MedicationForm';
 import { navigate } from '../router';
 import { useDialog, useSheetDismiss } from '../hooks';
@@ -588,7 +588,7 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
                     <span className="label-name"><span className="hl">{m.name}</span></span>
                     <span className="label-dose">
                       <span className="nw">
-                        {m.form && m.form !== 'other' && <Icon name={m.form} className="kind-ic" />}
+                        <Icon name={kindIcon(m)} className="kind-ic" />
                         {m.dose_amount}{'\u00a0'}{m.dose_unit}
                       </span>
                       {m.purpose && <span> · {purposeText(m.purpose)}</span>}

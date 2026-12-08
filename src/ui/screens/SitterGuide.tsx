@@ -2,7 +2,7 @@ import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import type { AppCtx } from '../App';
 import { ChildBadge, Header, childIndex } from '../components/Common';
-import { Icon } from '../components/Icon';
+import { Icon, kindIcon } from '../components/Icon';
 import { subscribeInvites, type GroupInvites } from '../../data/repo';
 import { readiness } from '../../domain/ready';
 import { purposeText } from '../../domain/use';
@@ -140,7 +140,7 @@ function GuideMed({ m, kid }: { m: Medication; kid: number }) {
         <span className="label-name">{m.name}</span>
         <span className="label-dose">
           <span className="nw">
-            {m.form && m.form !== 'other' && <Icon name={m.form} className="kind-ic" />}
+            <Icon name={kindIcon(m)} className="kind-ic" />
             {m.dose_amount}{' '}{m.dose_unit}
           </span>
           {m.purpose && <span> · {purposeText(m.purpose)}</span>}

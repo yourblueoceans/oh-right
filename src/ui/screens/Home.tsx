@@ -13,7 +13,7 @@ import { EditMedicine } from '../components/EditMedicine';
 import { PLAN_CHANGE_SHOWN_MS, planDiffs } from '../../domain/plan';
 import { buildIcs } from '../../domain/ics';
 import { ChildBadge, ChildHead, Fold, useArrived, PageHead, OfflineBanner, PersonChip, Roll, childIndex, personIndex, useFolded } from '../components/Common';
-import { Icon } from '../components/Icon';
+import { Icon, kindIcon } from '../components/Icon';
 import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
 import { navigate } from '../router';
 import { readiness } from '../../domain/ready';
@@ -87,7 +87,20 @@ export function Home({ ctx }: { ctx: AppCtx }) {
         leadTestId="home-sub"
       />
       <OfflineBanner conn={ctx.conn} />
-      <NowPanel key={playSweep ? look.key : 0} ctx={ctx} meds={meds} doses={doses} now={now} arrive={playSweep} />
+      <NowPanel
+        key={playSweep ? look.key : 0}
+        ctx={ctx}
+        meds={meds}
+        doses={doses}
+        now={now}
+        arrive={playSweep}
+        onJump={(m) => {
+          // A folded child opens first, so the card is there to scroll to and focus.
+          const wasFolded = !single && folded.has(m.patient_id);
+          if (wasFolded) toggleFold(m.patient_id);
+          window.setTimeout(() => jumpToCard(m.id), wasFolded ? 380 : 0);
+        }}
+      />
 
       {meds.length === 0 && (
         <section className="empty">
@@ -207,7 +220,21 @@ function DoneMark() {
  * The answer before the list: the last thing anyone gave, and the next plan time. One place
  * the eye lands first at 3 AM; the cards below hold the detail for each medicine.
  */
-function NowPanel({ ctx, meds, doses, now, arrive }: { ctx: AppCtx; meds: Medication[]; doses: DoseEvent[]; now: number; arrive: boolean }) {
+function NowPanel({
+  ctx,
+  meds,
+  doses,
+  now,
+  arrive,
+  onJump,
+}: {
+  ctx: AppCtx;
+  meds: Medication[];
+  doses: DoseEvent[];
+  now: number;
+  arrive: boolean;
+  onJump: (m: Medication) => void;
+}) {
   const { snap } = ctx;
   const ids = new Set(meds.map((m) => m.id));
   // Soonest first: a plan time that just passed, then what's coming. Recomputed every tick, so it
@@ -254,10 +281,11 @@ function NowPanel({ ctx, meds, doses, now, arrive }: { ctx: AppCtx; meds: Medica
             <div className="now-ago" key={last.id}>
               <BigAgo ms={now - last.givenAtMs} id={`now:${last.id}`} />
             </div>
-            <p className="now-what">
+            <button type="button" className="now-what now-jump" onClick={() => onJump(med)} data-testid="now-jump">
               {kidBadge(med.patient_id)}
               <span className="now-med">{med.name}</span>
-            </p>
+              <Icon name="more" className="now-jump-ic" />
+            </button>
             <p className="who now-who">
               <PersonChip name={last.caregiver_name} index={personIndex(snap.members, last.caregiver_id)} />
               <span>
@@ -274,10 +302,11 @@ function NowPanel({ ctx, meds, doses, now, arrive }: { ctx: AppCtx; meds: Medica
             <div className="now-body">
               <p className="now-k">{due ? 'Plan time passed' : 'Next'}</p>
               <p className="now-when">{clockWithDay(upcoming.at, now)}</p>
-              <p className="now-what">
+              <button type="button" className="now-what now-jump" onClick={() => onJump(upcoming.m)}>
                 {kidBadge(upcoming.m.patient_id)}
                 <span className="now-med">{upcoming.m.name}</span>
-              </p>
+                <Icon name="more" className="now-jump-ic" />
+              </button>
               {then.length > 0 && (
                 <ul className="now-then" data-testid="now-then">
                   {then.map((x) => (
@@ -297,6 +326,22 @@ function NowPanel({ ctx, meds, doses, now, arrive }: { ctx: AppCtx; meds: Medica
       </ol>
     </section>
   );
+}
+
+/**
+ * Tapping a medicine in the "now" panel brings its card into view and outlines it once, so the
+ * eye lands on the right card (cause and effect from the tap; nothing moves on its own).
+ */
+function jumpToCard(medId: string) {
+  const card = document.querySelector<HTMLElement>(`[data-med="${medId}"]`);
+  if (!card || !card.offsetParent) return;
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  card.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
+  card.classList.remove('here');
+  void card.offsetWidth;
+  card.classList.add('here');
+  window.setTimeout(() => card.classList.remove('here'), 1600);
+  card.querySelector<HTMLElement>('[data-testid="log-dose"]')?.focus({ preventScroll: true });
 }
 
 function BigAgo({ ms, id }: { ms: number; id: string }) {
@@ -455,6 +500,7 @@ function MedCard({
   // The plan time passing while you look is the one moment worth a flash; after that it stays still.
   const dueTurned = turnedDue(med.id, due);
   const shownCount = med.max_doses_per_day != null ? in24 : today;
+  const gapShare = last && med.interval_hours ? Math.min(1, Math.max(0, (now - last.givenAtMs) / (med.interval_hours * 3_600_000))) : null;
   const planLine = [
     med.max_doses_per_day != null ? `${in24} of ${med.max_doses_per_day} in 24\u00a0h` : today > 0 ? `${today} today` : null,
   ].filter(Boolean);
@@ -479,7 +525,7 @@ function MedCard({
           <span className="label-dose">
             <span className="nw">
               {/* What kind it is, at a glance: a bottle, a tablet, an inhaler. Never the only cue: the unit says it too. */}
-              {med.form && med.form !== 'other' && <Icon name={med.form} className="kind-ic" />}
+              <Icon name={kindIcon(med)} className="kind-ic" />
               {med.dose_amount}{'\u00a0'}{med.dose_unit}
             </span>
             {med.purpose && <span data-testid="med-purpose"> · {purposeText(med.purpose)}</span>}
@@ -516,6 +562,13 @@ function MedCard({
                     <span className="who-name">{last.caregiver_name}</span> · <span className="nw">{formatClock(last.givenAtMs)}</span>
                   </span>
                 </span>
+                {/* From the last dose to the parent's own plan time, as a line that fills: "is it time yet?"
+                    reads without a clock. A picture of their plan, never advice; the words below say the same. */}
+                {gapShare != null && (
+                  <span className={`gap-track${due ? ' due' : ''}`} aria-hidden data-testid="gap-track">
+                    <span className="gap-fill" style={{ ['--gap' as string]: gapShare.toFixed(3) }} />
+                  </span>
+                )}
               </>
             ) : (
               <span className="ago none">
@@ -533,7 +586,10 @@ function MedCard({
                   </span>
                 )}
                 {noPlan ? (
-                  <span>{asNeeded ? 'Only when needed' : 'No schedule set'}</span>
+                  <span className="plan-fact">
+                    <Icon name={asNeeded ? 'asNeeded' : 'pending'} className="next-ic" />
+                    {asNeeded ? 'Only when needed' : 'No schedule set'}
+                  </span>
                 ) : next && (!asNeeded || next > now) ? (
                   <span className="nw">
                     <span className={due ? `due${dueTurned ? ' due-now' : ''}` : undefined} data-due={due || undefined}>
@@ -542,7 +598,10 @@ function MedCard({
                     </span>
                   </span>
                 ) : asNeeded && planLine.length === 0 ? (
-                  <span>Only when needed</span>
+                  <span className="plan-fact">
+                    <Icon name="asNeeded" className="next-ic" />
+                    Only when needed
+                  </span>
                 ) : null}
               </span>
             </span>

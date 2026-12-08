@@ -7,7 +7,30 @@ import { detectInAppBrowser, externalOpenUrl } from './domain/inapp';
 import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
 import './styles.css';
 
-registerSW({ immediate: true });
+// A new version reaches a phone that keeps the app open for days: look for one whenever the app
+// comes back to the front (and hourly while open). it then reloads into it on its own,
+// so nobody has to close the app to see a fix. It waits while a sheet is open, so a dose
+// being logged is never cut off by the reload.
+const updateSW = registerSW({
+  immediate: true,
+  onNeedRefresh() {
+    const go = () => {
+      if (document.querySelector('[role="dialog"]')) return void setTimeout(go, 2000);
+      void updateSW(true);
+    };
+    go();
+  },
+  onRegisteredSW(_url, reg) {
+    if (!reg) return;
+    const check = () => {
+      if (navigator.onLine) reg.update().catch(() => {});
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') check();
+    });
+    setInterval(check, 60 * 60_000);
+  },
+});
 
 // Opened from a chat app's built-in browser? Ask it once to reopen the page in the real browser.
 const inApp = detectInAppBrowser(navigator.userAgent);

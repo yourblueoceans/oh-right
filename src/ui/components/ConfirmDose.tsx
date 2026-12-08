@@ -1,4 +1,4 @@
-import { Icon, type IconName } from './Icon';
+import { Icon, MedIcon, type IconName } from './Icon';
 import { purposeText } from '../../domain/use';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
@@ -10,7 +10,7 @@ import { clock } from '../../data/clock';
 import { DOSE_NOTE_MAX, isPermissionDenied, recordDose, undoDose } from '../../data/repo';
 import type { AppCtx } from '../App';
 import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
-import { PersonChip, personIndex } from './Common';
+import { PersonChip, childIndex, personIndex } from './Common';
 import type { NoticeKind } from '../../domain/types';
 import { haptic } from '../haptics';
 import { WhenPicker, whenMs, whenValid, type When } from './WhenPicker';
@@ -121,7 +121,14 @@ export function ConfirmDose({
 
   return (
     <div className="sheet-backdrop" data-state={closing ? 'closing' : 'open'} role="dialog" aria-modal="true" aria-label="Confirm dose">
-      <div className="sheet" ref={sheetRef} tabIndex={-1} data-testid="confirm" data-via={source === 'button' ? undefined : 'sticker'}>
+      <div
+        className="sheet"
+        ref={sheetRef}
+        tabIndex={-1}
+        data-testid="confirm"
+        data-via={source === 'button' ? undefined : 'sticker'}
+        style={{ ['--kid' as string]: `var(--p${childIndex(ctx.snap.patients, med.patient_id)})` }}
+      >
         {manyChildren ? (
           <p className="sheet-for" data-testid="confirm-for">
             For {patient?.display_name ?? ''}
@@ -135,6 +142,7 @@ export function ConfirmDose({
           ) : (
             <>
               <span className="sheet-name">
+                <MedIcon med={med} />
                 <span className="sheet-name-text">{med.name}</span>
               </span>
               <span className="vh"> · </span>

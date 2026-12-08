@@ -10,8 +10,8 @@ import { MAX_REPORT_RECORDS, TIME_CHANGE_WINDOW_MS, fetchDoses, restoreDose, und
 import { clock } from '../../data/clock';
 import type { AppCtx } from '../App';
 import { dayClock, schoolYearLabel, yearList, yearsWithItems, type Handoff } from '../../domain/handoff';
-import { Fold, PageHead, FoldChev, PersonChip, personIndex } from '../components/Common';
-import { Icon } from '../components/Icon';
+import { Fold, PageHead, FoldChev, PersonChip, childIndex, personIndex } from '../components/Common';
+import { Icon, MedIcon } from '../components/Icon';
 import { formatExpiry } from '../../domain/ready';
 
 const RANGES = [
@@ -611,10 +611,16 @@ function MedSummary({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
   if (rep.daysOverLimit) stats.push({ n: rep.daysOverLimit.length, l: rep.daysOverLimit.length === 1 ? 'day over limit' : 'days over limit', id: 'stat-over', warn: rep.daysOverLimit.length > 0 });
 
   return (
-    <article className="label report-med" data-testid={`report-med-${rep.med.name}`} data-open={open || undefined}>
+    <article
+      className="label report-med"
+      data-testid={`report-med-${rep.med.name}`}
+      data-open={open || undefined}
+      style={{ ['--kid' as string]: `var(--p${childIndex(ctx.snap.patients, rep.med.patient_id)})` }}
+    >
       {/* Folded by default: the name and one line answer "how did it go"; tap for the facts and charts. */}
       <h2 className="label-h">
         <button className="label-head fold-head" aria-expanded={open} aria-controls={`rep-${rep.med.id}`} onClick={() => setOpen(!open)} data-testid="report-med-toggle">
+          <MedIcon med={rep.med} />
           <span className="label-name">{rep.med.name}</span>
           <span className="label-dose" data-testid="report-med-summary">
             {rep.med.archived ? 'Hidden · ' : ''}

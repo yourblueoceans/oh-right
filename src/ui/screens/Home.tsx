@@ -13,7 +13,7 @@ import { EditMedicine } from '../components/EditMedicine';
 import { PLAN_CHANGE_SHOWN_MS, planDiffs } from '../../domain/plan';
 import { buildIcs } from '../../domain/ics';
 import { ChildBadge, ChildHead, Fold, useArrived, PageHead, OfflineBanner, PersonChip, Roll, childIndex, personIndex, useFolded } from '../components/Common';
-import { Icon, kindIcon } from '../components/Icon';
+import { Icon, MedIcon } from '../components/Icon';
 import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
 import { navigate } from '../router';
 import { readiness } from '../../domain/ready';
@@ -521,13 +521,13 @@ function MedCard({
       {/* The head opens the medicine's details: plan, reminder, Edit. */}
       <h3 className="label-h">
         <button className="label-head" onClick={onDetails} data-testid="med-details">
+          {/* What kind it is, on the child's color: a bottle, a tablet, a pen. Never the only cue: the unit says it too. */}
+          <MedIcon med={med} />
           <span className="label-name">
             <span className="hl">{med.name}</span>
           </span>
           <span className="label-dose">
             <span className="nw">
-              {/* What kind it is, at a glance: a bottle, a tablet, an inhaler. Never the only cue: the unit says it too. */}
-              <Icon name={kindIcon(med)} className="kind-ic" />
               {med.dose_amount}{'\u00a0'}{med.dose_unit}
             </span>
             {med.purpose && <span data-testid="med-purpose"> · {purposeText(med.purpose)}</span>}
@@ -701,63 +701,78 @@ function MedDetails({
   const asNeeded = med.schedule === 'as_needed';
   const due = !asNeeded && !!next && next <= now;
   const share = last && med.interval_hours ? Math.min(1, (now - last.givenAtMs) / (med.interval_hours * 3_600_000)) : null;
+  const kid = childIndex(ctx.snap.patients, med.patient_id);
+  const kidBadge = ctx.snap.patients.length > 1 && patient ? <ChildBadge name={patient.display_name} index={kid} /> : null;
   return (
     <div className="sheet-backdrop" data-state={closing ? 'closing' : 'open'} role="dialog" aria-modal="true" aria-label={`${med.name} details`}>
-      <div className="sheet" ref={sheetRef} tabIndex={-1} data-testid="med-sheet">
-        <p className="sheet-kicker">{patient?.display_name ?? ''}</p>
-        <h2 className="sheet-title">
-          <span className="sheet-name">{med.name}</span>
-          <span className="vh"> · </span>
-          <span className="sheet-sub">
-            {med.dose_amount}{'\u00a0'}{med.dose_unit}
-            {med.strength ? ` · ${med.strength}` : ''}
-            {med.purpose ? ` · ${purposeText(med.purpose)}` : ''}
-          </span>
-        </h2>
-        {med.ingredient && (
-          <p className="facts-row sheet-facts" data-testid="details-ingredient">
-            <span className="fact"><Icon name="ingredient" />{ingredientLabel(med.ingredient)}</span>
-          </p>
-        )}
-        {med.emergency && (
-          <p className="sheet-ready" data-testid="details-ready">
-            {readiness(med.expires, now).text}
-            {med.place ? ` · Kept at ${med.place}` : ''}
-          </p>
-        )}
-        <div className="plan">
-          {share != null && (
-            <div className="track" aria-hidden>
-              <div className="fill" style={{ width: `${Math.round(share * 100)}%` }} />
-            </div>
-          )}
-          {/* The plan as pictures and values: a sitter reads "every 8 h" by the clock, not the sentence. */}
-          <div className="plan-txt facts-row" data-testid="details-plan">
-            {noPlan && (
-              <span className="fact"><Icon name="pending" />No schedule set</span>
-            )}
-            {med.interval_hours != null && (
-              <span className="fact">
-                <Icon name={asNeeded ? 'tooSoon' : 'interval'} />
-                {asNeeded ? `At least ${med.interval_hours}\u00a0h apart` : `Every ${med.interval_hours}\u00a0h`}
+      <div className="sheet sheet-details" ref={sheetRef} tabIndex={-1} data-testid="med-sheet" style={{ ['--kid' as string]: `var(--p${kid})` }}>
+        {/* The same mark and name as the card it came from, so the sheet reads as that medicine opened up. */}
+        <div className="sheet-med-head">
+          <MedIcon med={med} size="lg" />
+          <div className="sheet-med-text">
+            <p className="sheet-kicker">
+              {kidBadge}
+              {patient?.display_name ?? ''}
+            </p>
+            <h2 className="sheet-title">
+              <span className="sheet-name">{med.name}</span>
+              <span className="vh"> · </span>
+              <span className="sheet-sub">
+                {med.dose_amount}{'\u00a0'}{med.dose_unit}
+                {med.strength ? ` · ${med.strength}` : ''}
               </span>
-            )}
-            {med.max_doses_per_day != null && (
-              <span className="fact"><Icon name="countLimit" />Up to {med.max_doses_per_day} in 24{'\u00a0'}h</span>
-            )}
-            {next && (!asNeeded || next > now) && (
-              <span className={`fact${due ? ' due' : ''}`}>
-                <Icon name="today" />
-                {asNeeded ? 'Not before' : 'Next'} <b className="nw">{clockWithDay(next, now)}</b>
-              </span>
-            )}
+            </h2>
           </div>
         </div>
-        {med.plan_note && (
-          <p className="facts-row sheet-facts">
-            <span className="fact"><Icon name="note" />{med.plan_note}</span>
-          </p>
-        )}
+        {/* One fact per row, each led by its picture, on one surface: read down, not across a sentence. */}
+        <ul className="info-list" data-testid="details-facts">
+          {med.purpose && (
+            <li className="info-row"><span className="info-ic"><Icon name="purpose" /></span><span className="info-v">{purposeText(med.purpose)}</span></li>
+          )}
+          {med.ingredient && (
+            <li className="info-row"><span className="info-ic"><Icon name="ingredient" /></span><span className="info-v" data-testid="details-ingredient">{ingredientLabel(med.ingredient)}</span></li>
+          )}
+          {(med.emergency || med.expires) && (() => {
+            const r = readiness(med.expires, now);
+            return (
+              <li className={`info-row ready-${r.state}`} data-testid="details-ready">
+                <span className="info-ic"><Icon name={r.state === 'ok' ? 'expiry' : 'notice'} /></span>
+                <span className="info-v">{r.text}</span>
+              </li>
+            );
+          })()}
+          {med.place && (
+            <li className="info-row"><span className="info-ic"><Icon name="place" /></span><span className="info-v">Kept at {med.place}</span></li>
+          )}
+          {noPlan && !med.emergency && (
+            <li className="info-row" data-testid="details-plan"><span className="info-ic"><Icon name={asNeeded ? 'asNeeded' : 'pending'} /></span><span className="info-v">{asNeeded ? 'Only when needed' : 'No schedule set'}</span></li>
+          )}
+          {med.interval_hours != null && (
+            <li className="info-row" data-testid="details-plan">
+              <span className="info-ic"><Icon name={asNeeded ? 'tooSoon' : 'interval'} /></span>
+              <span className="info-v">{asNeeded ? `At least ${med.interval_hours}\u00a0h apart` : `Every ${med.interval_hours}\u00a0h`}</span>
+            </li>
+          )}
+          {med.max_doses_per_day != null && (
+            <li className="info-row"><span className="info-ic"><Icon name="countLimit" /></span><span className="info-v">Up to {med.max_doses_per_day} in 24{'\u00a0'}h</span></li>
+          )}
+          {next && (!asNeeded || next > now) && (
+            <li className={`info-row${due ? ' due' : ''}`}>
+              <span className="info-ic"><Icon name="today" /></span>
+              <span className="info-v">
+                {asNeeded ? 'Not before' : 'Next'} <b className="nw">{clockWithDay(next, now)}</b>
+                {share != null && (
+                  <span className="info-track" aria-hidden>
+                    <span className="gap-fill" style={{ ['--gap' as string]: share.toFixed(3) }} />
+                  </span>
+                )}
+              </span>
+            </li>
+          )}
+          {med.plan_note && (
+            <li className="info-row"><span className="info-ic"><Icon name="note" /></span><span className="info-v">{med.plan_note}</span></li>
+          )}
+        </ul>
         {med.schedule === 'scheduled' && last && next && next > now && (
           <button className="remind" onClick={() => addReminder(ctx, med, last, next)} data-testid="remind-me">
             <BellIcon />
@@ -900,9 +915,10 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
               <div className="tl-main">
                 <span className="tl-time">{formatClock(d.givenAtMs)}</span>
                 <span className="tl-what">
+                  {/* Drawn beside the name under the medicine (CSS), but first in reading order: "Amoxicillin 5 mL · Dad". */}
                   <PersonChip name={d.caregiver_name} index={personIndex(ctx.snap.members, d.caregiver_id)} />
                   <span className="tl-text">
-                    {d.medication_name} <span className="nw">{`${d.dose_amount} ${d.dose_unit}`}</span>
+                    <span className="tl-med">{d.medication_name}</span> <span className="nw tl-dose">{`${d.dose_amount} ${d.dose_unit}`}</span>
                     <span className="vh"> · </span>
                     <span className="tl-who">
                       {d.caregiver_name}

@@ -11,7 +11,7 @@ describe('planDiffs', () => {
     expect(planDiffs(base, { ...base, dose_amount: 7.5, interval_hours: null, max_doses_per_day: 3 })).toEqual([
       { what: 'Dose', from: '5 mL', to: '7.5 mL' },
       { what: 'Schedule', from: 'every 8 h', to: 'not set' },
-      { what: 'Daily limit', from: 'not set', to: 'up to 3 a day' },
+      { what: '24-hour limit', from: 'not set', to: 'up to 3 in 24 h' },
     ]);
   });
   it('changing how it is given is a plan change', () => {

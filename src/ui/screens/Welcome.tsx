@@ -48,6 +48,7 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
         <p className="muted small">Oh Right! is a log, not medical advice. You'll read the full notice on the next step.</p>
         <div className="welcome-cta">
           <button className="btn btn-primary btn-lg" onClick={() => setStep('form')} data-testid="start">
+            <Icon name="next" />
             Start a care team
           </button>
           <p className="muted small">Got an invite link? Open it on this phone to join instead.</p>
@@ -81,6 +82,7 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
       {error && <p className="error">{error}</p>}
       <div style={{ marginTop: 16 }}>
         <button className="btn btn-primary btn-lg" disabled={!ok || !trimmed || busy} onClick={create} data-testid="create-group">
+          <Icon name="next" />
           Create a care team
         </button>
       </div>

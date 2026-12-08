@@ -1,13 +1,23 @@
 /**
  * One icon set for the whole app: Lucide (ISC license), drawn on a 24px grid with a 2px round
- * stroke, plus the one shape it lacks (an inhaler) drawn the same way. Icons sit only where a
- * word alone is slower to read: where a medicine is kept, its date, a note, the kind of medicine,
- * the tabs, Back and fold arrows. Never one beside every heading or list item (CLAUDE.md).
+ * stroke, plus the one shape it lacks (an inhaler) drawn the same way. Icons sit on what you press
+ * and on facts read at a glance (where a medicine is kept, its date, a note, the kind of medicine,
+ * each notice), so a grandparent or a sitter new to English reads the picture first. Never one
+ * beside a heading or as decoration (CLAUDE.md).
  *
  * Sized by CSS (`.ic`, 1.15em by default) so an icon grows with the text at 200% text size.
  */
 import type { SVGProps } from 'react';
 import {
+  FlaskConical,
+  X,
+  Repeat,
+  ArrowRight,
+  Hourglass,
+  ListOrdered,
+  Pipette,
+  Thermometer,
+  Siren,
   PhoneCall,
   CircleHelp,
   AlarmClock,
@@ -91,6 +101,7 @@ const ICONS = {
   history: ClipboardList,
   team: Users,
   place: MapPin,
+  ingredient: FlaskConical,
   expiry: CalendarClock,
   note: MessageSquareText,
   edit: Pencil,
@@ -125,6 +136,17 @@ const ICONS = {
   pending: CircleDashed,
   help: CircleHelp,
   call: PhoneCall,
+  close: X,
+  interval: Repeat,
+  next: ArrowRight,
+  // Notices on the Confirm sheet: each says what it compares, in a picture.
+  tooSoon: Hourglass,
+  countLimit: ListOrdered,
+  amount: Pipette,
+  // How a medicine is given.
+  scheduled: AlarmClock,
+  asNeeded: Thermometer,
+  emergency: Siren,
   // Kinds of medicine, in the order of MED_FORMS.
   liquid: PillBottle,
   tablet: Pill,

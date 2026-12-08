@@ -31,7 +31,7 @@ function planLine(r: MedReport): string {
   const m = r.med;
   const parts = [`${m.dose_amount} ${m.dose_unit}`];
   if (m.interval_hours != null) parts.push(`every ${m.interval_hours} h`);
-  if (m.max_doses_per_day != null) parts.push(`up to ${m.max_doses_per_day} a day`);
+  if (m.max_doses_per_day != null) parts.push(`up to ${m.max_doses_per_day} in 24 h`);
   if (m.schedule === 'scheduled') parts.push('at set times');
   if (m.schedule === 'as_needed') parts.push('only when needed');
   return parts.join(' · ');

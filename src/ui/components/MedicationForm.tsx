@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { parseExpiry } from '../../domain/ready';
 import { Icon } from './Icon';
-import { DOSE_UNITS, MED_FORMS, type DoseUnit, type MedForm, type Medication, type Patient } from '../../domain/types';
+import { DOSE_UNITS, INGREDIENTS, MED_FORMS, type DoseUnit, type Ingredient, type MedForm, type Medication, type Patient } from '../../domain/types';
 import { fieldsFor, MED_USES, PURPOSE_MAX, PURPOSES, useOf, type MedUse } from '../../domain/use';
 import type { MedicationInput } from '../../data/repo';
 import { Field } from './Common';
@@ -51,6 +51,7 @@ export function MedicationForm({
   const [use, setUse] = useState<MedUse | null>(initial ? useOf(initial) : null);
   const emergency = use === 'emergency';
   const [purpose, setPurpose] = useState(initial?.purpose ?? '');
+  const [ingredient, setIngredient] = useState<Ingredient | null>(initial?.ingredient ?? null);
   // A purpose that isn't one of the chips was typed: open the box with it in.
   const [purposeTyped, setPurposeTyped] = useState(
     !!initial?.purpose && !Object.values(PURPOSES).some((l) => l.includes(initial.purpose)),
@@ -74,7 +75,7 @@ export function MedicationForm({
     if (!unit) return setError('Choose a unit.');
     if (!emergency && iv === 'bad') return setError(`"${gapLabel}" must be a number, or leave it empty.`);
     if (expires.trim() && !parseExpiry(expires)) return setError('Enter the expiry month as it is printed on the box, or leave it empty.');
-    if (!emergency && (mx === 'bad' || (mx != null && !Number.isInteger(mx)))) return setError('"Most a day" must be a whole number, or leave it empty.');
+    if (!emergency && (mx === 'bad' || (mx != null && !Number.isInteger(mx)))) return setError('"Most in 24 hours" must be a whole number, or leave it empty.');
     setBusy(true);
     try {
       await onSubmit({
@@ -89,6 +90,8 @@ export function MedicationForm({
         form,
         strength: strength.trim(),
         purpose: purpose.trim(),
+        // An emergency pen or inhaler is never acetaminophen or ibuprofen.
+        ingredient: emergency ? null : ingredient,
         ...fieldsFor(use),
         // Kept as typed when it isn't an emergency medicine any more, so turning it back on loses nothing.
         expires: expires.trim(),
@@ -156,7 +159,10 @@ export function MedicationForm({
                 }}
                 data-testid={`med-schedule-${u.use}`}
               />
-              <span className="seg-label">{u.label}</span>
+              <span className="seg-label">
+                <Icon name={u.icon} />
+                {u.label}
+              </span>
               <span className="seg-eg">{u.eg}</span>
             </label>
           ))}
@@ -288,10 +294,36 @@ export function MedicationForm({
           <Field label={gapLabel} hint="Optional">
             <input inputMode="decimal" value={interval} onChange={(e) => setInterval(e.target.value)} data-testid="med-interval" />
           </Field>
-          <Field label="Most a day" hint="Optional">
+          <Field label="Most in 24 hours" hint="Optional">
             <input inputMode="numeric" value={maxDay} onChange={(e) => setMaxDay(e.target.value)} data-testid="med-max" />
           </Field>
         </div>
+      )}
+      {!emergency && form && (
+        <fieldset className="seg-field">
+          <legend>Does it have one of these?</legend>
+          <div className="purposes">
+            {INGREDIENTS.map((i) => {
+              const on = ingredient === i.key;
+              return (
+                <button
+                  key={i.key}
+                  type="button"
+                  className="purpose ingredient"
+                  aria-pressed={on}
+                  onClick={() => setIngredient(on ? null : i.key)}
+                  data-testid={`med-ingredient-${i.key}`}
+                >
+                  <span>{i.label}</span>
+                  <span className="ingredient-eg">{i.eg}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="field-hint">
+            Optional. Look under “Active ingredients” on the box. If two medicines share one, you’ll see it before you log.
+          </p>
+        </fieldset>
       )}
       {!emergency && form && dateAndPlace}
       <Field label="Note" hint='Optional, e.g. "with food, 10 days". The app does not read this.'>
@@ -300,10 +332,12 @@ export function MedicationForm({
       {error && <p className="error">{error}</p>}
       <div className="actions">
         <button className="btn btn-primary" disabled={busy} onClick={submit} data-testid="med-save">
+          <Icon name="check" />
           {submitLabel}
         </button>
         {onCancel && (
           <button className="btn btn-ghost" onClick={onCancel}>
+            <Icon name="close" />
             Cancel
           </button>
         )}

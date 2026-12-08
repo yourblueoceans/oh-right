@@ -1,4 +1,4 @@
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { purposeText } from '../../domain/use';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
@@ -15,11 +15,23 @@ import type { NoticeKind } from '../../domain/types';
 import { haptic } from '../haptics';
 import { WhenPicker, whenMs, whenValid, type When } from './WhenPicker';
 
+const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** Each notice leads with a picture of what it compares, so it reads before the words do. */
+const noticeIcon: Record<NoticeKind, IconName> = {
+  too_soon: 'tooSoon',
+  over_daily: 'countLimit',
+  dose_differs: 'amount',
+  also_logged: 'team',
+  same_ingredient: 'ingredient',
+};
+
 const noticeTitle: Record<NoticeKind, string> = {
   too_soon: 'Earlier than your plan',
-  over_daily: 'More than your daily plan',
+  over_daily: 'More than your 24-hour plan',
   dose_differs: 'Different dose',
   also_logged: 'Already logged',
+  same_ingredient: 'Same ingredient',
 };
 
 /**
@@ -61,8 +73,8 @@ export function ConfirmDose({
   const manyChildren = new Set(ctx.snap.medications.filter((m) => !m.archived).map((m) => m.patient_id)).size > 1;
 
   const notices = useMemo(
-    () => computeNotices({ medication: med, events: ctx.snap.doses, nowMs: now, myId, enteredAmount: amount, givenAtMs: givenAt }),
-    [med, ctx.snap.doses, now, myId, amount, givenAt],
+    () => computeNotices({ medication: med, events: ctx.snap.doses, nowMs: now, myId, enteredAmount: amount, givenAtMs: givenAt, medications: ctx.snap.medications }),
+    [med, ctx.snap.doses, now, myId, amount, givenAt, ctx.snap.medications],
   );
   const last = lastDose(ctx.snap.doses, med.id);
 
@@ -76,7 +88,7 @@ export function ConfirmDose({
     // A short tap of the motor, so the record is felt in the dark (Android, and iPhone Safari 18+).
     haptic(12);
     // Re-check at the exact moment of the tap so the saved notices match what was on screen.
-    const shown = computeNotices({ medication: med, events: ctx.snap.doses, nowMs: tapMs, myId, enteredAmount: amount, givenAtMs: at });
+    const shown = computeNotices({ medication: med, events: ctx.snap.doses, nowMs: tapMs, myId, enteredAmount: amount, givenAtMs: at, medications: ctx.snap.medications });
     const gid = ctx.snap.group!.id;
     const id = recordDose(
       {
@@ -149,21 +161,33 @@ export function ConfirmDose({
         <p className="sheet-last" data-testid="confirm-last">
           {last ? (
             <>
-              <PersonChip name={last.caregiver_name} index={personIndex(ctx.snap.members, last.caregiver_id)} />
-              <span>
-                Last: {last.caregiver_name} at <span className="nw">{formatClock(last.givenAtMs)}</span> (<span className="nw">{formatAgo(last.givenAtMs, now)}</span>)
+              <span className="fact sheet-last-ago">
+                <Icon name="given" />
+                <span className="nw">{capitalize(formatAgo(last.givenAtMs, now))}</span>
+              </span>
+              <span className="fact">
+                <PersonChip name={last.caregiver_name} index={personIndex(ctx.snap.members, last.caregiver_id)} />
+                <span>
+                  <span className="who-name">{last.caregiver_name}</span> · <span className="nw">{formatClock(last.givenAtMs)}</span>
+                </span>
               </span>
             </>
           ) : (
-            'No doses logged yet.'
+            <span className="fact">
+              <Icon name="pending" />
+              Not yet logged
+            </span>
           )}
         </p>
         {pickingTime ? (
           <WhenPicker value={when} onChange={setWhen} nowMs={now} />
         ) : (
           <p className="sheet-when" data-testid="confirm-when">
-            <span>
-              Given <b>now</b>
+            <span className="fact">
+              <Icon name="today" />
+              <span>
+                Given <b>now</b>
+              </span>
             </span>
             <button type="button" className="link-btn" onClick={() => setPickingTime(true)} data-testid="change-time">
               <Icon name="earlier" />
@@ -192,7 +216,11 @@ export function ConfirmDose({
             </button>
           </p>
         )}
-        {med.interval_hours == null && med.max_doses_per_day == null && <p className="muted small">No schedule set</p>}
+        {med.interval_hours == null && med.max_doses_per_day == null && (
+          <p className="facts-row">
+            <span className="fact"><Icon name="pending" />No schedule set</span>
+          </p>
+        )}
 
         {notices.length > 0 && (
           <div className="notices" data-testid="notices">
@@ -200,7 +228,7 @@ export function ConfirmDose({
               {notices.map((n) => (
                 <p key={n.kind} className="notice" data-kind={n.kind}>
                   <span className="notice-title">
-                    <Icon name="notice" />
+                    <Icon name={noticeIcon[n.kind]} />
                     {noticeTitle[n.kind]}
                   </span>
                   {n.text}
@@ -210,7 +238,11 @@ export function ConfirmDose({
             <p className="notice-foot">Not sure? Ask your doctor or pharmacist.</p>
           </div>
         )}
-        {med.plan_note && <p className="muted small">Note: {med.plan_note}</p>}
+        {med.plan_note && (
+          <p className="facts-row">
+            <span className="fact"><Icon name="note" />{med.plan_note}</span>
+          </p>
+        )}
 
         <div className={`sheet-actions${overflowing ? ' is-floating' : ''}`}>
           <button className="btn btn-primary btn-xl" onClick={mark} disabled={!(amount > 0) || !timeOk || closing} data-testid="mark-given">
@@ -225,6 +257,7 @@ export function ConfirmDose({
               </button>
             )}
             <button className="btn btn-ghost btn-quiet" onClick={close} data-testid="not-now">
+              <Icon name="close" />
               Not now
             </button>
           </div>

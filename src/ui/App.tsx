@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { keepStorage } from '../data/persist';
 import type { User } from 'firebase/auth';
 import {
   ensureSignedIn,
@@ -76,6 +77,8 @@ export function App() {
     if (!user || !gid) return;
     // A record from a last visit that never reached the server goes out again now.
     replayOutbox(gid, user.uid);
+    // Once someone is on a care team, losing this phone's storage would sign them out of it.
+    void keepStorage();
     return subscribeGroup(gid, user.uid, setSnap, (s) =>
       setLatency((prev) => [s, ...prev].slice(0, 20)),
     );

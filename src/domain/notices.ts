@@ -1,5 +1,5 @@
-import type { DoseEvent, Medication, NoticeKind } from './types';
-import { startOfLocalDay, formatAgo, formatClock, formatDuration, isSameLocalDay } from './time';
+import { INGREDIENTS, type DoseEvent, type Medication, type NoticeKind } from './types';
+import { startOfLocalDay, formatAgo, formatClock, formatDuration } from './time';
 
 /** Technical window for "two people pressed at nearly the same time". Not a dosing rule. */
 export const ALSO_LOGGED_WINDOW_MS = 5 * 60_000;
@@ -38,6 +38,34 @@ export function dosesOnDay(events: DoseEvent[], medicationId: string, ms: number
   return activeFor(events, medicationId).filter((e) => e.givenAtMs >= start && e.givenAtMs < end).length;
 }
 
+export const DAY_MS = 24 * 3_600_000;
+
+/**
+ * Doses in the last 24 hours up to `atMs`. Labels count "in 24 hours", not per calendar day:
+ * at 1 AM the doses from 9 PM still count, which a midnight reset would hide.
+ */
+export function dosesIn24h(events: DoseEvent[], medicationId: string, atMs: number): number {
+  return activeFor(events, medicationId).filter((e) => e.givenAtMs > atMs - DAY_MS && e.givenAtMs <= atMs + 60_000).length;
+}
+
+/**
+ * How many doses a new one at `atMs` would make in the busiest 24-hour stretch that includes it.
+ * For "now" that is the last 24 hours plus this one; for an earlier time, later doses count too.
+ */
+export function doseNumberIn24h(events: DoseEvent[], medicationId: string, atMs: number): number {
+  const times = activeFor(events, medicationId)
+    .map((e) => e.givenAtMs)
+    .filter((t) => t > atMs - DAY_MS && t < atMs + DAY_MS);
+  // Every window that holds atMs starts at atMs or at one of the doses before it.
+  const starts = [atMs, ...times.filter((t) => t < atMs)];
+  let most = 0;
+  for (const s of starts) {
+    const n = times.filter((t) => t >= s && t < s + DAY_MS).length;
+    if (n > most) most = n;
+  }
+  return most + 1;
+}
+
 /**
  * Soft notices shown on the Confirm screen before a dose is recorded.
  * The app never judges safety: it only compares against the plan the parent typed in.
@@ -51,6 +79,8 @@ export function computeNotices(args: {
   enteredAmount: number;
   /** When the dose was given, if earlier than now ("I forgot to log it"). Defaults to now. */
   givenAtMs?: number;
+  /** Every medicine of the care team, so two products with the same ingredient can be noticed. */
+  medications?: Medication[];
 }): Notice[] {
   const { medication: med, events, nowMs, myId, enteredAmount } = args;
   const at = args.givenAtMs ?? nowMs;
@@ -95,12 +125,30 @@ export function computeNotices(args: {
   }
 
   if (med.max_doses_per_day != null && med.max_doses_per_day > 0) {
-    const n = (earlier ? dosesOnDay(events, med.id, at) : dosesToday(events, med.id, nowMs)) + 1;
+    const n = doseNumberIn24h(events, med.id, at);
     if (n > med.max_doses_per_day) {
-      const day = earlier && !isSameLocalDay(at, nowMs) ? 'that day' : 'today';
       notices.push({
         kind: 'over_daily',
-        text: `This would be dose ${n} ${day}. Your plan: up to ${med.max_doses_per_day} a day.`,
+        text: `This would be dose ${n} in 24\u00a0hours. Your plan: up to ${med.max_doses_per_day} in 24\u00a0hours.`,
+      });
+    }
+  }
+
+  // Another of this child's medicines has the same ingredient and was given in the 24 hours around
+  // this time. Said as a fact (which one, when, who); the app never adds the amounts up.
+  const ing = INGREDIENTS.find((i) => i.key === med.ingredient);
+  if (ing && args.medications) {
+    const others = new Set(
+      args.medications.filter((m) => m.id !== med.id && m.patient_id === med.patient_id && m.ingredient === ing.key).map((m) => m.id),
+    );
+    const near = events
+      .filter((e) => e.status === 'given' && others.has(e.medication_id) && Math.abs(at - e.givenAtMs) < DAY_MS)
+      .sort((a, b) => Math.abs(at - a.givenAtMs) - Math.abs(at - b.givenAtMs))[0];
+    if (near) {
+      const when = earlier || near.givenAtMs > at ? `at ${formatClock(near.givenAtMs)}` : formatAgo(near.givenAtMs, nowMs);
+      notices.push({
+        kind: 'same_ingredient',
+        text: `${near.medication_name} also has ${ing.label.toLowerCase()}. ${near.caregiver_name} gave it ${when}.`,
       });
     }
   }

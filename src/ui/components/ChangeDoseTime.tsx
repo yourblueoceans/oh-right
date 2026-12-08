@@ -6,6 +6,7 @@ import { changeDoseTime, isPermissionDenied } from '../../data/repo';
 import type { AppCtx } from '../App';
 import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
 import { WhenPicker, whenMs, whenText, whenValid, type When } from './WhenPicker';
+import { Icon } from './Icon';
 
 /**
  * Move a record to the time it was really given (it was logged late, or by the wrong tap).
@@ -58,11 +59,13 @@ export function ChangeDoseTime({ ctx, dose, onDone }: { ctx: AppCtx; dose: DoseE
         <p className="muted small">Both phones will show that you changed it, and the time before.</p>
         <div className="sheet-actions">
           <button className="btn btn-primary btn-lg" onClick={save} disabled={!ok || closing} data-testid="save-time">
+            <Icon name="check" />
             Save time
           </button>
           <div className="sheet-row">
             <span />
             <button className="btn btn-ghost" onClick={close}>
+              <Icon name="close" />
               Cancel
             </button>
           </div>

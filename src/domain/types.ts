@@ -14,7 +14,19 @@ export const MED_FORMS: Array<{ form: Exclude<MedForm, 'other'>; label: string; 
 ];
 export const MED_FORM_KEYS: MedForm[] = [...MED_FORMS.map((f) => f.form), 'other'];
 export type DoseSource = 'button' | 'nfc' | 'qr';
-export type NoticeKind = 'too_soon' | 'over_daily' | 'dose_differs' | 'also_logged';
+export type NoticeKind = 'too_soon' | 'over_daily' | 'dose_differs' | 'also_logged' | 'same_ingredient';
+
+/**
+ * The two fever and pain ingredients found in many children's products at once (FDA: "Do not use
+ * more than one acetaminophen-containing product at a time"). Marking one lets the app say so when
+ * two of a child's medicines share it. It never adds the amounts up or judges them.
+ */
+export type Ingredient = 'acetaminophen' | 'ibuprofen';
+export const INGREDIENTS: Array<{ key: Ingredient; label: string; eg: string }> = [
+  { key: 'acetaminophen', label: 'Acetaminophen', eg: 'Tylenol, APAP' },
+  { key: 'ibuprofen', label: 'Ibuprofen', eg: 'Motrin, Advil' },
+];
+export const ingredientLabel = (k: Ingredient): string => INGREDIENTS.find((i) => i.key === k)?.label ?? k;
 
 export interface Caregiver {
   id: string;
@@ -90,6 +102,8 @@ export interface Medication {
   place: string;
   /** What it's for, as a parent would say it ("Infection", "Fever or pain"). Empty when not given. */
   purpose: string;
+  /** Acetaminophen or ibuprofen, when the parent marked it. Null when not marked. */
+  ingredient: Ingredient | null;
 }
 
 export interface Sticker {

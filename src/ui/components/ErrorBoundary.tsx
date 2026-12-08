@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { Icon } from './Icon';
 
 /** If the app crashes, show what happened instead of a blank page, so a screenshot tells us why. */
 export class ErrorBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
@@ -30,6 +31,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: s
         <p className="mono small muted">{this.state.error}</p>
         <p className="mono small muted">{navigator.userAgent}</p>
         <button className="btn btn-primary" onClick={() => location.reload()}>
+          <Icon name="reconnecting" />
           Reload
         </button>
       </main>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeNotices, concurrentNotice, dedupeEvents, dosesOnDay, dosesToday, nextPerPlan, p95, upNext } from './notices';
+import { computeNotices, concurrentNotice, dedupeEvents, doseNumberIn24h, dosesIn24h, dosesOnDay, dosesToday, nextPerPlan, p95, upNext } from './notices';
 import type { DoseEvent, Medication } from './types';
 
 const H = 3_600_000;
@@ -25,6 +25,7 @@ const amox: Medication = {
   expires: '',
   place: '',
   purpose: '',
+  ingredient: null,
 };
 const noPlan: Medication = { ...amox, id: 'tyl', name: "Children's Tylenol", dose_amount: 5, dose_unit: 'mL', interval_hours: null, max_doses_per_day: null };
 
@@ -74,7 +75,7 @@ describe('computeNotices', () => {
     expect(r[0].text).toBe('Last dose was 3 h 50 min ago. Your plan: every 8 hours.');
   });
 
-  it('over_daily counts only today (local midnight) and ignores undone records', () => {
+  it('over_daily counts the last 24 hours, not since midnight, and ignores undone records', () => {
     const today0 = new Date(2026, 10, 26, 0, 30).getTime();
     const events = [
       ev({ givenAtMs: new Date(2026, 10, 25, 23, 0).getTime() }), // yesterday
@@ -84,9 +85,25 @@ describe('computeNotices', () => {
       ev({ givenAtMs: today0 + 9 * H }), // 9:30 → 5.5 h ago
     ];
     expect(dosesToday(events, 'amox', NOW)).toBe(3);
+    // Yesterday 11 PM is 16 hours ago: it still counts toward "in 24 hours".
+    expect(dosesIn24h(events, 'amox', NOW)).toBe(4);
     const r = computeNotices({ medication: { ...amox, interval_hours: null }, events, nowMs: NOW, myId: 'mom', enteredAmount: 250 });
     expect(kinds(r)).toEqual(['over_daily']);
-    expect(r[0].text).toBe('This would be dose 4 today. Your plan: up to 3 a day.');
+    expect(r[0].text).toBe('This would be dose 5 in 24\u00a0hours. Your plan: up to 3 in 24\u00a0hours.');
+  });
+
+  it('over_daily at 1 AM still sees the evening doses a midnight reset would hide', () => {
+    const oneAm = new Date(2026, 10, 27, 1, 0).getTime();
+    const events = [19, 21, 23].map((h) => ev({ givenAtMs: new Date(2026, 10, 26, h, 0).getTime() }));
+    expect(dosesToday(events, 'amox', oneAm)).toBe(0);
+    const r = computeNotices({ medication: { ...amox, interval_hours: null }, events, nowMs: oneAm, myId: 'mom', enteredAmount: 250 });
+    expect(kinds(r)).toEqual(['over_daily']);
+  });
+
+  it('a dose more than 24 hours ago no longer counts', () => {
+    const events = [ev({ givenAtMs: NOW - 25 * H }), ev({ givenAtMs: NOW - 26 * H }), ev({ givenAtMs: NOW - 27 * H })];
+    const r = computeNotices({ medication: { ...amox, interval_hours: null }, events, nowMs: NOW, myId: 'mom', enteredAmount: 250 });
+    expect(r).toEqual([]);
   });
 
   it('never shows interval/daily notices when the plan is empty (AC6)', () => {
@@ -189,12 +206,21 @@ describe('computeNotices for an earlier time ("forgot to log it")', () => {
     expect(r.find((x) => x.kind === 'too_soon')).toBeUndefined();
   });
 
-  it('counts the day of the chosen time for the daily plan', () => {
-    const y = NOW - 24 * H; // yesterday 15:00
-    const events = [ev({ givenAtMs: y - 6 * H }), ev({ givenAtMs: y - 3 * H }), ev({ givenAtMs: y + 2 * H })];
-    const r = computeNotices({ medication: { ...amox, interval_hours: null }, events, nowMs: NOW, myId: 'me', enteredAmount: 250, givenAtMs: y + 6 * H });
+  it('counts the 24 hours around the chosen time, later doses too', () => {
+    // An earlier dose slots in between: two before it and one after it fall in one 24-hour stretch.
+    const at = NOW - 10 * H;
+    const events = [ev({ givenAtMs: at - 20 * H }), ev({ givenAtMs: at - 2 * H }), ev({ givenAtMs: at + 3 * H })];
+    expect(doseNumberIn24h(events, 'amox', at)).toBe(4);
+    const r = computeNotices({ medication: { ...amox, interval_hours: null }, events, nowMs: NOW, myId: 'me', enteredAmount: 250, givenAtMs: at });
     const daily = r.find((x) => x.kind === 'over_daily');
-    expect(daily?.text).toBe('This would be dose 4 that day. Your plan: up to 3 a day.');
+    expect(daily?.text).toBe('This would be dose 4 in 24\u00a0hours. Your plan: up to 3 in 24\u00a0hours.');
+  });
+
+  it('a 24-hour stretch is counted once, not the doses on both sides added up', () => {
+    const at = NOW - 10 * H;
+    // 23 h before and 23 h after: 46 hours apart, never in the same 24 hours.
+    const events = [ev({ givenAtMs: at - 23 * H }), ev({ givenAtMs: at + 9 * H })];
+    expect(doseNumberIn24h(events, 'amox', at)).toBe(2);
   });
 
   it('also_logged looks around the chosen time', () => {
@@ -246,5 +272,44 @@ describe('upNext', () => {
       ev({ medication_id: 'epi', givenAtMs: NOW - 1 * H }),
     ];
     expect(upNext([amox, cet, ibu, epi], events, NOW).map((x) => x.med.id)).toEqual(['cet']);
+  });
+});
+
+describe('same_ingredient', () => {
+  const tylenol: Medication = { ...noPlan, id: 'tyl', name: "Children's Tylenol", ingredient: 'acetaminophen' };
+  const cold: Medication = { ...noPlan, id: 'cold', name: 'Cold & Cough', ingredient: 'acetaminophen' };
+  const motrin: Medication = { ...noPlan, id: 'mot', name: 'Motrin', ingredient: 'ibuprofen' };
+  const sibling: Medication = { ...cold, id: 'cold2', patient_id: 'leo' };
+  const meds = [tylenol, cold, motrin, sibling];
+
+  it("says when another of the child's medicines with the same ingredient was given", () => {
+    const events = [ev({ medication_id: 'cold', medication_name: 'Cold & Cough', givenAtMs: NOW - 2 * H, caregiver_name: 'Sam' })];
+    const r = computeNotices({ medication: tylenol, events, nowMs: NOW, myId: 'me', enteredAmount: 5, medications: meds });
+    expect(kinds(r)).toEqual(['same_ingredient']);
+    expect(r[0].text).toBe('Cold & Cough also has acetaminophen. Sam gave it 2 h ago.');
+  });
+
+  it('ignores other ingredients, other children, the same medicine, undone records and doses over 24 hours ago', () => {
+    const events = [
+      ev({ medication_id: 'mot', givenAtMs: NOW - 1 * H }),
+      ev({ medication_id: 'cold2', givenAtMs: NOW - 1 * H, patient_id: 'leo' }),
+      ev({ medication_id: 'tyl', givenAtMs: NOW - 1 * H }),
+      ev({ medication_id: 'cold', givenAtMs: NOW - 1 * H, status: 'undone' }),
+      ev({ medication_id: 'cold', givenAtMs: NOW - 25 * H }),
+    ];
+    const r = computeNotices({ medication: tylenol, events, nowMs: NOW, myId: 'me', enteredAmount: 5, medications: meds });
+    expect(r).toEqual([]);
+  });
+
+  it('says nothing when the medicine has no ingredient marked', () => {
+    const events = [ev({ medication_id: 'cold', givenAtMs: NOW - 1 * H })];
+    const r = computeNotices({ medication: { ...tylenol, ingredient: null }, events, nowMs: NOW, myId: 'me', enteredAmount: 5, medications: meds });
+    expect(r).toEqual([]);
+  });
+
+  it('for an earlier time, names the clock time of the nearest one', () => {
+    const events = [ev({ medication_id: 'cold', medication_name: 'Cold & Cough', givenAtMs: NOW - 1 * H, caregiver_name: 'Sam' })];
+    const r = computeNotices({ medication: tylenol, events, nowMs: NOW, myId: 'me', enteredAmount: 5, givenAtMs: NOW - 3 * H, medications: meds });
+    expect(r[0].text).toBe('Cold & Cough also has acetaminophen. Sam gave it at 2:00 PM.');
   });
 });

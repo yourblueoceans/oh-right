@@ -114,6 +114,7 @@ export function School({ ctx, search }: { ctx: AppCtx; search: string }) {
                 ask for them again.
               </p>
               <button className="btn btn-tonal handoff-carry-btn" onClick={() => add(lastYear)} data-testid="carry-over">
+                <Icon name="add" />
                 Add last year’s list
               </button>
             </div>
@@ -164,6 +165,7 @@ export function School({ ctx, search }: { ctx: AppCtx; search: string }) {
               data-testid="add-other"
             />
             <button className="btn btn-secondary" type="submit" disabled={!cleanLabel(other, list)} data-testid="add-other-save">
+              <Icon name="add" />
               Add
             </button>
           </form>
@@ -247,10 +249,12 @@ function HandoffRow({
       {editing ? (
         item.handed ? (
           <button className="btn btn-ghost handoff-btn" onClick={onUndo} data-testid="undo-handoff">
+            <Icon name="undo" />
             Take back
           </button>
         ) : (
           <button className="btn btn-ghost handoff-btn handoff-remove" onClick={onRemove} data-testid="remove-handoff">
+            <Icon name="remove" />
             Remove
           </button>
         )
@@ -358,9 +362,11 @@ function HandOver({
             }}
             data-testid="mark-handed"
           >
+            <Icon name="given" />
             Mark as handed over
           </button>
           <button className="btn btn-ghost" onClick={close}>
+            <Icon name="close" />
             Not now
           </button>
         </div>

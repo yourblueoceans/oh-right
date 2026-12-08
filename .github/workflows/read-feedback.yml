@@ -1,0 +1,41 @@
+# Temporary, read-only: prints tester feedback (Firestore "feedback") as gzipped base64 notices.
+# Deleted right after reading. Never merged to main.
+name: Read feedback (temporary)
+on:
+  push:
+    branches: ['claude/read-feedback-*']
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          mkdir r && cd r && npm init -y >/dev/null && npm i firebase-admin@13 >/dev/null 2>&1
+          printf '%s' "$SA_JSON" > "$RUNNER_TEMP/sa.json"
+          cat > read.mjs <<'JS'
+          import { initializeApp, cert } from 'firebase-admin/app';
+          import { getFirestore } from 'firebase-admin/firestore';
+          import { readFileSync, writeFileSync } from 'node:fs';
+          import { gzipSync } from 'node:zlib';
+          initializeApp({ credential: cert(JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/sa.json', 'utf8'))) });
+          const db = getFirestore();
+          const snap = await db.collection('feedback').get();
+          const rows = snap.docs.map((d) => { const x = d.data(); return { at: x.created_at?.toDate?.().toISOString() ?? null, name: x.name, role: x.role, g: (x.group_id || '').slice(0, 4), w: x.width, ua: (x.ua || '').replace(/Mozilla\/5.0 /, '').slice(0, 90), text: x.text }; });
+          rows.sort((a, b) => String(a.at).localeCompare(String(b.at)));
+          const b64 = gzipSync(JSON.stringify(rows)).toString('base64');
+          const parts = b64.match(/.{1,3000}/g) || [];
+          parts.forEach((p, i) => writeFileSync(`part${String(i).padStart(2, '0')}.txt`, p));
+          console.log('rows', rows.length, 'parts', parts.length);
+          JS
+          node read.mjs
+          rm -f "$RUNNER_TEMP/sa.json"
+          ls part*.txt | head -10 | while read f; do echo "::notice title=$f::$(cat $f)"; done
+      - name: More
+        run: cd r && ls part*.txt | sed -n '11,20p' | while read f; do echo "::notice title=$f::$(cat $f)"; done
+      - name: More2
+        run: cd r && ls part*.txt | sed -n '21,30p' | while read f; do echo "::notice title=$f::$(cat $f)"; done

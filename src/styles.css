@@ -1183,7 +1183,10 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
 .gap-fill { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--brand); transform-origin: left; transform: scaleX(var(--gap, 0)); }
 .gap-track.due .gap-fill { background: var(--notice-bar); }
 @media (prefers-reduced-motion: no-preference) {
-  .last-row.fresh .gap-fill { animation: gap-grow 700ms var(--spring-calm) both; }
+  /* Opening the app: the line fills from the last dose to where you are now, with the now panel's line. */
+  .label[data-arrive] .gap-fill { animation: gap-grow 1100ms 240ms var(--spring-calm) backwards; }
+  /* While you look, it creeps on with the clock and turns amber the moment the plan time passes. */
+  .gap-fill { transition: transform 900ms var(--spring-calm), background-color 600ms var(--ease-out); }
 }
 @keyframes gap-grow { from { transform: scaleX(0); } }
 @media print { .gap-track { display: none; } }

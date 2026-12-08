@@ -513,6 +513,8 @@ function MedCard({
       data-med={med.id}
       data-new={isNew || undefined}
       data-arrive={arrive || undefined}
+      // Every card on opening, one medicine or many: the line to the plan time fills with the now panel's.
+      data-open={sweep || undefined}
       data-kid={kidIndex}
       style={{ ['--i' as string]: Math.min(index, 4), ['--kid' as string]: `var(--p${kidIndex})` }}
     >

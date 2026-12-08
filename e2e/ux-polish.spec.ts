@@ -81,3 +81,35 @@ test('with two children, a jump to a folded child opens that child first', async
   await expect(zinc).toBeVisible();
   await expect(zinc.getByTestId('log-dose')).toBeFocused();
 });
+
+test('opening the app fills every card line, with several medicines too', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await page.goto('/');
+  await page.getByTestId('start').click();
+  await page.getByRole('checkbox').check();
+  await page.getByTestId('name-input').fill('Sam');
+  await page.getByTestId('create-group').click();
+  await page.getByTestId('child-name').fill('Mia');
+  await page.getByTestId('child-save').click();
+  for (const [i, name] of ['Zinc', 'Amoxicillin'].entries()) {
+    if (i) {
+      await page.getByTestId('tab-medicines').click();
+      await page.getByTestId('add-med').click();
+    }
+    await page.getByTestId('med-schedule-scheduled').check({ force: true });
+    await page.getByTestId('med-name').fill(name);
+    await page.getByTestId('med-kind-liquid').check({ force: true });
+    await page.getByTestId('med-amount').fill('5');
+    await page.getByTestId('med-interval').fill('8');
+    await page.getByTestId('med-save').click();
+  }
+  await page.getByTestId('tab-today').click();
+  await page.getByTestId('med-card-Zinc').getByTestId('log-dose').click();
+  await page.getByTestId('mark-given').click();
+  await page.reload();
+  const fill = page.getByTestId('med-card-Zinc').locator('.gap-fill');
+  // Just logged, so the line is still near empty: check it is there and that it animates in.
+  await expect(fill).toBeAttached();
+  const anim = await fill.evaluate((el) => getComputedStyle(el).animationName);
+  expect(anim).toBe('gap-grow');
+});

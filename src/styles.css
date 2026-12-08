@@ -492,7 +492,7 @@ p.expiry-summary:not(.notice) { color: var(--muted); font-weight: 500; }
 body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); bottom: auto; }
 /* More than one child: "For Mia" is the first thing on the confirm sheet (right patient). */
 .sheet-for { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 2px; padding: 4px 12px; border-radius: 999px; background: var(--text); color: var(--bg); font-weight: 800; font-size: 0.95rem; }
-.label-body { padding: 12px 16px 16px; }
+.label-body { padding: 12px 16px 16px; position: relative; isolation: isolate; }
 /* Home card: four lines and one button. The head opens the details (plan, reminder, Edit). */
 .label-h { margin: 0; font-size: inherit; }
 .label-compact .label-name { display: block; }
@@ -1183,9 +1183,39 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
 .gap-fill { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--brand); transform-origin: left; transform: scaleX(var(--gap, 0)); }
 .gap-track.due .gap-fill { background: var(--notice-bar); }
 @media (prefers-reduced-motion: no-preference) {
-  .last-row.fresh .gap-fill { animation: gap-grow 700ms var(--spring-calm) both; }
+  /* Opening the app: the line fills from the last dose to where you are now, with the now panel's line. */
+  .label[data-open] .gap-fill { animation: gap-grow 1100ms 240ms var(--spring-calm) backwards; }
+  /* While you look, it creeps on with the clock and turns amber the moment the plan time passes. */
+  .gap-fill { transition: transform 900ms var(--spring-calm), background-color 600ms var(--ease-out); }
 }
 @keyframes gap-grow { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  /*
+   * Opening the app: the cards rise into place one after another, under the now panel. Only
+   * position moves, never opacity, so every card is readable from the first frame.
+   */
+  .label[data-open]:not(.label-new) { animation: rise-in 640ms calc(120ms + var(--i, 0) * 70ms) var(--spring) backwards; }
+  /* Keep the rise in the list so pointing to the card later adds its outline without replaying the rise. */
+  .label[data-open].here:not(.label-new) { animation: rise-in 640ms calc(120ms + var(--i, 0) * 70ms) var(--spring) backwards, here-ring 1600ms var(--ease-out) both; }
+  /*
+   * Just recorded, or pointed to from the now panel: a wash of the action green passes across the
+   * card once and fades, like ink pressed onto a label. Behind the text, never over it.
+   */
+  .label:has(.last-row.fresh) .label-body::before,
+  .label.here .label-body::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: var(--brand-soft);
+    animation: ink-wash 1500ms 120ms var(--ease-out) both;
+  }
+  /* The check beside "Just now" presses on a touch larger, then settles. */
+  .last-row.fresh .done-mark { animation: mark-in 620ms 220ms var(--spring) backwards; }
+}
+@keyframes rise-in { from { transform: translateY(20px); } }
+@keyframes ink-wash {
+  0% { clip-path: inset(0 100% 0 0); opacity: 1; }
+  40% { clip-path: inset(0 0 0 0); opacity: 1; }
+  100% { clip-path: inset(0 0 0 0); opacity: 0; }
+}
 @media print { .gap-track { display: none; } }
 @media (forced-colors: active) { .gap-track { border: 1px solid CanvasText; } .gap-fill { background: Highlight; } }
 .now-who { margin-top: 4px; }

@@ -16,7 +16,7 @@ import { ChildBadge, ChildHead, Fold, useArrived, PageHead, OfflineBanner, Perso
 import { Icon, MedIcon } from '../components/Icon';
 import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
 import { navigate } from '../router';
-import { readiness } from '../../domain/ready';
+import { onHandLeft, readiness } from '../../domain/ready';
 import { haptic } from '../haptics';
 import { schoolYear, summary, yearList } from '../../domain/handoff';
 import { clock } from '../../data/clock';
@@ -283,7 +283,11 @@ function NowPanel({
             </div>
             <button type="button" className="now-what now-jump" onClick={() => onJump(med)} data-testid="now-jump">
               {kidBadge(med.patient_id)}
-              <span className="now-med">{med.name}</span>
+              <span className="now-med">
+                {med.name}
+                {/* Whom it was given to, in words as well as the badge (tester 12-08). */}
+                {kids && <span className="now-kid"> · {childName(med.patient_id)}</span>}
+              </span>
               <Icon name="more" className="now-jump-ic" />
             </button>
             <p className="who now-who">
@@ -304,7 +308,10 @@ function NowPanel({
               <p className="now-when">{clockWithDay(upcoming.at, now)}</p>
               <button type="button" className="now-what now-jump" onClick={() => onJump(upcoming.m)}>
                 {kidBadge(upcoming.m.patient_id)}
-                <span className="now-med">{upcoming.m.name}</span>
+                <span className="now-med">
+                  {upcoming.m.name}
+                  {kids && <span className="now-kid"> · {childName(upcoming.m.patient_id)}</span>}
+                </span>
                 <Icon name="more" className="now-jump-ic" />
               </button>
               {then.length > 0 && (
@@ -564,6 +571,16 @@ function MedCard({
                     <span className="who-name">{last.caregiver_name}</span> · <span className="nw">{formatClock(last.givenAtMs)}</span>
                   </span>
                 </span>
+                {/* Given a different amount than the medicine's saved dose: said on every phone, in amber,
+                    so a parent sees it without a push message (tester 12-07). A fact, not a judgment. */}
+                {(last.dose_amount !== med.dose_amount || last.dose_unit !== med.dose_unit) && (
+                  <span className="dose-diff" data-testid="card-dose-diff">
+                    <Icon name="amount" />
+                    <span>
+                      Different dose: <b className="nw">{`${last.dose_amount}\u00a0${last.dose_unit}`}</b>
+                    </span>
+                  </span>
+                )}
                 {/* From the last dose to the parent's own plan time, as a line that fills: "is it time yet?"
                     reads without a clock. A picture of their plan, never advice; the words below say the same. */}
                 {gapShare != null && (
@@ -632,6 +649,7 @@ function MedCard({
 function EmergencyStatus({ ctx, med, last, now, fresh }: { ctx: AppCtx; med: Medication; last: DoseEvent | null; now: number; fresh: boolean }) {
   const ready = readiness(med.expires, now);
   const recent = !!last && now - last.givenAtMs < 86_400_000;
+  const left = onHandLeft(med, ctx.snap.countedUses);
   return (
     <div className={`last-row ${fresh ? 'fresh' : ''}`} data-testid="card-last" key={last?.id ?? 'none'}>
       {recent && last && (
@@ -649,6 +667,7 @@ function EmergencyStatus({ ctx, med, last, now, fresh }: { ctx: AppCtx; med: Med
         </>
       )}
       <span className={`ready ready-${ready.state}`} data-testid="card-ready" data-state={ready.state}>
+        <Icon name={ready.state === 'ok' ? 'expiry' : 'notice'} />
         {ready.text}
       </span>
       <span className="label-plan" data-testid="card-place">
@@ -664,6 +683,15 @@ function EmergencyStatus({ ctx, med, last, now, fresh }: { ctx: AppCtx; med: Med
               'Place not set'
             )}
           </span>
+          {left != null && (
+            // How many are left there: amber at one or none, so someone knows to send more (tester 12-08).
+            <span className={`with-ic nw${left <= 1 ? ' left-low' : ''}`} data-testid="card-left">
+              <Icon name="onHand" />
+              <span>
+                <b>{left}</b> left
+              </span>
+            </span>
+          )}
           {last && !recent && <span className="nw">Last used {shortDay(last.givenAtMs)}</span>}
         </span>
       </span>
@@ -744,6 +772,15 @@ function MedDetails({
           {med.place && (
             <li className="info-row"><span className="info-ic"><Icon name="place" /></span><span className="info-v">Kept at {med.place}</span></li>
           )}
+          {med.emergency && onHandLeft(med, ctx.snap.countedUses) != null && (() => {
+            const left = onHandLeft(med, ctx.snap.countedUses)!;
+            return (
+              <li className={`info-row${left <= 1 ? ' due' : ''}`} data-testid="details-left">
+                <span className="info-ic"><Icon name="onHand" /></span>
+                <span className="info-v"><b>{left}</b> left</span>
+              </li>
+            );
+          })()}
           {noPlan && !med.emergency && (
             <li className="info-row" data-testid="details-plan"><span className="info-ic"><Icon name={asNeeded ? 'asNeeded' : 'pending'} /></span><span className="info-v">{asNeeded ? 'Only when needed' : 'No schedule set'}</span></li>
           )}
@@ -870,6 +907,11 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
   const [open, setOpen] = useState<string | null>(null);
   const [moving, setMoving] = useState<DoseEvent | null>(null);
   const today = doses.filter((d) => d.givenAtMs >= startOfLocalDay(now));
+  // A record whose amount isn't the medicine's saved dose: its amount shows in amber.
+  const differs = (d: DoseEvent) => {
+    const m = ctx.snap.medications.find((x) => x.id === d.medication_id);
+    return !!m && (m.dose_amount !== d.dose_amount || m.dose_unit !== d.dose_unit);
+  };
   // When each record first appeared here. Records already on screen when it opened count as old,
   // so only ones that arrive later get the short "new" glow (kept while re-renders happen).
   const firstSeen = useRef<Map<string, number> | null>(null);
@@ -918,7 +960,8 @@ function Timeline({ ctx, doses, now }: { ctx: AppCtx; doses: DoseEvent[]; now: n
                   {/* Drawn beside the name under the medicine (CSS), but first in reading order: "Amoxicillin 5 mL · Dad". */}
                   <PersonChip name={d.caregiver_name} index={personIndex(ctx.snap.members, d.caregiver_id)} />
                   <span className="tl-text">
-                    <span className="tl-med">{d.medication_name}</span> <span className="nw tl-dose">{`${d.dose_amount} ${d.dose_unit}`}</span>
+                    <span className="tl-med">{d.medication_name}</span>{' '}
+                    <span className={`nw tl-dose${differs(d) ? ' tl-dose-diff' : ''}`}>{`${d.dose_amount} ${d.dose_unit}`}</span>
                     <span className="vh"> · </span>
                     <span className="tl-who">
                       {d.caregiver_name}

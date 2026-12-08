@@ -67,6 +67,7 @@ import {
   HandHelping,
   CircleDashed,
   Stethoscope,
+  Package,
 } from 'lucide-react';
 
 /** A metered-dose inhaler in Lucide's style: the canister in an L-shaped boot. */
@@ -146,6 +147,8 @@ const ICONS = {
   amount: Pipette,
   // What it is for ("For fever or pain").
   purpose: Stethoscope,
+  // How many emergency pens or inhalers are left where they're kept.
+  onHand: Package,
   // How a medicine is given.
   scheduled: AlarmClock,
   asNeeded: Thermometer,

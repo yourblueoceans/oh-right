@@ -104,6 +104,10 @@ export interface Medication {
   purpose: string;
   /** Acetaminophen or ibuprofen, when the parent marked it. Null when not marked. */
   ingredient: Ingredient | null;
+  /** Emergency medicines: how many pens or inhalers were there when a parent last counted. Null when not counted. */
+  on_hand: number | null;
+  /** When that count was saved (server time, ms). Uses logged after it are taken off the count. */
+  on_hand_at_ms: number | null;
 }
 
 export interface Sticker {

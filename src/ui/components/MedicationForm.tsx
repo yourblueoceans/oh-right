@@ -43,6 +43,7 @@ export function MedicationForm({
   const [strength, setStrength] = useState(initial?.strength ?? '');
   const [expires, setExpires] = useState(initial?.expires ?? '');
   const [place, setPlace] = useState(initial?.place ?? '');
+  const [onHand, setOnHand] = useState(initial?.on_hand != null ? String(initial.on_hand) : '');
   const kind = MED_FORMS.find((f) => f.form === form);
   const [interval, setInterval] = useState(initial?.interval_hours != null ? String(initial.interval_hours) : '');
   const [maxDay, setMaxDay] = useState(initial?.max_doses_per_day != null ? String(initial.max_doses_per_day) : '');
@@ -75,6 +76,8 @@ export function MedicationForm({
     if (!unit) return setError('Choose a unit.');
     if (!emergency && iv === 'bad') return setError(`"${gapLabel}" must be a number, or leave it empty.`);
     if (expires.trim() && !parseExpiry(expires)) return setError('Enter the expiry month as it is printed on the box, or leave it empty.');
+    const count = onHand.trim() === '' ? null : Number(onHand);
+    if (emergency && count != null && !(Number.isInteger(count) && count >= 0 && count <= 50)) return setError('"How many are there" must be a whole number, or leave it empty.');
     if (!emergency && (mx === 'bad' || (mx != null && !Number.isInteger(mx)))) return setError('"Most in 24 hours" must be a whole number, or leave it empty.');
     setBusy(true);
     try {
@@ -96,6 +99,8 @@ export function MedicationForm({
         // Kept as typed when it isn't an emergency medicine any more, so turning it back on loses nothing.
         expires: expires.trim(),
         place: place.trim(),
+        // Counted only for emergency medicines; an everyday one keeps whatever it had.
+        on_hand: emergency ? count : (initial?.on_hand ?? null),
         archived: initial?.archived ?? false,
       });
     } catch (e) {
@@ -110,13 +115,28 @@ export function MedicationForm({
   // An emergency medicine asks for them up front (it's the point); others near the end, optional.
   const dateAndPlace = (
     <div className="emergency-field">
-      <div className="row">
+      {/* Stacked, not side by side: iPhone's month picker is wider than half a phone and ran into "Kept at" (tester 12-08). */}
+      <div className="row row-stack">
         <Field label="Expires" hint={emergency ? 'Month on the box or pen' : 'Optional. Month on the bottle or box'}>
           <input type="month" value={expires} onChange={(e) => setExpires(e.target.value)} placeholder="2027-03" data-testid="med-expires" />
         </Field>
         <Field label="Kept at" hint="Optional">
           <input value={place} maxLength={30} list="med-places" onChange={(e) => setPlace(e.target.value)} placeholder={emergency ? 'School' : 'Home'} data-testid="med-place" />
         </Field>
+        {emergency && (
+          <Field label="How many are there" hint="Optional. Pens or inhalers in that place now. Each use you log counts one down.">
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={50}
+              value={onHand}
+              onChange={(e) => setOnHand(e.target.value)}
+              placeholder="2"
+              data-testid="med-on-hand"
+            />
+          </Field>
+        )}
         <datalist id="med-places">
           <option value="Home" />
           <option value="School" />

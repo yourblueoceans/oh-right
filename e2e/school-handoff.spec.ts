@@ -51,7 +51,7 @@ test('two phones: a handoff on one shows on the other within 3 seconds, and land
   await expect(mom.page.getByTestId('handoff-count')).toHaveText('0 of 3 handed over');
   // A chip that was added leaves the pool; no dose anywhere.
   await expect(mom.page.getByTestId('add-EpiPen Jr')).toHaveCount(0);
-  await expect(mom.page.getByTestId('handoff-EpiPen Jr')).toContainText('In date until Mar 2027');
+  await expect(mom.page.getByTestId('handoff-EpiPen Jr')).toContainText('Expires Mar 2027');
   await expect(mom.page.getByTestId('handoff-list')).not.toContainText('1 pen');
 
   const dad = await newPhone(browser);

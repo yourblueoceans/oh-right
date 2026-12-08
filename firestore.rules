@@ -265,6 +265,8 @@ service cloud.firestore {
         && (!('place' in data()) || (data().place is string && data().place.size() <= 30))
         // What it's for, in a parent's words ("Infection").
         && (!('purpose' in data()) || (data().purpose is string && data().purpose.size() <= 30))
+        // Acetaminophen or ibuprofen, marked so two products with the same one are noticed.
+        && (!('ingredient' in data()) || data().ingredient == null || data().ingredient in ['acetaminophen', 'ibuprofen'])
         // "Changed by ..." can only name the person making the change, at the time of the change.
         && (request.method == 'create'
             ? (!('last_change' in data()) || data().last_change == null)
@@ -293,7 +295,7 @@ service cloud.firestore {
         && (data().sticker_id == null || data().sticker_id is string)
         && data().status == 'given'
         && data().undone_at == null && data().undone_by == null
-        && data().notices_shown is list && data().notices_shown.size() <= 4
+        && data().notices_shown is list && data().notices_shown.size() <= 5
         // Optional note for the care team. Set once, with the record; never edited after.
         && (!('note' in data()) || (data().note is string && data().note.size() >= 1 && data().note.size() <= 200))
         // "Time changed by ..." is only ever written by a later change, never at create.

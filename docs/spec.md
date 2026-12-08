@@ -214,7 +214,7 @@ NFC와 QR은 같은 URL 하나를 담고, 앱은 그 URL로 열렸을 때만 반
 | 종류 (notices\_shown) | 언제 | 문구 |
 | --- | --- | --- |
 | too\_soon | 마지막 기록부터 interval\_hours가 지나지 않음 | "Heads up: Dad logged Amoxicillin 250 mg at 2:10 AM (3 h 50 min ago). Your plan: every 8 hours." |
-| over\_daily | 이번이 하루 max\_doses\_per\_day를 넘는 회차 | "This would be dose 4 today. Your plan: up to 3 a day." |
+| over\_daily | 이번이 최근 24시간 안에서 max\_doses\_per\_day를 넘는 회차(라벨의 "in 24 hours" 기준, 자정 초기화 아님) | "This would be dose 4 in 24 hours. Your plan: up to 3 in 24 hours." |
 | dose\_differs | 확인 화면에서 용량을 계획과 다르게 바꿈 | "You entered 10 mL. Your plan: 5 mL." |
 | also\_logged | 다른 보호자가 같은 약을 5분 안에 기록 | "Mom also logged this 1 min ago." |
 

@@ -28,6 +28,7 @@ import { p95 } from '../../domain/notices';
 import { readiness } from '../../domain/ready';
 import { purposeText } from '../../domain/use';
 import type { Medication, Sticker } from '../../domain/types';
+import { ingredientLabel } from '../../domain/types';
 import type { AppCtx } from '../App';
 import { ChildBadge, ChildHead, DisclaimerText, KidColorPicker, PageHead, nextKidColor, Field, Fold, PersonChip, SavedLabel, childIndex, personIndex, useArrived, useFolded } from '../components/Common';
 import { Icon } from '../components/Icon';
@@ -612,7 +613,10 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
                             <span className="fact"><Icon name="today" />Every {m.interval_hours}{'\u00a0'}h</span>
                           )}
                           {m.max_doses_per_day != null && (
-                            <span className="fact"><Icon name="given" />Up to {m.max_doses_per_day} a day</span>
+                            <span className="fact"><Icon name="given" />Up to {m.max_doses_per_day} in 24 h</span>
+                          )}
+                          {m.ingredient && (
+                            <span className="fact" data-testid="med-ingredient"><Icon name="ingredient" />{ingredientLabel(m.ingredient)}</span>
                           )}
                           {m.place && (
                             <span className="fact"><Icon name="place" />{m.place}</span>

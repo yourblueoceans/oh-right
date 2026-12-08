@@ -2,7 +2,8 @@ import { purposeText } from '../../domain/use';
 import { HowItWorksButton } from '../components/HowItWorks';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { DoseEvent, Medication } from '../../domain/types';
-import { concurrentNotice, dedupeEvents, dosesToday, lastDose, nextPerPlan, upNext } from '../../domain/notices';
+import { ingredientLabel } from '../../domain/types';
+import { concurrentNotice, dedupeEvents, dosesIn24h, dosesToday, lastDose, nextPerPlan, upNext } from '../../domain/notices';
 import { elapsedParts, formatAgo, formatClock, isSameLocalDay, startOfLocalDay } from '../../domain/time';
 import { TIME_CHANGE_WINDOW_MS, medInput, restoreDose, saveMedication, undoDose } from '../../data/repo';
 import { ChangeDoseTime } from '../components/ChangeDoseTime';
@@ -445,14 +446,17 @@ function MedCard({
   const asNeeded = med.schedule === 'as_needed';
   // Share of the parent's own interval that has passed. A fact about their plan, not advice.
   const today = dosesToday(doses, med.id, now);
+  // Against a limit, count as the label does ("in 24 hours"): at 1 AM last evening's doses still count.
+  const in24 = dosesIn24h(doses, med.id, now);
   // Just recorded (by anyone): the check draws and the time settles in with a little emphasis.
   const fresh = !!last && now - last.givenAtMs < 60_000;
   // The parent's own plan time has passed (scheduled medicines only). A fact, not an instruction.
   const due = !asNeeded && !!next && next <= now;
   // The plan time passing while you look is the one moment worth a flash; after that it stays still.
   const dueTurned = turnedDue(med.id, due);
+  const shownCount = med.max_doses_per_day != null ? in24 : today;
   const planLine = [
-    med.max_doses_per_day != null ? `${today} of ${med.max_doses_per_day} today` : today > 0 ? `${today} today` : null,
+    med.max_doses_per_day != null ? `${in24} of ${med.max_doses_per_day} in 24\u00a0h` : today > 0 ? `${today} today` : null,
   ].filter(Boolean);
 
   return (
@@ -520,8 +524,8 @@ function MedCard({
               {/* Each part keeps its words together; the dot before a part that starts a new line is hidden. */}
               <span className="plan-items">
                 {planLine.length > 0 && (
-                  <span className={`today-count ${today === 0 ? 'zero' : ''}`} data-testid="today-count">
-                    <Icon name={today > 0 ? 'given' : 'pending'} className="count-ic" />
+                  <span className={`today-count ${shownCount === 0 ? 'zero' : ''}`} data-testid="today-count">
+                    <Icon name={shownCount > 0 ? 'given' : 'pending'} className="count-ic" />
                     <Roll text={planLine[0]!} id={`${med.id}:today`} />
                   </span>
                 )}
@@ -646,6 +650,11 @@ function MedDetails({
             {med.purpose ? ` · ${purposeText(med.purpose)}` : ''}
           </span>
         </h2>
+        {med.ingredient && (
+          <p className="facts-row sheet-facts" data-testid="details-ingredient">
+            <span className="fact"><Icon name="ingredient" />{ingredientLabel(med.ingredient)}</span>
+          </p>
+        )}
         {med.emergency && (
           <p className="sheet-ready" data-testid="details-ready">
             {readiness(med.expires, now).text}
@@ -666,7 +675,7 @@ function MedDetails({
                   ? asNeeded
                     ? `Your plan: at least ${med.interval_hours} h apart`
                     : `Your plan: every ${med.interval_hours} h`
-                  : `Your plan: up to ${med.max_doses_per_day} a day`}
+                  : `Your plan: up to ${med.max_doses_per_day} in 24\u00a0h`}
             </span>
             {next && (!asNeeded || next > now) && (
               <span className={due ? 'due' : undefined}>

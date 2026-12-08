@@ -8,6 +8,7 @@
  */
 import type { SVGProps } from 'react';
 import {
+  FlaskConical,
   PhoneCall,
   CircleHelp,
   AlarmClock,
@@ -91,6 +92,7 @@ const ICONS = {
   history: ClipboardList,
   team: Users,
   place: MapPin,
+  ingredient: FlaskConical,
   expiry: CalendarClock,
   note: MessageSquareText,
   edit: Pencil,

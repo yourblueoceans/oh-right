@@ -276,6 +276,10 @@ describe('editing the plan', () => {
     await assertSucceeds(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'p2'), { ...base, purpose: '' }));
     await assertFails(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'p3'), { ...base, purpose: 'x'.repeat(31) }));
     await assertFails(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'p4'), { ...base, purpose: 3 }));
+    // Acetaminophen or ibuprofen (optional; older medicines have none).
+    await assertSucceeds(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'i1'), { ...base, ingredient: 'acetaminophen' }));
+    await assertSucceeds(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'i2'), { ...base, ingredient: null }));
+    await assertFails(setDoc(doc(db('mom'), 'groups', GID, 'medications', 'i3'), { ...base, ingredient: 'aspirin' }));
     const from = { name: 'X', dose_amount: 5, dose_unit: 'mL', interval_hours: 8, max_doses_per_day: null };
     // A new medicine can't arrive with a fake history.
     await assertFails(setDoc(doc(db('mom'), 'groups', GID, 'medications', 's3'), { ...base, last_change: { by_id: 'mom', by_name: 'Mom', at: serverTimestamp(), from } }));

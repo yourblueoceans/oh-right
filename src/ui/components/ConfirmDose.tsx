@@ -17,9 +17,10 @@ import { WhenPicker, whenMs, whenValid, type When } from './WhenPicker';
 
 const noticeTitle: Record<NoticeKind, string> = {
   too_soon: 'Earlier than your plan',
-  over_daily: 'More than your daily plan',
+  over_daily: 'More than your 24-hour plan',
   dose_differs: 'Different dose',
   also_logged: 'Already logged',
+  same_ingredient: 'Same ingredient',
 };
 
 /**
@@ -61,8 +62,8 @@ export function ConfirmDose({
   const manyChildren = new Set(ctx.snap.medications.filter((m) => !m.archived).map((m) => m.patient_id)).size > 1;
 
   const notices = useMemo(
-    () => computeNotices({ medication: med, events: ctx.snap.doses, nowMs: now, myId, enteredAmount: amount, givenAtMs: givenAt }),
-    [med, ctx.snap.doses, now, myId, amount, givenAt],
+    () => computeNotices({ medication: med, events: ctx.snap.doses, nowMs: now, myId, enteredAmount: amount, givenAtMs: givenAt, medications: ctx.snap.medications }),
+    [med, ctx.snap.doses, now, myId, amount, givenAt, ctx.snap.medications],
   );
   const last = lastDose(ctx.snap.doses, med.id);
 
@@ -76,7 +77,7 @@ export function ConfirmDose({
     // A short tap of the motor, so the record is felt in the dark (Android, and iPhone Safari 18+).
     haptic(12);
     // Re-check at the exact moment of the tap so the saved notices match what was on screen.
-    const shown = computeNotices({ medication: med, events: ctx.snap.doses, nowMs: tapMs, myId, enteredAmount: amount, givenAtMs: at });
+    const shown = computeNotices({ medication: med, events: ctx.snap.doses, nowMs: tapMs, myId, enteredAmount: amount, givenAtMs: at, medications: ctx.snap.medications });
     const gid = ctx.snap.group!.id;
     const id = recordDose(
       {

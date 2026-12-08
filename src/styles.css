@@ -446,6 +446,14 @@ p.expiry-summary:not(.notice) { color: var(--muted); font-weight: 500; }
 }
 .purpose[aria-pressed='true'] { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
 .purpose-text { margin-top: 8px; }
+/* Acetaminophen or ibuprofen: two equal answers side by side, the brand names under each word. */
+.purposes:has(.ingredient) { display: grid; grid-template-columns: 1fr 1fr; }
+.purpose.ingredient {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0;
+  padding: 8px 16px; border-radius: 14px; text-align: left; line-height: 1.25;
+}
+.ingredient-eg { color: var(--muted); font-weight: 500; font-size: 0.85rem; }
+.purpose.ingredient[aria-pressed='true'] .ingredient-eg { color: var(--brand); }
 .seg-field > .field-hint { margin: 8px 0 0; }
 .seg-field { border: 0; padding: 0; margin: 0 0 16px; }
 .seg-field legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
@@ -1228,6 +1236,7 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
 
 /* Facts read by icon and value, not by grammar: "✓ 2 doses  ◷ Dec 6, 2:44 PM  (S) Suhlution". */
 .facts-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; color: var(--muted); font-size: 0.95rem; font-weight: 500; }
+.sheet-facts { margin: -4px 0 12px; }
 .fact { display: inline-flex; align-items: flex-start; gap: 4px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .fact .ic, .fact .chip { margin-top: 0.15em; }
 .fact .ic { width: 1.1em; height: 1.1em; flex: none; }
@@ -1434,3 +1443,47 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
 .now-then-ic { width: 20px; height: 20px; color: var(--muted); flex: none; }
 .now-then-text { min-width: 0; overflow-wrap: break-word; }
 
+
+/*
+ * The phone asks for more contrast (iPhone: Increase Contrast; Android and Windows: high contrast).
+ * Muted ink moves well past 4.5:1, lines darken, and glass turns solid so nothing shows through text.
+ */
+@media (prefers-contrast: more) {
+  :root {
+    --muted: #39433d;
+    --line: #8f978f;
+    --glass: var(--bg);
+    --label-band: #ddd5c2;
+    --ring: rgba(30, 91, 76, 0.4);
+  }
+  .header, .tabbar, .toast, .sheet-backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .tabbar { background: var(--bg); }
+  .toast { background: var(--toast-bg); }
+  .label, .panel, .card { box-shadow: 0 0 0 1px var(--line); }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --muted: #c3ccc7;
+    --line: #5d6b65;
+    --glass: var(--bg);
+    --label-band: #2a3531;
+    --ring: rgba(127, 195, 173, 0.45);
+  }
+}
+/* Reduce Transparency: the same solid bars, without changing any color. */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass: var(--bg); }
+  .header, .tabbar, .toast { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .tabbar { background: var(--bg); }
+  .toast { background: var(--toast-bg); }
+}
+/*
+ * Forced colors (Windows contrast themes): the system picks every color, so shapes made only of
+ * background (buttons, chips, cards) need a real border to stay visible, and state needs more than tint.
+ */
+@media (forced-colors: active) {
+  .btn, .purpose, .seg-opt, .kind, .chip-btn, .remind, .label, .panel, .sheet, .toast, .notice { border: 1px solid CanvasText; }
+  .purpose[aria-pressed='true'], .seg-opt.on, .kind.on { outline: 3px solid Highlight; outline-offset: -3px; }
+  .btn-primary, .btn-tonal { border-color: ButtonText; }
+  .ic, svg { forced-color-adjust: auto; }
+}

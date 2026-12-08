@@ -21,7 +21,7 @@ export interface PlanDiff {
 
 const every = (h: number | null) => (h == null ? 'not set' : `every ${h} h`);
 const how = (k: ScheduleKind | null | undefined) => (k === 'scheduled' ? 'at set times' : k === 'as_needed' ? 'only when needed' : 'not set');
-const upTo = (n: number | null) => (n == null ? 'not set' : `up to ${n} a day`);
+const upTo = (n: number | null) => (n == null ? 'not set' : `up to ${n} in 24 h`);
 
 export function planDiffs(before: PlanFields, after: PlanFields): PlanDiff[] {
   const out: PlanDiff[] = [];
@@ -38,7 +38,7 @@ export function planDiffs(before: PlanFields, after: PlanFields): PlanDiff[] {
     if (use(before) !== use(after)) out.push({ what: 'How to give', from: use(before), to: use(after) });
   }
   if (before.max_doses_per_day !== after.max_doses_per_day)
-    out.push({ what: 'Daily limit', from: upTo(before.max_doses_per_day), to: upTo(after.max_doses_per_day) });
+    out.push({ what: '24-hour limit', from: upTo(before.max_doses_per_day), to: upTo(after.max_doses_per_day) });
   return out;
 }
 

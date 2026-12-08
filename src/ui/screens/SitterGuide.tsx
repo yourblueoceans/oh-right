@@ -151,7 +151,7 @@ function GuideMed({ m, kid }: { m: Medication; kid: number }) {
           <span className="fact"><Icon name="today" />Every {m.interval_hours}{' '}h</span>
         )}
         {m.max_doses_per_day != null && (
-          <span className="fact"><Icon name="given" />Up to {m.max_doses_per_day} a day</span>
+          <span className="fact"><Icon name="given" />Up to {m.max_doses_per_day} in 24 h</span>
         )}
         {m.place && <span className="fact"><Icon name="place" />{m.place}</span>}
         {r && r.state !== 'ok' && <span className="fact guide-warn"><Icon name="notice" />{r.text}</span>}

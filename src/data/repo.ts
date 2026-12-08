@@ -49,6 +49,7 @@ import type {
   ScheduleKind,
   Role,
   Sticker,
+  Ingredient,
 } from '../domain/types';
 import { MED_FORM_KEYS } from '../domain/types';
 import { HANDOFF_KINDS, HANDOFF_TO_MAX, type Handoff, type Suggestion } from '../domain/handoff';
@@ -463,6 +464,7 @@ export interface MedicationInput {
   expires: string;
   place: string;
   purpose: string;
+  ingredient: Ingredient | null;
 }
 
 /** A medicine as the form would send it, so a change can be put back exactly as it was. */
@@ -483,6 +485,7 @@ export function medInput(m: Medication): MedicationInput {
     expires: m.expires,
     place: m.place,
     purpose: m.purpose,
+    ingredient: m.ingredient,
   };
 }
 
@@ -1004,6 +1007,7 @@ export function subscribeGroup(
           expires: typeof d.expires === 'string' ? d.expires : '',
           place: typeof d.place === 'string' ? d.place : '',
           purpose: typeof d.purpose === 'string' ? d.purpose : '',
+          ingredient: d.ingredient === 'acetaminophen' || d.ingredient === 'ibuprofen' ? d.ingredient : null,
         };
       });
       // A steady order (by name) so cards don't swap places between phones or visits.

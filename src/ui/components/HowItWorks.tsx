@@ -91,6 +91,7 @@ function HowItWorksSheet({ tab, onDone }: { tab: HelpTab; onDone: () => void }) 
         </ol>
         <div className="sheet-actions">
           <button className="btn btn-primary btn-lg" onClick={close} data-testid="help-done">
+            <Icon name="check" />
             Got it
           </button>
         </div>

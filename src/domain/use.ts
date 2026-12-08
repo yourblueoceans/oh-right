@@ -10,10 +10,11 @@ import type { Medication, ScheduleKind } from './types';
  */
 export type MedUse = ScheduleKind | 'emergency';
 
-export const MED_USES: Array<{ use: MedUse; label: string; eg: string }> = [
-  { use: 'scheduled', label: 'On a schedule', eg: 'Like an antibiotic. Shows today’s count and the next time.' },
-  { use: 'as_needed', label: 'Only when needed', eg: 'Like fever medicine. Shows when it was last given.' },
-  { use: 'emergency', label: 'For emergencies', eg: 'Like an EpiPen. Shows the expiry month and where it’s kept.' },
+/** `icon` names a picture in the app's one icon set (ui/components/Icon.tsx). */
+export const MED_USES: Array<{ use: MedUse; label: string; eg: string; icon: 'scheduled' | 'asNeeded' | 'emergency' }> = [
+  { use: 'scheduled', label: 'On a schedule', eg: 'Like an antibiotic. Shows today’s count and the next time.', icon: 'scheduled' },
+  { use: 'as_needed', label: 'Only when needed', eg: 'Like fever medicine. Shows when it was last given.', icon: 'asNeeded' },
+  { use: 'emergency', label: 'For emergencies', eg: 'Like an EpiPen. Shows the expiry month and where it’s kept.', icon: 'emergency' },
 ];
 
 export function useOf(med: Pick<Medication, 'schedule' | 'emergency'>): MedUse | null {

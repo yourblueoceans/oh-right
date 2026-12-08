@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { acceptDisclaimerAgain, clearMyGroup } from '../../data/repo';
 import { DisclaimerCheck, DisclaimerText } from '../components/Common';
 import { navigate } from '../router';
+import { Icon } from '../components/Icon';
 
 export function Loading({ text = 'Loading…', stage }: { text?: string; stage?: string }) {
   // If loading hangs (seen in chat apps' built-in browsers), don't leave a blank-looking page.
@@ -22,6 +23,7 @@ export function Loading({ text = 'Loading…', stage }: { text?: string; stage?:
           <p>This is taking longer than usual. Check your connection, then reload.</p>
           <p className="muted small">If you opened this from a chat app, open the link in Safari or Chrome instead.</p>
           <button className="btn btn-secondary" onClick={() => location.reload()}>
+            <Icon name="reconnecting" />
             Reload
           </button>
           {stage && <p className="mono small muted">step: {stage}</p>}
@@ -41,6 +43,7 @@ export function MembersOnly() {
         If you are a member, open your invite link in this browser first, then tap the sticker again.
       </p>
       <button className="btn btn-secondary" onClick={() => navigate('/')}>
+        <Icon name="next" />
         Go to start
       </button>
     </main>
@@ -68,6 +71,7 @@ export function ReAccept() {
           }
         }}
       >
+        <Icon name="next" />
         Continue
       </button>
     </main>
@@ -86,6 +90,7 @@ export function Removed() {
           navigate('/', { replace: true });
         }}
       >
+        <Icon name="undo" />
         Start over
       </button>
     </main>

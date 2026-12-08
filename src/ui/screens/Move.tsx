@@ -5,6 +5,7 @@ import type { Caregiver, Role } from '../../domain/types';
 import { BrandMark, DisclaimerCheck, DisclaimerText, errorCode } from '../components/Common';
 import { Loading } from './Misc';
 import { navigate } from '../router';
+import { Icon } from '../components/Icon';
 
 /** Opened from a move link: carry the same person's place to this browser. */
 export function Move({
@@ -35,6 +36,7 @@ export function Move({
         <h1>Open this link on the other phone or browser</h1>
         <p className="muted">This is the browser you're moving from. Copy the link and open it where you want to use Oh Right! next.</p>
         <button className="btn btn-secondary" onClick={() => navigate('/home', { replace: true })}>
+          <Icon name="back" />
           Back to Oh Right!
         </button>
       </main>
@@ -86,6 +88,7 @@ export function Move({
       )}
       <div style={{ marginTop: 16 }}>
         <button className="btn btn-primary btn-lg" disabled={!ok || busy} onClick={move} data-testid="move">
+          <Icon name="next" />
           Continue here
         </button>
       </div>

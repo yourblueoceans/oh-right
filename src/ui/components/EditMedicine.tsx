@@ -121,10 +121,12 @@ export function EditMedicine({ ctx, med, onDone }: { ctx: AppCtx; med: Medicatio
               }}
               data-testid="confirm-plan-change"
             >
+              <Icon name="check" />
               Save change
             </button>
             <div className="sheet-row">
               <button className="btn btn-ghost" onClick={() => setPending(null)}>
+                <Icon name="back" />
                 Back
               </button>
             </div>

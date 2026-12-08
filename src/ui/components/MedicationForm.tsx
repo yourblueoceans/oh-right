@@ -159,7 +159,10 @@ export function MedicationForm({
                 }}
                 data-testid={`med-schedule-${u.use}`}
               />
-              <span className="seg-label">{u.label}</span>
+              <span className="seg-label">
+                <Icon name={u.icon} />
+                {u.label}
+              </span>
               <span className="seg-eg">{u.eg}</span>
             </label>
           ))}
@@ -329,10 +332,12 @@ export function MedicationForm({
       {error && <p className="error">{error}</p>}
       <div className="actions">
         <button className="btn btn-primary" disabled={busy} onClick={submit} data-testid="med-save">
+          <Icon name="check" />
           {submitLabel}
         </button>
         {onCancel && (
           <button className="btn btn-ghost" onClick={onCancel}>
+            <Icon name="close" />
             Cancel
           </button>
         )}

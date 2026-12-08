@@ -4,6 +4,7 @@ import type { Caregiver, Role } from '../../domain/types';
 import { BrandMark, DisclaimerCheck, DisclaimerText, Field, errorCode } from '../components/Common';
 import { Loading } from './Misc';
 import { navigate } from '../router';
+import { Icon } from '../components/Icon';
 
 export function Join({
   code,
@@ -33,6 +34,7 @@ export function Join({
       <main className="page center">
         <h1>You're already on this care team</h1>
         <button className="btn btn-primary" onClick={() => navigate('/home', { replace: true })}>
+          <Icon name="next" />
           Open Oh Right!
         </button>
       </main>
@@ -95,6 +97,7 @@ export function Join({
       )}
       <div style={{ marginTop: 16 }}>
         <button className="btn btn-primary btn-lg" disabled={!ok || !trimmed || busy} onClick={join} data-testid="join">
+          <Icon name="next" />
           Join
         </button>
       </div>

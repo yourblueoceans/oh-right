@@ -321,7 +321,7 @@ p.expiry-summary:not(.notice) { color: var(--muted); font-weight: 500; }
   white-space: nowrap; display: inline-block;
 }
 .today-count.zero { background: var(--track); color: var(--muted); }
-.plan-txt .due { color: var(--notice-ink); background: var(--notice-bg); padding: 0 8px; border-radius: 6px; font-weight: 700; }
+.plan-txt .due { color: var(--notice-ink); background: var(--notice-bg); padding: 0 8px; border-radius: 6px; }
 .home-top h1, .ago { transform-origin: left center; }
 .ago { display: inline-block; }
 /* Edit: small and in the corner, far from "Log a dose", so a sleepy thumb doesn't hit it. */
@@ -436,7 +436,8 @@ p.expiry-summary:not(.notice) { color: var(--muted); font-weight: 500; }
 /* "How is it given?": three answers, one under another, each with an example. */
 .uses { display: grid; gap: 8px; }
 .uses .seg-opt { padding: 12px 16px; min-height: 48px; }
-.uses .seg-label { font-size: 1.05rem; }
+.uses .seg-label { font-size: 1.05rem; display: inline-flex; align-items: center; gap: 8px; }
+.uses .seg-label .ic { width: 1.15em; height: 1.15em; flex: none; }
 .uses .seg-eg { font-size: 0.9rem; }
 /* "What is it for?": tap to pick, tap again to clear. */
 .purposes { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -519,14 +520,17 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 .last-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin: 2px 0 12px; }
 .ago { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
 .ago small { font-size: 1.1rem; font-weight: 700; letter-spacing: 0; }
-.ago.none { font-size: 1.35rem; color: var(--muted); font-weight: 700; }
+.ago.none { font-size: 1.35rem; color: var(--muted); font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+.ago.none .none-ic { width: 1em; height: 1em; flex: none; }
 .who { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.95rem; }
 /* Who gave it is one of the answers; the clock time beside it is a detail. */
 .who-name { color: var(--text); font-weight: 600; }
 .plan { margin-bottom: 16px; }
 .track { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
 .fill { height: 100%; background: var(--text); opacity: 0.55; border-radius: 3px; }
-.plan-txt { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.88rem; color: var(--muted); margin-top: 8px; }
+.plan-txt { margin-top: 12px; }
+.plan-txt b { font-weight: 700; color: var(--text); }
+.plan-txt .due b { color: inherit; }
 .empty { text-align: center; padding: 24px 0; }
 
 /* caregiver initials */
@@ -598,7 +602,11 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 .sheet-name { display: block; font-size: 1.25rem; }
 .sheet-dose { display: block; font-size: 2.6rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; margin-top: 4px; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.sheet-last { display: flex; align-items: center; gap: 8px; color: var(--muted); margin-bottom: 12px; }
+.sheet-last { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; color: var(--muted); margin-bottom: 12px; }
+.sheet-last .fact { align-items: center; gap: 8px; }
+.sheet-last-ago { color: var(--text); font-weight: 700; }
+.sheet-last .who-name { color: var(--text); font-weight: 600; }
+.sheet-when .fact { align-items: center; gap: 8px; }
 .sheet-row { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
 .sheet-strength { display: block; font-size: 1rem; font-weight: 400; color: var(--muted); margin-top: 4px; }
 .sheet-sub { display: block; font-size: 1rem; font-weight: 400; color: var(--muted); margin-top: 4px; line-height: 1.35; }
@@ -1487,3 +1495,4 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
   .btn-primary, .btn-tonal { border-color: ButtonText; }
   .ic, svg { forced-color-adjust: auto; }
 }
+.sheet-last .fact .ic, .sheet-last .fact .chip, .sheet-when .fact .ic { margin-top: 0; }

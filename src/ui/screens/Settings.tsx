@@ -147,9 +147,11 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
                       })}
                       data-testid="remove-helper-confirm"
                     >
+                      <Icon name="remove" />
                       Remove {m.display_name}
                     </button>
                     <button className="btn btn-ghost btn-sm" onClick={() => setRemoving(null)}>
+                      <Icon name="close" />
                       Cancel
                     </button>
                   </div>
@@ -353,6 +355,7 @@ function MyName({ ctx }: { ctx: AppCtx }) {
             setTimeout(() => setSaved(false), 1500);
           }}
         >
+          {!saved && <Icon name="check" />}
           <SavedLabel saved={saved} />
         </button>
       </div>
@@ -436,9 +439,11 @@ function RenameRow({
           >
             <input value={name} maxLength={max} onChange={(e) => setName(e.target.value)} aria-label={label} data-testid={`${testId}-input`} />
             <button className="btn btn-secondary btn-sm" disabled={!t} data-testid={`${testId}-save`}>
+              <Icon name="check" />
               Save
             </button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(false)}>
+              <Icon name="close" />
               Cancel
             </button>
           </form>
@@ -610,10 +615,10 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
                         {/* Facts as picture plus value, so a sitter reading English as a second language doesn't parse a sentence. */}
                         <span className="facts-row med-facts">
                           {m.interval_hours != null && !m.emergency && (
-                            <span className="fact"><Icon name="today" />Every {m.interval_hours}{'\u00a0'}h</span>
+                            <span className="fact"><Icon name="interval" />Every {m.interval_hours}{'\u00a0'}h</span>
                           )}
                           {m.max_doses_per_day != null && (
-                            <span className="fact"><Icon name="given" />Up to {m.max_doses_per_day} in 24 h</span>
+                            <span className="fact"><Icon name="countLimit" />Up to {m.max_doses_per_day} in 24 h</span>
                           )}
                           {m.ingredient && (
                             <span className="fact" data-testid="med-ingredient"><Icon name="ingredient" />{ingredientLabel(m.ingredient)}</span>
@@ -712,6 +717,7 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
                 setAddingChild(false);
               }}
             >
+              <Icon name="add" />
               Add
             </button>
           </div>
@@ -839,6 +845,7 @@ function StickerSheet({ sticker, medName, onClose }: { sticker: Sticker; medName
             Print
           </button>
           <button className="btn btn-ghost" onClick={onClose}>
+            <Icon name="close" />
             Close
           </button>
         </div>

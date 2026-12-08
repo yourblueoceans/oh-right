@@ -518,7 +518,10 @@ function MedCard({
                 </span>
               </>
             ) : (
-              <span className="ago none">Not yet logged</span>
+              <span className="ago none">
+                <Icon name="pending" className="none-ic" />
+                Not yet logged
+              </span>
             )}
             <span className="label-plan" data-testid="card-plan">
               {/* Each part keeps its words together; the dot before a part that starts a new line is hidden. */}
@@ -667,24 +670,33 @@ function MedDetails({
               <div className="fill" style={{ width: `${Math.round(share * 100)}%` }} />
             </div>
           )}
-          <div className="plan-txt">
-            <span>
-              {noPlan
-                ? 'No schedule set'
-                : med.interval_hours != null
-                  ? asNeeded
-                    ? `Your plan: at least ${med.interval_hours} h apart`
-                    : `Your plan: every ${med.interval_hours} h`
-                  : `Your plan: up to ${med.max_doses_per_day} in 24\u00a0h`}
-            </span>
+          {/* The plan as pictures and values: a sitter reads "every 8 h" by the clock, not the sentence. */}
+          <div className="plan-txt facts-row" data-testid="details-plan">
+            {noPlan && (
+              <span className="fact"><Icon name="pending" />No schedule set</span>
+            )}
+            {med.interval_hours != null && (
+              <span className="fact">
+                <Icon name={asNeeded ? 'tooSoon' : 'interval'} />
+                {asNeeded ? `At least ${med.interval_hours}\u00a0h apart` : `Every ${med.interval_hours}\u00a0h`}
+              </span>
+            )}
+            {med.max_doses_per_day != null && (
+              <span className="fact"><Icon name="countLimit" />Up to {med.max_doses_per_day} in 24{'\u00a0'}h</span>
+            )}
             {next && (!asNeeded || next > now) && (
-              <span className={due ? 'due' : undefined}>
-                {asNeeded ? 'Not before' : 'Plan time'} {clockWithDay(next, now)}
+              <span className={`fact${due ? ' due' : ''}`}>
+                <Icon name="today" />
+                {asNeeded ? 'Not before' : 'Next'} <b className="nw">{clockWithDay(next, now)}</b>
               </span>
             )}
           </div>
         </div>
-        {med.plan_note && <p className="muted">Note: {med.plan_note}</p>}
+        {med.plan_note && (
+          <p className="facts-row sheet-facts">
+            <span className="fact"><Icon name="note" />{med.plan_note}</span>
+          </p>
+        )}
         {med.schedule === 'scheduled' && last && next && next > now && (
           <button className="remind" onClick={() => addReminder(ctx, med, last, next)} data-testid="remind-me">
             <BellIcon />
@@ -701,6 +713,7 @@ function MedDetails({
           <div className="sheet-row">
             <span />
             <button className="btn btn-ghost" onClick={close} data-testid="details-close">
+              <Icon name="close" />
               Close
             </button>
           </div>

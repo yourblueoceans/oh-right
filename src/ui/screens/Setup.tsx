@@ -4,6 +4,7 @@ import type { AppCtx } from '../App';
 import { Field, Header, KidColorPicker, nextKidColor } from '../components/Common';
 import { MedicationForm } from '../components/MedicationForm';
 import { navigate } from '../router';
+import { Icon } from '../components/Icon';
 
 /** First-time setup: one child + one medicine. More can be added later in Settings. */
 export function Setup({ ctx }: { ctx: AppCtx }) {
@@ -51,6 +52,7 @@ export function Setup({ ctx }: { ctx: AppCtx }) {
           </div>
           {error && <p className="error">{error}</p>}
           <button className="btn btn-primary btn-lg" onClick={saveChild} data-testid="child-save">
+            <Icon name="next" />
             Next
           </button>
         </section>

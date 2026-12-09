@@ -165,9 +165,27 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-export function Icon({ name, className, strokeWidth }: { name: IconName; className?: string; strokeWidth?: number }) {
-  const C = ICONS[name];
-  return <C className={`ic ic-${name}${className ? ` ${className}` : ''}`} strokeWidth={strokeWidth ?? 2} aria-hidden="true" focusable="false" />;
+/**
+ * `draw`: the icon draws itself on once, stroke by stroke, as SF Symbols 7's Draw On does, when the
+ * state it stands for has just appeared (a notice in the confirm sheet, the tab you just picked,
+ * the steps of How it works). Each stroke is given a length of 1 so one CSS animation fits any
+ * shape; with reduced motion the icon is simply there.
+ */
+function setPathLength(svg: SVGSVGElement | null) {
+  svg?.querySelectorAll('path, circle, rect, line, polyline, polygon, ellipse').forEach((el) => el.setAttribute('pathLength', '1'));
+}
+
+export function Icon({ name, className, strokeWidth, draw }: { name: IconName; className?: string; strokeWidth?: number; draw?: boolean }) {
+  const C = ICONS[name] as LucideIcon;
+  return (
+    <C
+      ref={draw ? setPathLength : undefined}
+      className={`ic ic-${name}${draw ? ' ic-draw' : ''}${className ? ` ${className}` : ''}`}
+      strokeWidth={strokeWidth ?? 2}
+      aria-hidden="true"
+      focusable="false"
+    />
+  );
 }
 
 /**

@@ -49,7 +49,7 @@ export function TabBar({ active }: { active: Tab }) {
             else navigate(t.path, { replace: false });
           }}
         >
-          <Icon name={t.icon} strokeWidth={t.tab === active ? 2.4 : 1.8} />
+          <Icon name={t.icon} strokeWidth={t.tab === active ? 2.4 : 1.8} draw={moved && t.tab === active} />
           <span className="tab-label">{t.label}</span>
         </a>
       ))}

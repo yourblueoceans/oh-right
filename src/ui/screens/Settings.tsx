@@ -103,7 +103,6 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
         team={snap.group!.name}
         title="Care team"
         help={<HowItWorksButton tab="team" />}
-        lead="Who can see and log doses, and your settings."
         conn={ctx.conn}
         titleTestId="team-title"
       />
@@ -498,7 +497,7 @@ function Names({ ctx }: { ctx: AppCtx }) {
 }
 
 /**
- * The top of the Medicines tab: one sentence on whether everything with a date on it is in date.
+ * The top of the Medicines tab: a picture and a value for whether everything with a date on it is in date.
  * Amber only when something needs doing; nothing at all when no dates are set.
  */
 function ExpirySummary({ meds }: { meds: Medication[] }) {
@@ -511,17 +510,23 @@ function ExpirySummary({ meds }: { meds: Medication[] }) {
   if (expired === 0 && soon === 0) {
     return (
       <p className="expiry-summary" data-testid="expiry-summary">
-        {dated === 1 ? 'The one medicine with a date is in date.' : `All ${dated} medicines with a date are in date.`}
+        <Icon name="given" />
+        <span className="es-main">All in date</span>
+        <span className="es-count">
+          {dated} {dated === 1 ? 'medicine' : 'medicines'}
+        </span>
       </p>
     );
   }
-  const parts = [
-    expired ? `${expired} past ${expired === 1 ? 'its' : 'their'} date` : null,
-    soon ? `${soon} ${soon === 1 ? 'expires' : 'expire'} within 60 days` : null,
-  ].filter(Boolean);
   return (
     <p className="notice expiry-summary" data-testid="expiry-summary" data-state={expired ? 'expired' : 'soon'}>
-      {parts.join(', ').replace(/^./, (ch) => ch.toUpperCase())}.
+      <Icon name="expiry" />
+      {expired > 0 && <span className="es-main">{expired} expired</span>}
+      {soon > 0 && (
+        <span className="es-main">
+          {soon} {soon === 1 ? 'expires' : 'expire'} soon
+        </span>
+      )}
     </p>
   );
 }

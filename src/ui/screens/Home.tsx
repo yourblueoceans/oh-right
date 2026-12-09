@@ -81,7 +81,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
         team={snap.group!.name}
         title="Today"
         help={<HowItWorksButton tab="today" />}
-        lead={single ? `Who gave ${single.display_name} what, and when.` : 'Who gave what, and when.'}
+        lead={single ? `Who gave ${single.display_name} what, and when.` : undefined}
         conn={ctx.conn}
         titleTestId="home-title"
         leadTestId="home-sub"

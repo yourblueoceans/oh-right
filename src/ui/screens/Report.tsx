@@ -137,7 +137,6 @@ export function Report({ ctx }: { ctx: AppCtx }) {
         team={snap.group!.name}
         title="History"
         help={<HowItWorksButton tab="history" />}
-        lead="Every dose and use, ready to print or share."
         conn={ctx.conn}
       />
 
@@ -559,7 +558,7 @@ function FoldFacts({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
   const n = rep.given.length;
   if (rep.med.emergency) {
     return (
-      <span className="facts-row">
+      <span className="facts-row facts-col">
         <span className="fact">
           <Icon name="expiry" />
           {rep.med.expires ? `Expires ${formatExpiry(rep.med.expires)}` : 'Expiry not set'}
@@ -571,10 +570,10 @@ function FoldFacts({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
       </span>
     );
   }
-  if (!n) return <span className="facts-row"><span className="fact"><Icon name="pending" />No doses</span></span>;
+  if (!n) return <span className="facts-row facts-col"><span className="fact"><Icon name="pending" />No doses</span></span>;
   const last = rep.given.reduce((a, b) => (b.givenAtMs > a.givenAtMs ? b : a));
   return (
-    <span className="facts-row">
+    <span className="facts-row facts-col">
       <span className="fact">
         <Icon name="given" />
         {n} {n === 1 ? 'dose' : 'doses'}

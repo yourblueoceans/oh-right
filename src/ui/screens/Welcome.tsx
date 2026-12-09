@@ -30,19 +30,30 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
   if (step === 'intro') {
     return (
       <main className="page welcome">
-        <BrandMark />
-        <h1>Who gave the last dose?</h1>
-        <p className="lead">One shared medicine log for everyone caring for your child. No more texting at 3 AM.</p>
-        <WelcomeDemo />
-        <ol className="steps">
+        <section className="welcome-hero">
+          <BrandMark />
+          <h1>Who gave the last dose?</h1>
+          <p className="lead">One shared medicine log for everyone caring for your child. No more texting at 3{'\u00a0'}AM.</p>
+          <WelcomeDemo />
+        </section>
+        <ol className="steps" aria-label="How it works">
           <li>
-            <span className="step-num">1</span>Tap the sticker on the bottle
+            <span className="step-ic">
+              <Icon name="nfc" />
+            </span>
+            Tap the sticker on the bottle
           </li>
           <li>
-            <span className="step-num">2</span>Check the dose, press once
+            <span className="step-ic">
+              <Icon name="given" />
+            </span>
+            Check the dose, press once
           </li>
           <li>
-            <span className="step-num">3</span>Everyone else sees it in seconds
+            <span className="step-ic">
+              <Icon name="team" />
+            </span>
+            Everyone else sees it in seconds
           </li>
         </ol>
         <p className="muted small">Oh Right! is a log, not medical advice. You'll read the full notice on the next step.</p>
@@ -97,65 +108,85 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
  */
 function WelcomeDemo() {
   return (
-    <figure className="demo" aria-label="Example: Dan marks Children's Tylenol as given on his phone, and it shows on yours as given just now by Dan.">
-      <div className="demo-phones" aria-hidden>
-        <div className="demo-col">
-          <p className="demo-whose">
+    <figure className="demo" aria-label="Example: Dan marks Amoxicillin as given on his phone, and your phone shows it given just now by Dan, next at 12:00 PM.">
+      <div className="stack" aria-hidden>
+        <div className="stk-card stk-theirs demo-theirs">
+          <p className="stk-whose">
             <span className="chip chip-1">D</span>
             Dan's phone
           </p>
-          <div className="demo-phone demo-theirs">
-            <p className="demo-med">Children's Tylenol</p>
-            <p className="demo-dose">5{'\u00a0'}mL</p>
-            <div className="demo-swap demo-press">
-              <span className="demo-btn demo-before">Mark as given</span>
-              <span className="demo-btn demo-after">
-                <Icon name="check" />
-                Given
-              </span>
-              <span className="demo-tap" />
-            </div>
+          <div className="stk-row">
+            <span className="med-ic stk-mark">
+              <Icon name="liquid" />
+            </span>
+            <span className="stk-name">
+              <span className="stk-med">Amoxicillin</span>
+              <span className="stk-dose">5{'\u00a0'}mL</span>
+            </span>
+          </div>
+          <div className="demo-swap demo-press stk-press">
+            <span className="demo-btn demo-before">Mark as given</span>
+            <span className="demo-btn demo-after">
+              <Icon name="check" />
+              Given
+            </span>
+            <span className="demo-tap" />
           </div>
         </div>
-        <div className="demo-col">
-          <p className="demo-whose">
+        <div className="stk-card stk-yours demo-yours">
+          <p className="stk-whose">
             <span className="chip chip-3">E</span>
             Your phone
           </p>
-          <div className="demo-phone demo-yours">
-            <p className="demo-k">Last given</p>
-            <div className="demo-swap demo-land">
-              <div className="demo-before">
-                <span className="demo-ago">
-                  <span className="nw">4h 10m</span> ago
-                </span>
-                <span className="demo-who">
-                  <span className="chip chip-3">E</span>
-                  <span>
-                    <span className="who-name">Esther</span>
-                    <br />
-                    11:50 PM
-                  </span>
-                </span>
+          <ol className="now-line">
+            <li className="now-step now-done">
+              <span className="now-track stk-track" />
+              <span className="now-dot">
+                <Icon name="check" />
+              </span>
+              <div className="now-body">
+                <p className="now-k">Last given</p>
+                <div className="demo-swap demo-land">
+                  <div className="demo-before">
+                    <span className="demo-ago">
+                      <span className="nw">4h 10m</span> ago
+                    </span>
+                    <span className="demo-who">
+                      <span className="chip chip-3">E</span>
+                      <span className="who-name">Esther</span>
+                      <span>11:50 PM</span>
+                    </span>
+                  </div>
+                  <div className="demo-after">
+                    <span className="demo-ago">
+                      Just now <Icon name="check" className="demo-check" />
+                    </span>
+                    <span className="demo-who">
+                      <span className="chip chip-1">D</span>
+                      <span className="who-name">Dan</span>
+                      <span>4:00 AM</span>
+                    </span>
+                  </div>
+                </div>
               </div>
-              <div className="demo-after">
-                <span className="demo-ago">
-                  Just now <Icon name="check" className="demo-check" />
-                </span>
-                <span className="demo-who">
-                  <span className="chip chip-1">D</span>
-                  <span>
-                    <span className="who-name">Dan</span>
-                    <br />
-                    4:00 AM
-                  </span>
-                </span>
+            </li>
+            <li className="now-step now-next">
+              <span className="now-dot">
+                <Icon name="today" />
+              </span>
+              <div className="now-body">
+                <p className="now-k">Next</p>
+                <div className="demo-swap demo-next">
+                  <p className="now-when demo-before">7:50 AM</p>
+                  <p className="now-when demo-after">12:00 PM</p>
+                </div>
+                <p className="stk-for">Amoxicillin</p>
               </div>
-            </div>
-          </div>
+            </li>
+          </ol>
         </div>
       </div>
-      <figcaption className="muted small">Dan presses once on his phone. It shows on yours in seconds.</figcaption>
+      <figcaption className="small">Dan presses once on his phone. It shows on yours in seconds.</figcaption>
     </figure>
   );
 }

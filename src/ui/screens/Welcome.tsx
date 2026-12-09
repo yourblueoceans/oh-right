@@ -4,6 +4,8 @@ import type { Caregiver } from '../../domain/types';
 import { BrandMark, DisclaimerCheck, DisclaimerText, Field, errorCode } from '../components/Common';
 import { navigate } from '../router';
 import { Icon } from '../components/Icon';
+import heroUrl from '../../assets/welcome/hero.webp';
+import stickerUrl from '../../assets/welcome/sticker.webp';
 
 export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
   const [step, setStep] = useState<'intro' | 'form'>('intro');
@@ -30,19 +32,28 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
   if (step === 'intro') {
     return (
       <main className="page welcome">
-        <BrandMark />
+        <WelcomeHero />
         <h1>Who gave the last dose?</h1>
-        <p className="lead">One shared medicine log for everyone caring for your child. No more texting at 3 AM.</p>
+        <p className="lead">One shared medicine log for everyone caring for your child. No more texting at 3{'\u00a0'}AM.</p>
         <WelcomeDemo />
-        <ol className="steps">
+        <ol className="steps" aria-label="How it works">
           <li>
-            <span className="step-num">1</span>Tap the sticker on the bottle
+            <span className="step-ic">
+              <Icon name="nfc" />
+            </span>
+            Tap the sticker on the bottle
           </li>
           <li>
-            <span className="step-num">2</span>Check the dose, press once
+            <span className="step-ic">
+              <Icon name="given" />
+            </span>
+            Check the dose, press once
           </li>
           <li>
-            <span className="step-num">3</span>Everyone else sees it in seconds
+            <span className="step-ic">
+              <Icon name="team" />
+            </span>
+            Everyone else sees it in seconds
           </li>
         </ol>
         <p className="muted small">Oh Right! is a log, not medical advice. You'll read the full notice on the next step.</p>
@@ -87,6 +98,23 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
         </button>
       </div>
     </main>
+  );
+}
+
+/**
+ * The cover: a pharmacy bottle with our green sticker and a dosing cup, rendered in 3D from
+ * art/welcome-scene (our own scene, so no license to track). The sticker is a separate patch that
+ * presses onto the label once on arrival; under reduced motion it is simply there.
+ */
+function WelcomeHero() {
+  return (
+    <div className="welcome-hero">
+      <BrandMark />
+      <div className="hero-art" aria-hidden>
+        <img className="hero-img" src={heroUrl} alt="" width={1078} height={920} decoding="async" fetchPriority="high" />
+        <img className="hero-sticker" src={stickerUrl} alt="" width={200} height={200} decoding="async" />
+      </div>
+    </div>
   );
 }
 

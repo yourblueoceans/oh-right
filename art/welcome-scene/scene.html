@@ -1,0 +1,139 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>@font-face{font-family:A;src:url(font.woff2);font-weight:200 800}html,body{margin:0;background:transparent}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+const P = new URLSearchParams(location.search);
+const W = +(P.get('w')||1200), H = +(P.get('h')||900);
+const ff=new FontFace('A','url(font.woff2)',{weight:'200 800'}); await ff.load(); document.fonts.add(ff);
+const r = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
+r.setPixelRatio(1); r.setSize(W,H);
+r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.0;
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.VSMShadowMap;
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene();
+const pm = new THREE.PMREMGenerator(r);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.9;
+const cam = new THREE.PerspectiveCamera(24, W/H, 0.1, 100);
+cam.position.set(+(P.get('camx')||0.3), +(P.get('camy')||3.2), +(P.get('camz')||13)); cam.lookAt(+(P.get('lx')||0.25), 1.3, 0);
+
+// label texture
+function labelTex(){
+  const c = document.createElement('canvas'); c.width=1024; c.height=512; const g=c.getContext('2d');
+  g.fillStyle='#fbfaf6'; g.fillRect(0,0,1024,512);
+  g.fillStyle='#0b6b4e'; g.fillRect(0,0,1024,22);
+  g.fillStyle='#111a16'; g.font='800 86px A'; g.fillText('Amoxicillin',250,150);
+  g.fillStyle='#56615c'; g.font='500 50px A'; g.fillText('250 mg / 5 mL',250,222);
+  g.fillStyle='#d9dcd8';
+  [[250,300,300],[250,346,250],[250,392,280],[250,438,180]].forEach(([x,y,w])=>{g.beginPath();g.roundRect(x,y,w,18,9);g.fill();});
+  const t = new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t;
+}
+function stickerTex(){
+  const c=document.createElement('canvas'); c.width=c.height=512; const g=c.getContext('2d');
+  g.fillStyle='#0b6b4e'; g.beginPath(); g.arc(256,256,256,0,7); g.fill();
+  g.strokeStyle='rgba(255,255,255,.28)'; g.lineWidth=10; g.beginPath(); g.arc(256,256,214,0,7); g.stroke();
+  g.strokeStyle='#fff'; g.lineWidth=46; g.lineCap='round'; g.lineJoin='round';
+  g.beginPath(); g.moveTo(160,262); g.lineTo(230,332); g.lineTo(358,190); g.stroke();
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.center.set(.5,.5); t.rotation=+(P.get('sr')||0); return t;
+}
+
+const bottle = new THREE.Group(); scene.add(bottle);
+// amber body (lathe for rounded shoulders)
+const R=1, Hb=2.5;
+const prof=[]; prof.push(new THREE.Vector2(0,0)); 
+for(let i=0;i<=8;i++){const a=i/8*Math.PI/2; prof.push(new THREE.Vector2(R-0.12+0.12*Math.sin(a), 0.12-0.12*Math.cos(a)));}
+for(let i=0;i<=10;i++){const a=i/10*Math.PI/2; prof.push(new THREE.Vector2(0.82+0.18*Math.cos(a), Hb-0.18+0.18*Math.sin(a)));}
+prof.push(new THREE.Vector2(0.82,Hb+0.1)); prof.push(new THREE.Vector2(0,Hb+0.1));
+const amber = new THREE.MeshPhysicalMaterial({color:0x9c4206, roughness:0.1, metalness:0, clearcoat:1, clearcoatRoughness:0.04, specularIntensity:1, ior:1.5});
+const body = new THREE.Mesh(new THREE.LatheGeometry(prof,128), amber); body.castShadow=true; bottle.add(body);
+// pills hint inside
+// label
+const lab = new THREE.Mesh(new THREE.CylinderGeometry(1.006,1.006,1.45,128,1,true,-Math.PI*0.62,Math.PI*1.24),
+  new THREE.MeshPhysicalMaterial({map:labelTex(), roughness:0.55, clearcoat:0.3, clearcoatRoughness:0.4}));
+lab.position.y=1.2; bottle.add(lab);
+// sticker (round, slightly raised) on label
+const st = new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.03,96), [
+  new THREE.MeshPhysicalMaterial({color:0x0b6b4e, roughness:0.3, clearcoat:1}),
+  new THREE.MeshPhysicalMaterial({map:stickerTex(), roughness:0.22, clearcoat:1, clearcoatRoughness:0.05}),
+  new THREE.MeshPhysicalMaterial({color:0x0b6b4e})]);
+st.rotation.x=Math.PI/2; st.rotation.y=0; 
+const stg=new THREE.Group(); stg.add(st); st.rotation.set(Math.PI/2,0,0);
+// place on cylinder surface facing angle a
+const a=0.42; stg.position.set(Math.sin(a)*1.02,0.98,Math.cos(a)*1.02); stg.rotation.y=a; bottle.add(stg);
+st.rotation.set(Math.PI/2,0,0); st.geometry.rotateY(0);
+// cap with ridges
+const capG = new THREE.CylinderGeometry(1.04,1.04,0.62,240,6);
+const pos=capG.attributes.position; const v=new THREE.Vector3();
+for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i); const rr=Math.hypot(v.x,v.z); if(rr>1.0){const th=Math.atan2(v.z,v.x); const k=1+0.012*Math.cos(th*60); v.x*=k; v.z*=k; pos.setXYZ(i,v.x,v.y,v.z);} }
+capG.computeVertexNormals();
+const capM = new THREE.MeshPhysicalMaterial({color:0xf7f7f4, roughness:0.38, clearcoat:0.6, clearcoatRoughness:0.3});
+const cap = new THREE.Mesh(capG, capM); cap.position.y=Hb+0.38; cap.castShadow=true; bottle.add(cap);
+const capTop = new THREE.Mesh(new THREE.CylinderGeometry(1.0,1.045,0.06,128), capM); capTop.position.y=Hb+0.71; bottle.add(capTop);
+bottle.rotation.y=0.18; bottle.position.set(-0.55,0,0);
+
+// dosing cup (frustum, translucent)
+const cup = new THREE.Group(); scene.add(cup);
+const cupM = new THREE.MeshPhysicalMaterial({color:0xffffff, roughness:0.1, transparent:true, opacity:0.32, depthWrite:false, clearcoat:1, side:THREE.DoubleSide});
+const cupB = new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.48,0.95,96,1,true), cupM); cupB.position.y=0.475; cup.add(cupB);
+const cupBot = new THREE.Mesh(new THREE.CircleGeometry(0.48,64), cupM); cupBot.rotation.x=-Math.PI/2; cupBot.position.y=0.01; cup.add(cupBot);
+const rim = new THREE.Mesh(new THREE.TorusGeometry(0.62,0.018,12,96), cupM); rim.rotation.x=Math.PI/2; rim.position.y=0.95; cup.add(rim);
+// liquid (pink-red children's syrup)
+const liq = new THREE.Mesh(new THREE.CylinderGeometry(0.535,0.48,0.42,96), new THREE.MeshPhysicalMaterial({color:0xd23b22, roughness:0.05, clearcoat:1, transparent:true, opacity:0.95}));
+liq.position.y=0.22; cup.add(liq);
+// marks
+for(let i=1;i<=4;i++){const y=0.18*i+0.05; const rr=0.48+(0.14)*(y/0.95)+0.004; const m=new THREE.Mesh(new THREE.TorusGeometry(rr,0.006,6,64,Math.PI*0.35),new THREE.MeshBasicMaterial({color:0x8a948f})); m.rotation.x=Math.PI/2; m.rotation.z=Math.PI*0.32; m.position.y=y; cup.add(m);}
+cup.position.set(+(P.get('cx')||1.0),0,1.05); cup.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+
+
+// phone leaning, showing the app
+function screenTex(){
+  const c=document.createElement('canvas'); c.width=600; c.height=1260; const g=c.getContext('2d');
+  g.fillStyle='#f0f2f0'; g.fillRect(0,0,600,1260);
+  g.fillStyle='#111a16'; g.font='600 34px A'; g.fillText('4:00',60,78);
+  g.font='800 58px A'; g.fillText('Today',48,230);
+  // now panel
+  g.fillStyle='#dcefe6'; g.beginPath(); g.roundRect(36,270,528,250,36); g.fill();
+  g.fillStyle='#0b6b4e'; g.beginPath(); g.arc(98,340,30,0,7); g.fill();
+  g.strokeStyle='#fff'; g.lineWidth=8; g.lineCap='round'; g.lineJoin='round'; g.beginPath(); g.moveTo(84,341); g.lineTo(95,352); g.lineTo(114,330); g.stroke();
+  g.fillStyle='#111a16'; g.font='800 56px A'; g.fillText('Just now',150,360);
+  g.fillStyle='#b04e27'; g.beginPath(); g.arc(98,450,26,0,7); g.fill();
+  g.fillStyle='#fff'; g.font='800 30px A'; g.textAlign='center'; g.fillText('D',98,461); g.textAlign='left';
+  g.fillStyle='#111a16'; g.font='600 40px A'; g.fillText('Dan',146,463);
+  g.fillStyle='#56615c'; g.font='500 36px A'; g.fillText('4:00 AM',236,463);
+  // card
+  g.fillStyle='#fff'; g.beginPath(); g.roundRect(36,560,528,420,36); g.fill();
+  g.fillStyle='#2c64a8'; g.beginPath(); g.roundRect(72,600,96,96,24); g.fill();
+  g.fillStyle='#111a16'; g.font='800 44px A'; g.fillText('Amoxicillin',192,642);
+  g.fillStyle='#56615c'; g.font='500 32px A'; g.fillText('5 mL',192,688);
+  g.fillStyle='#e4e8e5'; g.beginPath(); g.roundRect(72,760,456,14,7); g.fill();
+  g.fillStyle='#0b6b4e'; g.beginPath(); g.roundRect(72,760,90,14,7); g.fill();
+  g.fillStyle='#dcefe6'; g.beginPath(); g.roundRect(72,850,456,96,28); g.fill();
+  g.fillStyle='#0b6b4e'; g.font='800 38px A'; g.textAlign='center'; g.fillText('Log dose',300,911); g.textAlign='left';
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t;
+}
+const phone=new THREE.Group(); if(P.get('phone')) scene.add(phone);
+const frame=new THREE.Mesh(new RoundedBoxGeometry(1.1,2.24,0.1,6,0.16), new THREE.MeshPhysicalMaterial({color:0x1c1f1e, roughness:0.25, metalness:0.6, clearcoat:1}));
+frame.castShadow=true; phone.add(frame);
+const scr=new THREE.Mesh(new THREE.PlaneGeometry(1.02,2.14), new THREE.MeshPhysicalMaterial({map:screenTex(), emissive:0xffffff, emissiveMap:null, roughness:0.08, clearcoat:1, clearcoatRoughness:0.02, emissiveIntensity:0}));
+scr.material.emissiveMap=scr.material.map; scr.material.emissiveIntensity=+(P.get('ei')||0.55);
+scr.position.z=0.052; phone.add(scr);
+phone.position.set(+(P.get('px')||1.25),1.06,-0.9); phone.rotation.set(-0.16,-0.32,0.0);
+
+// ground shadow
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(30,30), new THREE.ShadowMaterial({opacity:+(P.get('so')||0.22)}));
+ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+const key = new THREE.DirectionalLight(0xfff4e6, 2.2); key.position.set(-4,8,5); key.castShadow=true;
+key.shadow.mapSize.set(2048,2048); key.shadow.radius=14; key.shadow.blurSamples=24; Object.assign(key.shadow.camera,{left:-5,right:5,top:5,bottom:-5}); key.shadow.bias=-0.0004;
+scene.add(key);
+const top=new THREE.DirectionalLight(0xffffff,0.35); top.position.set(0,10,0.5); top.castShadow=true; top.shadow.mapSize.set(2048,2048); top.shadow.radius=4; top.shadow.blurSamples=16; Object.assign(top.shadow.camera,{left:-4,right:4,top:4,bottom:-4}); top.shadow.bias=-0.0004; scene.add(top);
+const fill = new THREE.DirectionalLight(0xe6f2ff, 0.6); fill.position.set(6,3,4); scene.add(fill);
+const rim2 = new THREE.DirectionalLight(0xffffff, 1.2); rim2.position.set(3,4,-6); scene.add(rim2);
+if(P.get('nost')) stg.visible=false;
+scene.updateMatrixWorld(true); const wp=new THREE.Vector3(); stg.getWorldPosition(wp); const ed=new THREE.Vector3(0.34,0,0).applyMatrix4(stg.matrixWorld); const pp=wp.clone().project(cam), pe=ed.project(cam); console.log('STK', ((pp.x+1)/2*W).toFixed(1), ((1-pp.y)/2*H).toFixed(1), (Math.abs(pe.x-pp.x)/2*W).toFixed(1));
+r.render(scene,cam);
+window.done=true;
+</script></body></html>

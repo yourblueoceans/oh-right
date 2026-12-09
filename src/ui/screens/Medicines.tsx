@@ -11,18 +11,12 @@ import { HandoffLink } from './Home';
  */
 export function MedicinesTab({ ctx }: { ctx: AppCtx }) {
   const { snap } = ctx;
-  const single = snap.patients.length === 1 ? snap.patients[0] : null;
   return (
     <main className="page">
       <PageHead
         team={snap.group!.name}
         title="Medicines"
         help={<HowItWorksButton tab="medicines" />}
-        lead={
-          single
-            ? `Everything ${single.display_name} takes, where it's kept, and when it expires.`
-            : "Every medicine, where it's kept, and when it expires."
-        }
         conn={ctx.conn}
         titleTestId="medicines-title"
       />

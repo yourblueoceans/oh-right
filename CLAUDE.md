@@ -45,7 +45,7 @@ plus their name), never a sentence like "2 doses · last Dec 6 by Dan". Use the 
 word for a state (Given, Next, Expires, Undo) and the same one everywhere. Space, not
 lines, separates areas: the page is a step darker than its cards, lists sit on their own
 surface, 32px between sections and 12px inside one. A form or a set of tips that sits on the page
-goes on a `.panel` surface too, never loose text. Each tab has one "How it works" button by its
+goes on a `.panel` surface too, never loose text. A tab's title stands alone, with no gray sentence under it (Apple and Toss large titles); Today names the child there only when there is one. Each tab has one "How it works" button by its
 title: a sheet of three or four picture steps, one plain line each. No manual pages. Copy is
 family-neutral ("caregiver", "parent", example names, not Mom/Dad), and "care team", never "group".
 
@@ -63,7 +63,7 @@ Never give or imply a dose recommendation; warnings stay soft ("Logged 3 times t
 - A small uppercase, wide-tracked "eyebrow" label above every heading (field labels on the medicine card are the exception above).
 - "Big number + tiny label + three stat cards" as a default layout. Use it only where the number is the answer (the "last given" time).
 - Cards inside cards; every section in its own rounded box with a shadow.
-- Icons beside every heading or list item; emoji as icons. Icons do belong on every button you press (Save is a check, Close and Cancel an ✕, Next an arrow) and on facts read at a glance (where it's kept, expiry, kind of medicine, the plan's interval and limit, sticker or QR, an ingredient), and each notice kind has its own picture, because older caregivers and sitters new to English read the picture first. One set only: Lucide through `src/ui/components/Icon.tsx`, 2px stroke, sized to the text.
+- Icons beside every heading or list item; emoji as icons. Icons do belong on every button you press (Save is a check, Close and Cancel an ✕, Next an arrow) and on facts read at a glance (where it's kept, expiry, kind of medicine, the plan's interval and limit, sticker or QR, an ingredient), and each notice kind has its own picture, because older caregivers and sitters new to English read the picture first. One set only: Lucide through `src/ui/components/Icon.tsx`, 2px stroke, sized to the text. An icon may draw itself on once (`<Icon draw />`, SF Symbols 7's Draw On) when the state it stands for has just appeared: a notice in the confirm sheet, the tab you just picked, the steps of How it works. Never on a timer or on every render.
 - Bounce or elastic easing, things that float or pulse for no reason. No repeating highlight on a timer ("every 4 seconds"): eyes learn to skip it within a day, and WCAG 2.2.2 needs a way to stop anything that moves past 5 seconds. Mark the moment a state changes (a dose arriving, a plan time passing) once, then stay still.
 - Pure `#000` / `#fff` surfaces, gray text on a colored background.
 

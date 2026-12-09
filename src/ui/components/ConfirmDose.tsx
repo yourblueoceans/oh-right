@@ -236,7 +236,7 @@ export function ConfirmDose({
               {notices.map((n) => (
                 <p key={n.kind} className="notice" data-kind={n.kind}>
                   <span className="notice-title">
-                    <Icon name={noticeIcon[n.kind]} />
+                    <Icon name={noticeIcon[n.kind]} draw />
                     {noticeTitle[n.kind]}
                   </span>
                   {n.text}

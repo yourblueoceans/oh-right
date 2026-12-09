@@ -351,7 +351,7 @@ export function PageHead({
   help?: ReactNode;
   team: string;
   title: string;
-  lead: ReactNode;
+  lead?: ReactNode;
   conn: ConnState;
   titleTestId?: string;
   leadTestId?: string;
@@ -370,7 +370,7 @@ export function PageHead({
         <h1 data-testid={titleTestId}>{title}</h1>
         {help}
       </div>
-      <p className="page-lead" data-testid={leadTestId}>{lead}</p>
+      {lead && <p className="page-lead" data-testid={leadTestId}>{lead}</p>}
     </header>
   );
 }

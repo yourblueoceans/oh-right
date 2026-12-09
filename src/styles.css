@@ -295,8 +295,12 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
 .day-count { margin-left: auto; font-weight: 500; color: var(--muted); font-size: 0.95rem; }
 .day-head .fold-chev { padding: 0 0 0 4px; }
 .patient[data-folded], .subsection[data-folded] { margin-bottom: 8px; }
-.expiry-summary { margin: 0 0 16px; font-weight: 600; }
-p.expiry-summary:not(.notice) { color: var(--muted); font-weight: 500; }
+.expiry-summary { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px; margin: 0 0 16px; font-weight: 600; }
+.expiry-summary .ic { width: 22px; height: 22px; flex: none; }
+p.expiry-summary:not(.notice) .ic { color: var(--brand); }
+.es-main { font-weight: 700; }
+.es-main + .es-main::before { content: '·'; margin-right: 8px; font-weight: 500; }
+.es-count { color: var(--muted); font-weight: 500; }
 /* "For emergencies": a quiet section heading, the same voice as "Today". */
 .group-h { font-size: 1rem; font-weight: 600; color: var(--muted); margin: 24px 0 8px; }
 /* In date / expiring / expired: the answer on an emergency card. */
@@ -845,6 +849,17 @@ body:has(.sheet-backdrop) .toast { top: calc(12px + env(safe-area-inset-top)); b
 @keyframes focus-in { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } }
 @keyframes mark-in { from { transform: scale(0.6); } }
 @keyframes draw { to { stroke-dashoffset: 0; } }
+/* SF Symbols-style Draw On: every stroke has length 1 (Icon sets pathLength), drawn one after another. */
+@keyframes ic-draw { 0% { stroke-dasharray: 1; stroke-dashoffset: 1; } 99.9% { stroke-dasharray: 1; stroke-dashoffset: 0; } 100% { stroke-dasharray: none; stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .ic-draw > * { animation: ic-draw 520ms calc(var(--draw-at, 0ms) + 140ms) var(--ease-out) both; }
+  .ic-draw > :nth-child(2) { animation-delay: calc(var(--draw-at, 0ms) + 220ms); }
+  .ic-draw > :nth-child(3) { animation-delay: calc(var(--draw-at, 0ms) + 300ms); }
+  .ic-draw > :nth-child(n + 4) { animation-delay: calc(var(--draw-at, 0ms) + 360ms); }
+  .tab .ic-draw { --draw-at: -80ms; }
+  .help-step .ic-draw { --draw-at: calc(var(--n, 0) * 120ms + 120ms); }
+  .notice .ic-draw { --draw-at: 160ms; }
+}
 @keyframes tag-in { from { transform: scale(0.4); opacity: 0; } }
 @keyframes new-ring {
   0% { box-shadow: 0 0 0 0 var(--ring), 0 0 0 1px var(--brand); }
@@ -1334,6 +1349,8 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
 /* Facts read by icon and value, not by grammar: "✓ 2 doses  ◷ Dec 6, 2:44 PM  (S) Suhlution". */
 .facts-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; color: var(--muted); font-size: 0.95rem; font-weight: 500; }
 .sheet-facts { margin: -4px 0 12px; }
+/* One fact per line where cards sit in a list, so every card's facts line up whatever fits. */
+.facts-col { flex-direction: column; align-items: flex-start; gap: 4px; }
 .fact { display: inline-flex; align-items: flex-start; gap: 4px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .fact .ic, .fact .chip { margin-top: 0.15em; }
 .fact .ic { width: 1.1em; height: 1.1em; flex: none; }

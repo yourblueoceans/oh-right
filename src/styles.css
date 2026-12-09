@@ -38,7 +38,6 @@
   --marker: rgba(62, 178, 138, 0.42);
   /* The printed strip at the top of a label: the drug name sits on it, apart from everything else. */
   --label-band: #e6e0d1;
-  --bezel: #1b211e;
   /* The "now" block: a printed panel of ink on the paper, the one place the eye lands first. */
   color-scheme: light dark;
   font-family: 'Atkinson Hyperlegible Next Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -66,7 +65,6 @@
     --glass: rgba(11, 14, 13, 0.76);
     --marker: rgba(127, 195, 173, 0.34);
     --label-band: #212a27;
-    --bezel: #2f3834;
     --notice-bg: #2e2711;
     --notice-ink: #f0da98;
     --notice-bar: #c99a2e;
@@ -231,21 +229,18 @@ textarea { resize: vertical; line-height: 1.4; min-height: 6.5em; }
 .disclaimer p:last-child { margin-bottom: 0; }
 
 /* welcome */
-.welcome { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
-/* The cover: full-bleed soft green, our rendered bottle and cup standing on it. The one picture in the app. */
+.welcome { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; padding-bottom: 0; }
+/* The cover: full-bleed soft green holding the promise and the proof, two phones' worth of the real
+   app stacked with depth (Toss, Apple product pages): the press on one lands on the other. */
 .welcome-hero {
-  margin: 0 -16px 32px; padding: calc(16px + env(safe-area-inset-top)) 16px 12px;
-  background: var(--brand-soft); border-radius: 0 0 32px 32px; overflow: hidden;
+  margin: 0 -16px; padding: calc(20px + env(safe-area-inset-top)) 16px 24px;
+  background: var(--brand-soft); border-radius: 0 0 32px 32px;
 }
-.welcome .brandmark { margin-bottom: 0; }
-.hero-art { position: relative; width: min(76%, 300px); aspect-ratio: 1078 / 920; margin: 8px auto 0; }
-.hero-img { display: block; width: 100%; height: auto; }
-@media (prefers-color-scheme: dark) { .hero-art { filter: brightness(0.86) saturate(0.95); } }
-.hero-sticker { position: absolute; left: 31.17%; top: 54.24%; width: 18.55%; height: auto; border-radius: 50%; }
+.welcome-hero .brandmark { margin-bottom: 32px; }
 .brandmark { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.1rem; color: var(--brand); margin-bottom: 28px; }
 .brandmark svg { width: 26px; height: 26px; }
-.welcome h1 { font-size: 2.3rem; line-height: 1.06; letter-spacing: -0.02em; margin-bottom: 12px; }
-.welcome .lead { color: var(--muted); }
+.welcome h1 { font-size: clamp(2.3rem, 11vw, 2.75rem); line-height: 1.02; letter-spacing: -0.03em; margin-bottom: 12px; text-wrap: balance; }
+.welcome .lead { color: var(--text); opacity: 1; max-width: 30ch; }
 /* How it works: a grouped list on its own surface, each step a picture plus one line. */
 .steps { list-style: none; margin: 32px 0 24px; padding: 0 16px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }
 .steps li { position: relative; display: flex; gap: 12px; align-items: center; min-height: 64px; padding: 12px 0; font-weight: 500; line-height: 1.3; }
@@ -1242,33 +1237,42 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
 .label[data-kid] .label-head { background: color-mix(in srgb, var(--kid) 16%, var(--label-band)); }
 @media (prefers-color-scheme: dark) { .label[data-kid] .label-head { background: color-mix(in srgb, var(--kid) 17%, #1e1d1c); } }
 
-/* Welcome: the one example. Two phones side by side; a press on one lands on the other. */
-.demo { margin: 24px 0 0; }
+/* Welcome: the one example, as two stacked cards of the real app. */
+.demo { margin: 32px 0 0; }
 .demo p { margin: 0; }
-.demo-phones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.demo-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.demo-whose { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
-.demo-whose .chip { width: 22px; height: 22px; font-size: 0.75rem; }
-.demo-phone {
-  position: relative; flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 32px 12px 16px;
-  border-radius: 28px; border: 5px solid var(--bezel); background: var(--surface);
-  box-shadow: 0 2px 4px rgba(17, 26, 22, 0.06), 0 12px 32px rgba(17, 26, 22, 0.12); overflow-wrap: break-word;
+.demo figcaption { margin-top: 16px; color: var(--text); font-weight: 500; text-wrap: balance; }
+.stack { display: grid; }
+.stk-card {
+  position: relative; background: var(--surface); border-radius: 24px; padding: 16px;
+  box-shadow: 0 1px 2px rgba(17, 26, 22, 0.05), 0 12px 32px -8px rgba(17, 26, 22, 0.16);
 }
-/* A phone, not a card: the bezel and the island say "this is someone's screen". */
-.demo-phone::before { content: ''; position: absolute; top: 8px; left: 50%; width: 34%; max-width: 48px; height: 10px; transform: translateX(-50%); border-radius: 8px; background: var(--bezel); }
-.demo-med { font-weight: 800; font-size: 1rem; line-height: 1.2; }
-.demo-dose, .demo-k { color: var(--muted); font-size: 0.9rem; font-weight: 500; }
+/* Stacked like notifications: Dan's card sits behind and a step narrower, yours lands in front. */
+.stk-theirs { margin: 0 12px; padding-bottom: 28px; box-shadow: 0 1px 2px rgba(17, 26, 22, 0.05); }
+.stk-yours { margin-top: -12px; z-index: 1; }
+.stk-whose { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 12px !important; }
+.stk-whose .chip { width: 22px; height: 22px; font-size: 0.75rem; }
+.stk-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.stk-mark { --kid: var(--p0); width: 40px; height: 40px; border-radius: 12px; }
+.stk-mark .ic { width: 22px; height: 22px; }
+.stk-name { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.stk-med { font-weight: 800; font-size: 1.05rem; line-height: 1.2; overflow-wrap: break-word; }
+.stk-dose { color: var(--muted); font-size: 0.9rem; font-weight: 500; }
+.stk-press { margin-top: 12px; }
+@media (prefers-color-scheme: dark) { .stk-card { box-shadow: inset 0 0 0 1px var(--line); } }
+.stk-yours .now-step + .now-step { margin-top: 12px; }
+.stk-track { top: 36px; bottom: -12px; --fill: 1; }
+.stk-track::after { display: none; }
+.stk-for { font-weight: 600; }
 .demo-swap { display: grid; position: relative; }
 .demo-before, .demo-after { grid-area: 1 / 1; }
 .demo-before { visibility: hidden; }
-.demo-press { margin-top: auto; padding-top: 8px; }
-.demo-btn { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 4px 8px; border-radius: 12px; background: var(--brand); color: var(--brand-ink); font-weight: 800; font-size: 0.9rem; line-height: 1.15; text-align: center; }
+.demo-btn { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 4px 12px; border-radius: 12px; background: var(--brand); color: var(--brand-ink); font-weight: 800; font-size: 0.9rem; line-height: 1.15; text-align: center; }
 .demo-btn .ic { width: 1.1em; height: 1.1em; }
 .demo-tap { display: none; }
-.demo-land .demo-before, .demo-land .demo-after { display: flex; flex-direction: column; gap: 8px; border-radius: 10px; }
-.demo-ago { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 4px; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; }
-.demo-check { width: 1em; height: 1em; color: var(--brand); }
-.demo-who { display: flex; align-items: flex-start; gap: 8px; color: var(--muted); font-size: 0.9rem; line-height: 1.3; }
+.demo-land .demo-before, .demo-land .demo-after { display: flex; flex-direction: column; gap: 4px; border-radius: 10px; }
+.demo-ago { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 8px; font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.demo-check { width: 0.8em; height: 0.8em; color: var(--brand); }
+.demo-who { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.95rem; line-height: 1.3; flex-wrap: wrap; }
 .demo-who .chip { width: 22px; height: 22px; font-size: 0.75rem; flex: none; }
 .demo-who .who-name { color: var(--text); font-weight: 600; }
 .demo figcaption { margin-top: 12px; }
@@ -1277,12 +1281,13 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
   /* The page comes in once: the mark is pressed on like a label, then the words, then the example. */
   .welcome .brandmark svg { animation: stamp 640ms 60ms var(--spring) backwards; transform-origin: 50% 70%; }
   .welcome .brandmark path { stroke-dasharray: 18; stroke-dashoffset: 18; animation: draw 380ms 380ms var(--ease-out) forwards; }
-  .welcome .hero-img { animation: hero-in 720ms 40ms var(--spring) backwards; }
-  .welcome .hero-sticker { animation: sticker-on 420ms 620ms var(--spring) backwards; transform-origin: 50% 50%; }
   .welcome h1 { animation: focus-in 560ms 120ms var(--ease-out) backwards; }
   .welcome .lead { animation: focus-in 560ms 220ms var(--ease-out) backwards; }
-  .demo-phones .demo-col { animation: focus-in 600ms 320ms var(--ease-out) backwards; }
-  .demo-phones .demo-col + .demo-col { animation-delay: 400ms; }
+  .stk-card { animation: stk-rise 640ms 280ms var(--spring) backwards; }
+  .stk-yours { animation-delay: 340ms; }
+  .demo-next .demo-before { visibility: visible; animation: demo-out 320ms 2300ms var(--ease-in) forwards; }
+  .demo-next .demo-after { animation: demo-drop 640ms 2520ms var(--spring) backwards; }
+  .stk-track::before { animation: stk-fill 900ms 2420ms var(--spring-calm) backwards; }
 
   /* 1.2 s: Dan's thumb presses Mark as given. It gives under the finger and turns to Given. */
   .demo-tap { display: block; position: absolute; left: 50%; top: calc(50% + 4px); width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: var(--text); opacity: 0; pointer-events: none; animation: demo-tap 700ms 1200ms var(--ease-out) both; }
@@ -1293,13 +1298,15 @@ html:has(.tabbar) { scroll-padding-bottom: calc(96px + env(safe-area-inset-botto
 
   /* 2.3 s, "in seconds": the old answer lifts away and Dan's dose lands, with the same soft
      green wash a real record from another phone gets in the app. */
-  .demo-yours .demo-before { visibility: visible; animation: demo-out 380ms 2300ms var(--ease-in) forwards; }
-  .demo-yours .demo-after { animation: demo-in 640ms 2420ms var(--spring) backwards, demo-wash 2200ms 2420ms var(--ease-out); }
+  .demo-yours .demo-land .demo-before { visibility: visible; animation: demo-out 380ms 2300ms var(--ease-in) forwards; }
+  .demo-yours .demo-land .demo-after { animation: demo-drop 640ms 2420ms var(--spring) backwards, demo-wash 2200ms 2420ms var(--ease-out); }
   .demo-yours .demo-check path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: draw 420ms 2800ms var(--ease-out) forwards; }
   .demo-yours .demo-after .chip { animation: tag-in var(--t-medium) 2560ms var(--spring) backwards; }
 }
-@keyframes hero-in { from { opacity: 0; transform: translateY(12px) scale(0.975); } }
-@keyframes sticker-on { from { opacity: 0; transform: scale(1.3); filter: blur(2px); } 60% { opacity: 1; } }
+@keyframes stk-rise { from { opacity: 0; translate: 0 8px; scale: 0.97; } }
+/* The dose arrives from where it was given: down from Dan's card. */
+@keyframes demo-drop { from { opacity: 0; transform: translateY(-12px); filter: blur(2px); } }
+@keyframes stk-fill { from { transform: scaleY(0); } }
 @keyframes demo-tap { 0% { opacity: 0; transform: scale(0.5); } 18% { opacity: 0.16; transform: scale(0.8); } 100% { opacity: 0; transform: scale(1.5); } }
 @keyframes demo-press { 0% { transform: scale(1); } 26% { transform: scale(0.94); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: no-preference) {

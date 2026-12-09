@@ -28,7 +28,7 @@ export default defineConfig({
         navigateFallback: '/index.html',
         // Firebase Hosting reserved URLs must reach the network.
         navigateFallbackDenylist: [/^\/__\//],
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,webmanifest,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
       },
     }),
   ],

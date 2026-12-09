@@ -4,8 +4,6 @@ import type { Caregiver } from '../../domain/types';
 import { BrandMark, DisclaimerCheck, DisclaimerText, Field, errorCode } from '../components/Common';
 import { navigate } from '../router';
 import { Icon } from '../components/Icon';
-import heroUrl from '../../assets/welcome/hero.webp';
-import stickerUrl from '../../assets/welcome/sticker.webp';
 
 export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
   const [step, setStep] = useState<'intro' | 'form'>('intro');
@@ -32,10 +30,12 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
   if (step === 'intro') {
     return (
       <main className="page welcome">
-        <WelcomeHero />
-        <h1>Who gave the last dose?</h1>
-        <p className="lead">One shared medicine log for everyone caring for your child. No more texting at 3{'\u00a0'}AM.</p>
-        <WelcomeDemo />
+        <section className="welcome-hero">
+          <BrandMark />
+          <h1>Who gave the last dose?</h1>
+          <p className="lead">One shared medicine log for everyone caring for your child. No more texting at 3{'\u00a0'}AM.</p>
+          <WelcomeDemo />
+        </section>
         <ol className="steps" aria-label="How it works">
           <li>
             <span className="step-ic">
@@ -102,88 +102,91 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
 }
 
 /**
- * The cover: a pharmacy bottle with our green sticker and a dosing cup, rendered in 3D from
- * art/welcome-scene (our own scene, so no license to track). The sticker is a separate patch that
- * presses onto the label once on arrival; under reduced motion it is simply there.
- */
-function WelcomeHero() {
-  return (
-    <div className="welcome-hero">
-      <BrandMark />
-      <div className="hero-art" aria-hidden>
-        <img className="hero-img" src={heroUrl} alt="" width={1078} height={920} decoding="async" fetchPriority="high" />
-        <img className="hero-sticker" src={stickerUrl} alt="" width={200} height={200} decoding="async" />
-      </div>
-    </div>
-  );
-}
-
-/**
  * What you get, told once in about three seconds: Dan presses once on his phone, and a moment
  * later the dose lands on yours. The one place the app plays on its own, because nobody is
  * waiting on an answer yet. With reduced motion, both phones simply show the result.
  */
 function WelcomeDemo() {
   return (
-    <figure className="demo" aria-label="Example: Dan marks Children's Tylenol as given on his phone, and it shows on yours as given just now by Dan.">
-      <div className="demo-phones" aria-hidden>
-        <div className="demo-col">
-          <p className="demo-whose">
+    <figure className="demo" aria-label="Example: Dan marks Amoxicillin as given on his phone, and your phone shows it given just now by Dan, next at 12:00 PM.">
+      <div className="stack" aria-hidden>
+        <div className="stk-card stk-theirs demo-theirs">
+          <p className="stk-whose">
             <span className="chip chip-1">D</span>
             Dan's phone
           </p>
-          <div className="demo-phone demo-theirs">
-            <p className="demo-med">Children's Tylenol</p>
-            <p className="demo-dose">5{'\u00a0'}mL</p>
-            <div className="demo-swap demo-press">
-              <span className="demo-btn demo-before">Mark as given</span>
-              <span className="demo-btn demo-after">
-                <Icon name="check" />
-                Given
-              </span>
-              <span className="demo-tap" />
-            </div>
+          <div className="stk-row">
+            <span className="med-ic stk-mark">
+              <Icon name="liquid" />
+            </span>
+            <span className="stk-name">
+              <span className="stk-med">Amoxicillin</span>
+              <span className="stk-dose">5{'\u00a0'}mL</span>
+            </span>
+          </div>
+          <div className="demo-swap demo-press stk-press">
+            <span className="demo-btn demo-before">Mark as given</span>
+            <span className="demo-btn demo-after">
+              <Icon name="check" />
+              Given
+            </span>
+            <span className="demo-tap" />
           </div>
         </div>
-        <div className="demo-col">
-          <p className="demo-whose">
+        <div className="stk-card stk-yours demo-yours">
+          <p className="stk-whose">
             <span className="chip chip-3">E</span>
             Your phone
           </p>
-          <div className="demo-phone demo-yours">
-            <p className="demo-k">Last given</p>
-            <div className="demo-swap demo-land">
-              <div className="demo-before">
-                <span className="demo-ago">
-                  <span className="nw">4h 10m</span> ago
-                </span>
-                <span className="demo-who">
-                  <span className="chip chip-3">E</span>
-                  <span>
-                    <span className="who-name">Esther</span>
-                    <br />
-                    11:50 PM
-                  </span>
-                </span>
+          <ol className="now-line">
+            <li className="now-step now-done">
+              <span className="now-track stk-track" />
+              <span className="now-dot">
+                <Icon name="check" />
+              </span>
+              <div className="now-body">
+                <p className="now-k">Last given</p>
+                <div className="demo-swap demo-land">
+                  <div className="demo-before">
+                    <span className="demo-ago">
+                      <span className="nw">4h 10m</span> ago
+                    </span>
+                    <span className="demo-who">
+                      <span className="chip chip-3">E</span>
+                      <span className="who-name">Esther</span>
+                      <span>11:50 PM</span>
+                    </span>
+                  </div>
+                  <div className="demo-after">
+                    <span className="demo-ago">
+                      Just now <Icon name="check" className="demo-check" />
+                    </span>
+                    <span className="demo-who">
+                      <span className="chip chip-1">D</span>
+                      <span className="who-name">Dan</span>
+                      <span>4:00 AM</span>
+                    </span>
+                  </div>
+                </div>
               </div>
-              <div className="demo-after">
-                <span className="demo-ago">
-                  Just now <Icon name="check" className="demo-check" />
-                </span>
-                <span className="demo-who">
-                  <span className="chip chip-1">D</span>
-                  <span>
-                    <span className="who-name">Dan</span>
-                    <br />
-                    4:00 AM
-                  </span>
-                </span>
+            </li>
+            <li className="now-step now-next">
+              <span className="now-dot">
+                <Icon name="today" />
+              </span>
+              <div className="now-body">
+                <p className="now-k">Next</p>
+                <div className="demo-swap demo-next">
+                  <p className="now-when demo-before">7:50 AM</p>
+                  <p className="now-when demo-after">12:00 PM</p>
+                </div>
+                <p className="stk-for">Amoxicillin</p>
               </div>
-            </div>
-          </div>
+            </li>
+          </ol>
         </div>
       </div>
-      <figcaption className="muted small">Dan presses once on his phone. It shows on yours in seconds.</figcaption>
+      <figcaption className="small">Dan presses once on his phone. It shows on yours in seconds.</figcaption>
     </figure>
   );
 }

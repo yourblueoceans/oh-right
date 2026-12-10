@@ -82,7 +82,7 @@ export function Removed() {
   return (
     <main className="page center" data-testid="removed">
       <h1>You're no longer in this care team</h1>
-      <p className="muted">If you moved to another phone or browser, use Oh Right! there. Otherwise a manager may have removed you.</p>
+      <p className="muted">If you moved to another phone or browser, use Oh Right! there. Otherwise a manager may have removed you or deleted the care team.</p>
       <button
         className="btn btn-primary"
         onClick={async () => {

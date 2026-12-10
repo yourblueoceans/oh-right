@@ -13,13 +13,17 @@ export type Route =
   | { name: 'school' }
   | { name: 'medicines' }
   | { name: 'team' }
-  | { name: 'sitter' };
+  | { name: 'sitter' }
+  | { name: 'privacy' }
+  | { name: 'health-data' };
 
 export function parseRoute(pathname: string): Route {
   const parts = pathname.split('/').filter(Boolean);
   if (parts[0] === 'join' && parts[1]) return { name: 'join', code: decodeURIComponent(parts[1]) };
   if (parts[0] === 'move' && parts[1]) return { name: 'move', code: decodeURIComponent(parts[1]) };
   if (parts[0] === 't' && parts[1]) return { name: 'sticker', id: decodeURIComponent(parts[1]) };
+  if (parts[0] === 'privacy') return { name: 'privacy' };
+  if (parts[0] === 'health-data') return { name: 'health-data' };
   if (parts[0] === 'setup') return { name: 'setup' };
   if (parts[0] === 'home') return { name: 'home' };
   if (parts[0] === 'team' && parts[1] === 'sitter') return { name: 'sitter' };

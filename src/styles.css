@@ -1868,3 +1868,19 @@ input[type='month'] { min-width: 0; max-width: 100%; display: block; }
 .tl-dose-diff { color: var(--notice-ink); font-weight: 700; background: var(--notice-bg); border-radius: 6px; padding: 0 4px; }
 /* "Amoxicillin · Jun" on a 30 mm label: two lines rather than cut off. */
 .sticker-name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-align: center; }
+
+/* privacy pages: plain reading text on white panels, one column */
+.policy-page h1 { margin: 8px 0 4px; }
+.policy-date { margin: 0 0 16px; }
+.policy-intro p, .policy-body p { margin: 0 0 12px; }
+.policy-intro p:last-child, .policy-body > :last-child { margin-bottom: 0; }
+.policy-body ul { margin: 0 0 12px; padding-left: 1.25em; }
+.policy-body li + li { margin-top: 8px; }
+.policy-other { margin: 32px 0 0; }
+.policy-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 12px 0 0; font-size: 0.95rem; }
+.policy-links a, .policy-other a { color: var(--brand); font-weight: 600; display: inline-flex; align-items: center; min-height: 48px; }
+.welcome-policy { justify-content: center; margin: 0; }
+.delete-panel { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.delete-panel p { margin: 0 0 8px; }
+.delete-panel p:last-child { margin-bottom: 0; }
+.delete-panel a { color: var(--brand); font-weight: 600; display: inline-flex; align-items: center; min-height: 48px; }

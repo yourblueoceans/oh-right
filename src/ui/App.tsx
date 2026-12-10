@@ -12,6 +12,7 @@ import {
 } from '../data/repo';
 import type { Caregiver, Member } from '../domain/types';
 import { DISCLAIMER_VERSION } from '../config';
+import { PolicyPage } from './screens/Policy';
 import { navigate, useRoute } from './router';
 import { SitterGuide } from './screens/SitterGuide';
 import { useConnection, type ConnState } from './hooks';
@@ -117,6 +118,8 @@ export function App() {
 
   function renderRoute() {
   // ---------- routing ----------
+  // The privacy pages are public: they open before sign-in and without the database.
+  if (route.name === 'privacy' || route.name === 'health-data') return <PolicyPage which={route.name} />;
   if (authError) return <Loading text={`Couldn't start: ${authError}. Check your connection and reload.`} />;
   if (!user || caregiver === undefined) return <Loading stage={!user ? 'auth' : 'profile'} />;
 

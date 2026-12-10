@@ -20,6 +20,8 @@ import {
   deleteDoc,
   where,
   writeBatch,
+  terminate,
+  clearIndexedDbPersistence,
   limit,
   startAfter,
   type DocumentData,
@@ -1136,4 +1138,91 @@ export async function sendFeedback(input: { text: string; name: string; role: Ro
     width: Math.round(window.innerWidth),
     created_at: serverTimestamp(),
   });
+}
+
+// ---------------------------------------------------------------- deleting data
+// No Cloud Functions on the free plan, so the app deletes document by document, in batches.
+// Security rules allow it only after a manager marks the care team as being deleted.
+
+const BATCH_MAX = 450;
+
+async function deleteRefs(refs: Array<ReturnType<typeof doc>>): Promise<void> {
+  for (let i = 0; i < refs.length; i += BATCH_MAX) {
+    const b = writeBatch(db);
+    for (const r of refs.slice(i, i + BATCH_MAX)) b.delete(r);
+    await b.commit();
+  }
+}
+
+/**
+ * Delete a care team and everything in it: children, medicines, every dose record, school lists,
+ * stickers, invites and the other members' places. Managers only. Other people's phones see the
+ * team disappear and can start over.
+ */
+export async function deleteCareTeam(gid: string): Promise<void> {
+  const uid = myUid();
+  await updateDoc(groupRef(gid), { deleting_at: serverTimestamp(), deleting_by: uid });
+
+  const refsOf = async (name: string) => (await getDocs(collection(db, 'groups', gid, name))).docs.map((d) => d.ref);
+  const content = [
+    ...(await refsOf('doses')),
+    ...(await refsOf('handoffs')),
+    ...(await getDocs(query(collection(db, 'stickers'), where('group_id', '==', gid)))).docs.map((d) => d.ref),
+    ...(await refsOf('medications')),
+    ...(await refsOf('patients')),
+  ];
+  await deleteRefs(content);
+
+  const inv = await readInvites(gid);
+  const others = (await getDocs(collection(db, 'groups', gid, 'members'))).docs.filter((d) => d.id !== uid);
+  const joins = (await refsOf('joins')).filter((r) => r.id !== uid);
+  await deleteRefs([
+    ...(inv.manager ? [inviteRef(inv.manager)] : []),
+    ...(inv.helper ? [inviteRef(inv.helper)] : []),
+    invitesRef(gid),
+    ...joins,
+    ...others.map((d) => d.ref),
+  ]);
+
+  // Last: my own place and the team itself, together, while I'm still a manager.
+  const b = writeBatch(db);
+  b.delete(joinRef(gid, uid));
+  b.delete(memberRef(gid, uid));
+  b.delete(groupRef(gid));
+  b.update(caregiverRef(uid), { group_id: null });
+  await b.commit();
+}
+
+/**
+ * Delete what this person keeps with us: their place in the care team (or the whole team, if they
+ * are its only manager), their profile, this browser's copy and its sign-in. Doses they logged
+ * belong to the child's record and stay with the team, under the name they gave.
+ */
+export async function deleteMyData(args: { gid: string | null; role: Role | null; onlyManager: boolean }): Promise<void> {
+  const uid = myUid();
+  const { gid, role, onlyManager } = args;
+  if (gid && role) {
+    if (role === 'manager' && onlyManager) await deleteCareTeam(gid);
+    else {
+      const b = writeBatch(db);
+      addLeave(b, gid, uid, role);
+      await b.commit();
+    }
+  }
+  await deleteDoc(caregiverRef(uid));
+  try {
+    await auth.currentUser?.delete();
+  } catch (e) {
+    // An old sign-in may need a fresh one to delete itself; signing out still forgets it here.
+    console.error(e);
+    await auth.signOut();
+  }
+  await terminate(db);
+  try {
+    await clearIndexedDbPersistence(db);
+  } catch (e) {
+    console.error(e);
+  }
+  localStorage.clear();
+  sessionStorage.clear();
 }

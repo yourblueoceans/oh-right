@@ -21,6 +21,8 @@ import {
   updateMyName,
   type GroupInvites,
   sendFeedback,
+  deleteCareTeam,
+  deleteMyData,
 } from '../../data/repo';
 import { clock } from '../../data/clock';
 import { MAX_MANAGERS } from '../../config';
@@ -30,7 +32,7 @@ import { purposeText } from '../../domain/use';
 import type { Medication, Sticker } from '../../domain/types';
 import { ingredientLabel } from '../../domain/types';
 import type { AppCtx } from '../App';
-import { ChildBadge, ChildHead, DisclaimerText, KidColorPicker, PageHead, nextKidColor, Field, Fold, PersonChip, SavedLabel, childIndex, personIndex, useArrived, useFolded } from '../components/Common';
+import { ChildBadge, ChildHead, DisclaimerText, errorCode, KidColorPicker, PageHead, nextKidColor, Field, Fold, PersonChip, SavedLabel, childIndex, personIndex, useArrived, useFolded } from '../components/Common';
 import { Icon, MedIcon } from '../components/Icon';
 import { MedicationForm } from '../components/MedicationForm';
 import { navigate } from '../router';
@@ -270,8 +272,74 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
         <p className="muted small">Your past records stay in the log with your name.</p>
       </section>
 
+      <DeleteData ctx={ctx} onError={setError} />
+
       <DebugPanel ctx={ctx} />
     </main>
+  );
+}
+
+/** Delete my data, and for a manager, the whole care team. Privacy policy, "Your choices". */
+function DeleteData({ ctx, onError }: { ctx: AppCtx; onError: (m: string | null) => void }) {
+  const { snap, isManager, me } = ctx;
+  const group = snap.group!;
+  const [busy, setBusy] = useState(false);
+  const managers = snap.members.filter((m) => m.role === 'manager').length;
+  const onlyManager = isManager && managers <= 1;
+
+  async function go(kind: 'me' | 'team') {
+    const team = kind === 'team' || onlyManager;
+    const msg = team
+      ? `Delete this care team for everyone? Every child, medicine and dose record is deleted from every phone. This can’t be undone.`
+      : 'Delete your data? Your name and this phone’s copy are deleted and you leave the care team. Doses you logged stay in the team’s log. This can’t be undone.';
+    // eslint-disable-next-line no-alert
+    if (!window.confirm(msg)) return;
+    onError(null);
+    setBusy(true);
+    try {
+      if (kind === 'team') {
+        await deleteCareTeam(group.id);
+        navigate('/', { replace: true });
+      } else {
+        await deleteMyData({ gid: group.id, role: me.role, onlyManager });
+        location.replace('/');
+      }
+    } catch (e) {
+      console.error(e);
+      onError(`Couldn’t delete everything. Check your connection and try again. (${errorCode(e)})`);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="section" data-testid="delete-data">
+      <h2>Delete data</h2>
+      <div className="panel delete-panel">
+        <button className="btn btn-danger-soft" disabled={busy} onClick={() => go('me')} data-testid="delete-me">
+          <Icon name="remove" />
+          Delete my data
+        </button>
+        <p className="muted small">
+          {onlyManager
+            ? 'You’re the only manager, so this deletes the whole care team too.'
+            : 'Deletes your name and this phone’s copy. Doses you logged stay in the team’s log.'}
+        </p>
+        {isManager && !onlyManager && (
+          <>
+            <button className="btn btn-danger-soft" disabled={busy} onClick={() => go('team')} data-testid="delete-team">
+              <Icon name="remove" />
+              Delete this care team
+            </button>
+            <p className="muted small">Deletes every child, medicine and record, for everyone.</p>
+          </>
+        )}
+        <p className="small">
+          <a href="/privacy" onClick={(e) => { e.preventDefault(); navigate('/privacy'); }}>
+            How deleting works
+          </a>
+        </p>
+      </div>
+    </section>
   );
 }
 

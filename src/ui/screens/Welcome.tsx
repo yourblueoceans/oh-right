@@ -4,6 +4,7 @@ import type { Caregiver } from '../../domain/types';
 import { BrandMark, DisclaimerCheck, DisclaimerText, Field, errorCode } from '../components/Common';
 import { navigate } from '../router';
 import { Icon } from '../components/Icon';
+import { PolicyLinks } from './Policy';
 
 export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
   const [step, setStep] = useState<'intro' | 'form'>('intro');
@@ -63,6 +64,7 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
             Start a care team
           </button>
           <p className="muted small">Got an invite link? Open it on this phone to join instead.</p>
+          <PolicyLinks className="welcome-policy" />
         </div>
       </main>
     );

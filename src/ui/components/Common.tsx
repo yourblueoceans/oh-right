@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DISCLAIMER_CHECKBOX, DISCLAIMER_TEXT } from '../../config';
+import { PolicyLinks } from '../screens/Policy';
 import type { ConnState } from '../hooks';
 import type { Member, Patient } from '../../domain/types';
 import { navigate } from '../router';
@@ -40,6 +41,7 @@ export function DisclaimerText() {
       {DISCLAIMER_TEXT.map((p, i) => (
         <p key={i}>{p}</p>
       ))}
+      <PolicyLinks />
     </div>
   );
 }

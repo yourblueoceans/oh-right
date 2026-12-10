@@ -33,6 +33,7 @@ import type { Medication, Sticker } from '../../domain/types';
 import { ingredientLabel } from '../../domain/types';
 import type { AppCtx } from '../App';
 import { ChildBadge, ChildHead, DisclaimerText, errorCode, KidColorPicker, PageHead, nextKidColor, Field, Fold, PersonChip, SavedLabel, childIndex, personIndex, useArrived, useFolded } from '../components/Common';
+import { SaveAccount } from '../components/Account';
 import { Icon, MedIcon } from '../components/Icon';
 import { MedicationForm } from '../components/MedicationForm';
 import { navigate } from '../router';
@@ -229,6 +230,8 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
       </section>
 
       <MyName ctx={ctx} />
+      <SaveAccount />
+
       <MoveDevice ctx={ctx} />
       <Feedback ctx={ctx} />
 

@@ -5,9 +5,10 @@ import { BrandMark, DisclaimerCheck, DisclaimerText, Field, errorCode } from '..
 import { navigate } from '../router';
 import { Icon } from '../components/Icon';
 import { PolicyLinks } from './Policy';
+import { SignIn } from '../components/Account';
 
 export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
-  const [step, setStep] = useState<'intro' | 'form'>('intro');
+  const [step, setStep] = useState<'intro' | 'form' | 'signin'>('intro');
   const [ok, setOk] = useState(false);
   const [name, setName] = useState(caregiver?.display_name ?? '');
   const [busy, setBusy] = useState(false);
@@ -64,7 +65,27 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
             Start a care team
           </button>
           <p className="muted small">Got an invite link? Open it on this phone to join instead.</p>
+          <button className="link-btn welcome-signin" onClick={() => setStep('signin')} data-testid="open-sign-in">
+            Saved your account? Sign in
+          </button>
           <PolicyLinks className="welcome-policy" />
+        </div>
+      </main>
+    );
+  }
+
+  if (step === 'signin') {
+    return (
+      <main className="page">
+        <header className="header">
+          <button className="icon-btn" aria-label="Back" onClick={() => setStep('intro')}>
+            <Icon name="back" />
+          </button>
+          <span className="header-title">Sign in</span>
+        </header>
+        <h1>Sign in</h1>
+        <div className="panel">
+          <SignIn />
         </div>
       </main>
     );

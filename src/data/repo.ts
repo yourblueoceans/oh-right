@@ -1211,7 +1211,23 @@ export async function deleteCareTeam(gid: string): Promise<void> {
  * are its only manager), their profile, this browser's copy and its sign-in. Doses they logged
  * belong to the child's record and stay with the team, under the name they gave.
  */
+let wiping = false;
+/** True while Delete my data runs: the app shows "Deleting…" instead of a first screen that could be tapped too soon. */
+export function isWiping(): boolean {
+  return wiping;
+}
+
 export async function deleteMyData(args: { gid: string | null; role: Role | null; onlyManager: boolean }): Promise<void> {
+  wiping = true;
+  try {
+    await deleteMyDataNow(args);
+  } catch (e) {
+    wiping = false;
+    throw e;
+  }
+}
+
+async function deleteMyDataNow(args: { gid: string | null; role: Role | null; onlyManager: boolean }): Promise<void> {
   const uid = myUid();
   const { gid, role, onlyManager } = args;
   if (gid && role) {

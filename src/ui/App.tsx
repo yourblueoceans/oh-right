@@ -3,6 +3,7 @@ import { keepStorage } from '../data/persist';
 import type { User } from 'firebase/auth';
 import {
   ensureSignedIn,
+  isWiping,
   measureClockOffset,
   subscribeCaregiver,
   subscribeGroup,
@@ -120,6 +121,7 @@ export function App() {
   // ---------- routing ----------
   // The privacy pages are public: they open before sign-in and without the database.
   if (route.name === 'privacy' || route.name === 'health-data') return <PolicyPage which={route.name} />;
+  if (isWiping()) return <Loading text="Deleting…" />;
   if (authError) return <Loading text={`Couldn't start: ${authError}. Check your connection and reload.`} />;
   if (!user || caregiver === undefined) return <Loading stage={!user ? 'auth' : 'profile'} />;
 

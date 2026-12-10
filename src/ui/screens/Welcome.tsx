@@ -64,10 +64,11 @@ export function Welcome({ caregiver }: { caregiver: Caregiver | null }) {
             <Icon name="next" />
             Start a care team
           </button>
-          <p className="muted small">Got an invite link? Open it on this phone to join instead.</p>
-          <button className="link-btn welcome-signin" onClick={() => setStep('signin')} data-testid="open-sign-in">
-            Saved your account? Sign in
+          <button className="btn btn-secondary btn-lg" onClick={() => setStep('signin')} data-testid="open-sign-in">
+            <Icon name="phone" />
+            Sign in
           </button>
+          <p className="muted small">Got an invite link? Open it on this phone to join instead.</p>
           <PolicyLinks className="welcome-policy" />
         </div>
       </main>

@@ -10,6 +10,7 @@ import {
 } from '../../data/repo';
 import { Field } from './Common';
 import { Icon } from './Icon';
+import { navigate } from '../router';
 
 const MIN_PASSWORD = 8;
 
@@ -132,14 +133,52 @@ function GoogleButton({ label, onClick }: { label: string; onClick: () => Promis
   );
 }
 
+/** The two ways to save, with the reason first. Used on the Team tab and as the last setup step. */
+function SaveChoices({ onSaved }: { onSaved: () => void }) {
+  const [withEmail, setWithEmail] = useState(false);
+  return (
+    <>
+      <ul className="tips">
+        <li>
+          <Icon name="notice" />
+          Not saved. If this phone is lost or its browser data is cleared, your place on the team is gone.
+        </li>
+        <li>
+          <Icon name="phone" />
+          Saved, you can sign in on any phone and keep your name and team.
+        </li>
+      </ul>
+      <GoogleButton
+        label="Save with Google"
+        onClick={async () => {
+          await saveWithGoogle();
+          onSaved();
+        }}
+      />
+      {!withEmail ? (
+        <button className="btn btn-ghost" onClick={() => setWithEmail(true)} data-testid="save-email-open">
+          <Icon name="send" />
+          Save with email
+        </button>
+      ) : (
+        <EmailForm
+          submitLabel="Save account"
+          testId="save"
+          onSubmit={async (e, p) => {
+            await saveWithEmail(e, p);
+            onSaved();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
 /** Team tab: keep your place if this phone is lost or you switch browsers. */
 export function SaveAccount() {
   const [info, setInfo] = useState(accountInfo);
-  const [withEmail, setWithEmail] = useState(false);
-  const refresh = () => setInfo(accountInfo());
-
   return (
-    <section className="section" data-testid="account">
+    <section className="section" id="account" data-testid="account">
       <h2>Your account</h2>
       <div className="panel account-panel">
         {info.saved ? (
@@ -154,43 +193,44 @@ export function SaveAccount() {
             </li>
           </ul>
         ) : (
-          <>
-            <ul className="tips">
-              <li>
-                <Icon name="notice" />
-                Not saved. If this phone is lost or its browser data is cleared, your place on the team is gone.
-              </li>
-              <li>
-                <Icon name="phone" />
-                Saved, you can sign in on any phone and keep your name and team.
-              </li>
-            </ul>
-            <GoogleButton
-              label="Save with Google"
-              onClick={async () => {
-                await saveWithGoogle();
-                refresh();
-              }}
-            />
-            {!withEmail ? (
-              <button className="btn btn-ghost" onClick={() => setWithEmail(true)} data-testid="save-email-open">
-                <Icon name="send" />
-                Save with email
-              </button>
-            ) : (
-              <EmailForm
-                submitLabel="Save account"
-                testId="save"
-                onSubmit={async (e, p) => {
-                  await saveWithEmail(e, p);
-                  refresh();
-                }}
-              />
-            )}
-          </>
+          <SaveChoices onSaved={() => setInfo(accountInfo())} />
         )}
       </div>
     </section>
+  );
+}
+
+/** Last step of first setup, for a manager. Skippable: Today keeps a notice until it's done. */
+export function SaveAccountStep({ onDone }: { onDone: () => void }) {
+  return (
+    <div className="panel account-panel" data-testid="save-step">
+      <SaveChoices onSaved={onDone} />
+      <button className="btn btn-ghost" onClick={onDone} data-testid="save-later">
+        <Icon name="next" />
+        Not now
+      </button>
+    </div>
+  );
+}
+
+/** Today, for a manager who hasn't saved: the team lives only on this phone. */
+export function SaveNotice() {
+  if (accountInfo().saved) return null;
+  return (
+    <div className="banner banner-warn save-notice" data-testid="save-notice">
+      <Icon name="notice" />
+      <span>Your care team is only on this phone.</span>
+      <button
+        className="link-btn"
+        onClick={() => {
+          navigate('/team');
+          setTimeout(() => document.getElementById('account')?.scrollIntoView({ block: 'start' }), 50);
+        }}
+        data-testid="save-notice-open"
+      >
+        Save account
+      </button>
+    </div>
   );
 }
 

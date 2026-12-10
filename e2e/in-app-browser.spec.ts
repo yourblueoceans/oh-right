@@ -22,6 +22,7 @@ test('joining from KakaoTalk in-app browser shows the Safari hint and still work
   await a.getByTestId('med-unit').selectOption('mg');
   await a.getByTestId('med-schedule-scheduled').check();
   await a.getByTestId('med-save').click();
+  await a.getByTestId('save-later').click();
   await a.getByTestId('tab-team').click();
   const link = await a.getByTestId('manager-invite').inputValue();
   await a.getByTestId('tab-today').click();
@@ -58,6 +59,7 @@ test('a dose tapped just before the app closes is not lost (memory-only cache)',
   await p.getByTestId('med-unit').selectOption('mg');
   await p.getByTestId('med-schedule-scheduled').check();
   await p.getByTestId('med-save').click();
+  await p.getByTestId('save-later').click();
   const card = p.getByTestId('med-card-Amoxicillin');
   await expect(card).toBeVisible();
 

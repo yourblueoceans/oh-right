@@ -25,6 +25,7 @@ test('a second acetaminophen product says so before it is logged; the count is i
   await page.getByTestId('child-name').fill('Mia');
   await page.getByTestId('child-save').click();
   await addMed(page, { name: "Children's Tylenol", max: '5', ingredient: 'acetaminophen' });
+  await page.getByTestId('save-later').click();
   await page.getByTestId('tab-medicines').click();
   await page.getByTestId('add-med').click();
   await addMed(page, { name: 'Cold & Cough', ingredient: 'acetaminophen' });

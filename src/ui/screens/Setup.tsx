@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { addPatient, renameGroup, saveMedication } from '../../data/repo';
+import { accountInfo, addPatient, renameGroup, saveMedication } from '../../data/repo';
+import { SaveAccountStep } from '../components/Account';
 import type { AppCtx } from '../App';
 import { Field, Header, KidColorPicker, nextKidColor } from '../components/Common';
 import { MedicationForm } from '../components/MedicationForm';
@@ -13,6 +14,9 @@ export function Setup({ ctx }: { ctx: AppCtx }) {
   const [color, setColor] = useState(() => nextKidColor(ctx.snap.patients));
   const [patientId, setPatientId] = useState<string | null>(existing?.id ?? null);
   const [error, setError] = useState<string | null>(null);
+  const [askSave, setAskSave] = useState(false);
+  // A manager who hasn't saved an account gets one more step: if this phone is lost, the team goes with it.
+  const steps = accountInfo().saved ? 2 : 3;
 
   if (!ctx.isManager) {
     navigate('/home', { replace: true });
@@ -38,9 +42,15 @@ export function Setup({ ctx }: { ctx: AppCtx }) {
   return (
     <main className="page">
       <Header title="Set up" conn={ctx.conn} />
-      {!patientId ? (
+      {askSave ? (
+        <section>
+          <p className="kicker">Step 3 of 3</p>
+          <h1>Save your account</h1>
+          <SaveAccountStep onDone={() => navigate('/home', { replace: true })} />
+        </section>
+      ) : !patientId ? (
         <section className="form">
-          <p className="kicker">Step 1 of 2</p>
+          <p className="kicker">Step 1 of {steps}</p>
           <h1>Who are you caring for?</h1>
           <Field label="Child's name" hint="A first name or nickname is enough. No full names or birthdays.">
             <input value={childName} maxLength={30} onChange={(e) => setChildName(e.target.value)} placeholder="Name" data-testid="child-name" />
@@ -58,14 +68,15 @@ export function Setup({ ctx }: { ctx: AppCtx }) {
         </section>
       ) : (
         <section>
-          <p className="kicker">Step 2 of 2</p>
+          <p className="kicker">Step 2 of {steps}</p>
           <h1>Add a medicine</h1>
           <MedicationForm
             fixedPatientId={patientId}
             submitLabel="Save"
             onSubmit={async (input) => {
               await saveMedication(ctx.snap.group!.id, input);
-              navigate('/home', { replace: true });
+              if (steps === 3) setAskSave(true);
+              else navigate('/home', { replace: true });
             }}
             onCancel={() => navigate('/home', { replace: true })}
           />

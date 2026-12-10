@@ -31,6 +31,7 @@ async function setUpWithEpiPen(page: Page, child = 'Jun') {
   await page.getByTestId('med-expires').fill('2027-03');
   await page.getByTestId('med-place').fill('School');
   await page.getByTestId('med-save').click();
+  await page.getByTestId('save-later').click();
   // School handoff lives on the Medicines tab, under the emergency medicines.
   await page.getByTestId('tab-medicines').click();
   await expect(page.getByTestId('open-school')).toBeVisible();

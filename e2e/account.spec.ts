@@ -18,7 +18,9 @@ test('a saved account opens the same care team on another phone', async ({ brows
   await a.getByTestId('med-schedule-scheduled').check();
   await a.getByTestId('med-interval').fill('8');
   await a.getByTestId('med-save').click();
-  await a.getByTestId('tab-team').click();
+  await a.getByTestId('save-later').click();
+  await expect(a.getByTestId('save-notice')).toBeVisible();
+  await a.getByTestId('save-notice-open').click();
 
   await a.getByTestId('save-email-open').click();
   await a.getByTestId('save-email').fill(email);
@@ -27,6 +29,9 @@ test('a saved account opens the same care team on another phone', async ({ brows
   await a.getByTestId('save-password').fill('correct horse');
   await a.getByTestId('save-submit').click();
   await expect(a.getByTestId('account-saved')).toContainText(email);
+  await a.getByTestId('tab-today').click();
+  await expect(a.getByTestId('med-card-Amoxicillin')).toBeVisible();
+  await expect(a.getByTestId('save-notice')).toHaveCount(0);
 
   const b = await (await browser.newContext()).newPage();
   await b.goto('/');

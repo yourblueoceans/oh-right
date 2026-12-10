@@ -12,6 +12,7 @@ import { ConfirmDose } from '../components/ConfirmDose';
 import { EditMedicine } from '../components/EditMedicine';
 import { PLAN_CHANGE_SHOWN_MS, planDiffs } from '../../domain/plan';
 import { buildIcs } from '../../domain/ics';
+import { SaveNotice } from '../components/Account';
 import { ChildBadge, ChildHead, Fold, useArrived, PageHead, OfflineBanner, PersonChip, Roll, childIndex, personIndex, useFolded } from '../components/Common';
 import { Icon, MedIcon } from '../components/Icon';
 import { useDialog, useExit, useNow, useSheetDismiss } from '../hooks';
@@ -87,6 +88,7 @@ export function Home({ ctx }: { ctx: AppCtx }) {
         leadTestId="home-sub"
       />
       <OfflineBanner conn={ctx.conn} />
+      {ctx.isManager && <SaveNotice />}
       <NowPanel
         key={playSweep ? look.key : 0}
         ctx={ctx}

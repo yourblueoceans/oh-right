@@ -18,6 +18,7 @@ test('a medicine saved as "something else" still shows a picture; the now panel 
   await page.getByTestId('med-unit').selectOption('tablet');
   await page.getByTestId('med-interval').fill('8');
   await page.getByTestId('med-save').click();
+  await page.getByTestId('save-later').click();
   await page.getByTestId('tab-medicines').click();
   await page.getByTestId('add-med').click();
   await page.getByTestId('med-schedule-scheduled').check({ force: true });
@@ -56,6 +57,7 @@ test('with two children, a jump to a folded child opens that child first', async
   await page.getByTestId('med-amount').fill('1');
   await page.getByTestId('med-interval').fill('8');
   await page.getByTestId('med-save').click();
+  await page.getByTestId('save-later').click();
   await page.getByTestId('tab-medicines').click();
   await page.getByRole('button', { name: 'Add a child' }).click();
   await page.getByPlaceholder("Child's name").fill('Leo');
@@ -102,6 +104,7 @@ test('opening the app fills every card line, with several medicines too', async 
     await page.getByTestId('med-amount').fill('5');
     await page.getByTestId('med-interval').fill('8');
     await page.getByTestId('med-save').click();
+    if (!i) await page.getByTestId('save-later').click();
   }
   await page.getByTestId('tab-today').click();
   await page.getByTestId('med-card-Zinc').getByTestId('log-dose').click();

@@ -14,6 +14,7 @@ async function start(page: Page) {
   await page.getByTestId('med-amount').fill('5');
   await page.getByTestId('med-interval').fill('8');
   await page.getByTestId('med-save').click();
+  await page.getByTestId('save-later').click();
 }
 
 test('an emergency medicine counts down how many are left, and says when it expires', async ({ page }) => {

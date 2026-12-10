@@ -12,6 +12,8 @@ import {
   signInAnonymously,
   signInWithEmailAndPassword,
   signInWithPopup,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
   type User,
 } from 'firebase/auth';
 import {
@@ -1221,10 +1223,13 @@ export async function deleteMyData(args: { gid: string | null; role: Role | null
     }
   }
   await deleteDoc(caregiverRef(uid));
+  const saved = accountInfo().saved;
   try {
     await auth.currentUser?.delete();
   } catch (e) {
-    // An old sign-in may need a fresh one to delete itself; signing out still forgets it here.
+    // A saved account was confirmed just before, so this should not fail. If it does, say so:
+    // the account and its email would still be stored.
+    if (saved) throw e;
     console.error(e);
     await auth.signOut();
   }
@@ -1280,6 +1285,15 @@ export async function signInSavedGoogle(): Promise<void> {
 
 export async function signInSavedEmail(email: string, password: string): Promise<void> {
   await signInWithEmailAndPassword(auth, email, password);
+}
+
+/** Firebase deletes a saved account only after a recent sign-in: ask again (Google window or password). */
+export async function confirmIdentity(password: string): Promise<void> {
+  const u = auth.currentUser!;
+  const info = accountInfo();
+  if (info.provider === 'google') await reauthenticateWithPopup(u, google());
+  else if (info.provider === 'password' && info.email)
+    await reauthenticateWithCredential(u, EmailAuthProvider.credential(info.email, password));
 }
 
 export async function sendPasswordReset(email: string): Promise<void> {

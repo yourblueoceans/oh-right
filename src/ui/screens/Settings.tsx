@@ -23,6 +23,9 @@ import {
   sendFeedback,
   deleteCareTeam,
   deleteMyData,
+  accountInfo,
+  confirmIdentity,
+  accountError,
 } from '../../data/repo';
 import { clock } from '../../data/clock';
 import { MAX_MANAGERS } from '../../config';
@@ -87,6 +90,7 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
   const [error, setError] = useState<string | null>(null);
   const [invites, setInvites] = useState<GroupInvites>({ manager: null, helper: null });
   const [removing, setRemoving] = useState<string | null>(null);
+  const [saved, setSaved] = useState(() => accountInfo().saved);
   const arrived = useArrived(snap.members.map((m) => m.caregiver_id));
   useEffect(() => {
     if (!isManager) return;
@@ -230,9 +234,10 @@ export function Settings({ ctx }: { ctx: AppCtx }) {
       </section>
 
       <MyName ctx={ctx} />
-      <SaveAccount />
+      <SaveAccount onSaved={() => setSaved(true)} />
 
-      <MoveDevice ctx={ctx} />
+      {/* A saved account opens on another phone by signing in; a move link would give it a new sign-in. */}
+      {!saved && <MoveDevice ctx={ctx} />}
       <Feedback ctx={ctx} />
 
       <section className="section">
@@ -289,6 +294,8 @@ function DeleteData({ ctx, onError }: { ctx: AppCtx; onError: (m: string | null)
   const [busy, setBusy] = useState(false);
   const managers = snap.members.filter((m) => m.role === 'manager').length;
   const onlyManager = isManager && managers <= 1;
+  const account = accountInfo();
+  const [password, setPassword] = useState('');
 
   async function go(kind: 'me' | 'team') {
     const team = kind === 'team' || onlyManager;
@@ -300,6 +307,9 @@ function DeleteData({ ctx, onError }: { ctx: AppCtx; onError: (m: string | null)
     onError(null);
     setBusy(true);
     try {
+      // A saved account is deleted too, and Firebase asks for a fresh sign-in first. Do it before
+      // anything is deleted, so a failure here leaves everything as it was.
+      if (kind === 'me' && account.saved) await confirmIdentity(password);
       if (kind === 'team') {
         await deleteCareTeam(group.id);
         navigate('/', { replace: true });
@@ -309,7 +319,8 @@ function DeleteData({ ctx, onError }: { ctx: AppCtx; onError: (m: string | null)
       }
     } catch (e) {
       console.error(e);
-      onError(`Couldn’t delete everything. Check your connection and try again. (${errorCode(e)})`);
+      const why = accountError(e);
+      onError(errorCode(e).startsWith('auth/') ? why || null : `Couldn’t delete everything. Check your connection and try again. (${errorCode(e)})`);
       setBusy(false);
     }
   }
@@ -318,7 +329,23 @@ function DeleteData({ ctx, onError }: { ctx: AppCtx; onError: (m: string | null)
     <section className="section" data-testid="delete-data">
       <h2>Delete data</h2>
       <div className="panel delete-panel">
-        <button className="btn btn-danger-soft" disabled={busy} onClick={() => go('me')} data-testid="delete-me">
+        {account.provider === 'password' && (
+          <Field label="Your password" hint="Needed to delete your saved account.">
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              data-testid="delete-password"
+            />
+          </Field>
+        )}
+        <button
+          className="btn btn-danger-soft"
+          disabled={busy || (account.provider === 'password' && !password)}
+          onClick={() => go('me')}
+          data-testid="delete-me"
+        >
           <Icon name="remove" />
           Delete my data
         </button>

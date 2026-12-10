@@ -32,7 +32,8 @@ function EmailForm({
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const e = email.trim();
-  const ready = /.+@.+\..+/.test(e) && password.length >= MIN_PASSWORD;
+  // The 8-character minimum is for new passwords only; an existing one goes to Firebase as typed.
+  const ready = /.+@.+\..+/.test(e) && (withReset ? password.length > 0 : password.length >= MIN_PASSWORD);
 
   return (
     <form
@@ -63,7 +64,7 @@ function EmailForm({
           data-testid={`${testId}-email`}
         />
       </Field>
-      <Field label="Password" hint={`At least ${MIN_PASSWORD} characters`}>
+      <Field label="Password" hint={withReset ? undefined : `At least ${MIN_PASSWORD} characters`}>
         <input
           type="password"
           autoComplete={withReset ? 'current-password' : 'new-password'}
@@ -175,7 +176,7 @@ function SaveChoices({ onSaved }: { onSaved: () => void }) {
 }
 
 /** Team tab: keep your place if this phone is lost or you switch browsers. */
-export function SaveAccount() {
+export function SaveAccount({ onSaved }: { onSaved?: () => void }) {
   const [info, setInfo] = useState(accountInfo);
   return (
     <section className="section" id="account" data-testid="account">
@@ -193,7 +194,12 @@ export function SaveAccount() {
             </li>
           </ul>
         ) : (
-          <SaveChoices onSaved={() => setInfo(accountInfo())} />
+          <SaveChoices
+            onSaved={() => {
+              setInfo(accountInfo());
+              onSaved?.();
+            }}
+          />
         )}
       </div>
     </section>

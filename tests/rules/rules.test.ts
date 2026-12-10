@@ -745,3 +745,33 @@ describe('school handoff', () => {
     await assertFails(getDoc(ref('stranger')));
   });
 });
+
+describe('deleting data (privacy policy, "Your choices")', () => {
+  const mark = (uid: string) => ({ deleting_at: serverTimestamp(), deleting_by: uid });
+
+  it('only a manager can mark the team for deletion, as themselves, and it cannot be unmarked', async () => {
+    await fullFamily();
+    const g = (uid: string) => doc(db(uid), 'groups', GID);
+    await assertFails(updateDoc(g('grandma'), mark('grandma')));
+    await assertFails(updateDoc(g('mom'), mark('dad')));
+    await assertSucceeds(updateDoc(g('mom'), mark('mom')));
+    await assertFails(updateDoc(g('dad'), { deleting_at: null, deleting_by: null }));
+  });
+
+  it('records can be deleted only after the mark, and only by a manager', async () => {
+    await fullFamily();
+    await setDoc(doc(db('dad'), 'groups', GID, 'doses', 'd1'), dose('dad', 'd1'));
+    const d = (uid: string) => doc(db(uid), 'groups', GID, 'doses', 'd1');
+    await assertFails(deleteDoc(d('mom')));
+    await updateDoc(doc(db('mom'), 'groups', GID), mark('mom'));
+    await assertFails(deleteDoc(d('grandma')));
+    await assertSucceeds(deleteDoc(d('dad')));
+    await assertSucceeds(deleteDoc(doc(db('mom'), 'groups', GID, 'members', 'dad')));
+  });
+
+  it('a caregiver can delete their own profile, nobody else’s', async () => {
+    await fullFamily();
+    await assertFails(deleteDoc(doc(db('mom'), 'caregivers', 'dad')));
+    await assertSucceeds(deleteDoc(doc(db('dad'), 'caregivers', 'dad')));
+  });
+});

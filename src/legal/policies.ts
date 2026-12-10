@@ -38,7 +38,7 @@ export const PRIVACY: Policy = {
         'We don’t sell or rent your information, and we don’t use it for ads.',
         'There are no ads, no analytics tools and no tracking cookies in the app.',
         'Only members of your care team can see your child’s records.',
-        `You can ask us to delete your information at any time.`,
+        'You can delete your information in the app at any time.',
       ],
     },
     {
@@ -100,7 +100,9 @@ export const PRIVACY: Policy = {
       list: [
         'See and change: everything you entered shows in the app, and you can edit names, medicines and plans there.',
         'Leave: Team › Leave this care team removes you from it.',
-        `Delete: email ${CONTACT_EMAIL} and we’ll delete your information, or your whole care team if you are a manager, within 45${NB}days.`,
+        'Delete my data: Team › Delete my data removes your name, your place in the care team, this phone’s copy and your sign-in. Doses you logged are part of the child’s record and stay in the team’s log under the name you gave.',
+        'Delete the care team: a manager can delete it with every child, medicine and dose record, for everyone. If you are the only manager, Delete my data does this too.',
+        `Or email ${CONTACT_EMAIL} and we’ll do it for you within 45${NB}days. Feedback notes you sent can only be deleted this way.`,
       ],
       after: [
         'We won’t treat you differently for asking. Someone you choose can ask for you if you tell us in writing. If we say no, you can ask us to look again by replying to our answer.',
@@ -173,7 +175,8 @@ export const HEALTH_DATA: Policy = {
         'Have it deleted, including from any backup.',
       ],
       after: [
-        `Email ${CONTACT_EMAIL}. We answer within 45${NB}days, or tell you why we need 45 more. If we say no, reply to ask us to look again; we answer that within 45${NB}days. If you still disagree, you can contact the Washington State Attorney General.`,
+        'You can delete it yourself in the app: Team › Delete my data, or Delete this care team for a manager.',
+        `Or email ${CONTACT_EMAIL}. We answer within 45${NB}days, or tell you why we need 45 more. If we say no, reply to ask us to look again; we answer that within 45${NB}days. If you still disagree, you can contact the Washington State Attorney General.`,
       ],
     },
   ],

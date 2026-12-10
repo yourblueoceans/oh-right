@@ -111,6 +111,7 @@ erDiagram
 | `manager_count` | int | 0~2. 팀원 추가·삭제와 같은 배치에서만 변경 |
 | `created_by` | string | 만든 사람 uid |
 | `created_at` | timestamp | 서버 시각 |
+| `deleting_at`, `deleting_by` | timestamp, string | 관리자가 팀 삭제 시작 시 기록. 이후 되돌리기 불가, 이때만 하위 문서 삭제 허용 |
 
 ### members (팀원)
 

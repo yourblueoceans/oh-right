@@ -34,6 +34,10 @@ service cloud.firestore {
     function validName(n) { return n is string && n.size() >= 1 && n.size() <= 20; }
     function optPositive(v) { return v == null || (v is number && v > 0 && v <= 1000); }
     function units() { return ['mg', 'mL', 'tablet', 'drop', 'puff', 'pen']; }
+    // A manager marked this care team for deletion: only then can its records be deleted,
+    // so a single record can never quietly disappear.
+    function deleting(gid) { return get(groupPath(gid)).data.get('deleting_at', null) != null; }
+    function wiping(gid) { return isManager(gid) && deleting(gid); }
 
     // ---------- usability feedback ----------
     // Write-only from the app; read in the Firebase console. One short note per write.
@@ -62,6 +66,8 @@ service cloud.firestore {
         && validName(data().display_name)
         && (!changed().hasAny(['disclaimer_version', 'disclaimer_accepted_at'])
             || data().disclaimer_accepted_at == request.time);
+      // Delete my data.
+      allow delete: if signedIn() && me() == cid;
     }
 
     // ---------- invites ----------
@@ -111,7 +117,8 @@ service cloud.firestore {
       allow read: if isMember(gid);
 
       function groupKeysOk() {
-        return data().keys().hasOnly(['name', 'helper_invites_enabled', 'manager_count', 'created_by', 'created_at']);
+        return data().keys().hasOnly(['name', 'helper_invites_enabled', 'manager_count', 'created_by', 'created_at',
+          'deleting_at', 'deleting_by']);
       }
 
       allow create: if signedIn()
@@ -124,7 +131,11 @@ service cloud.firestore {
 
       allow update: if groupKeysOk() && (
         // Settings changed by a manager (never the counter or the creator).
-        (isManager(gid) && !changed().hasAny(['manager_count', 'created_by', 'created_at']))
+        (isManager(gid) && !changed().hasAny(['manager_count', 'created_by', 'created_at', 'deleting_at', 'deleting_by']))
+        // A manager starts deleting the care team. Once marked, it can't be unmarked.
+        || (isManager(gid) && changed().hasOnly(['deleting_at', 'deleting_by'])
+            && resource.data.get('deleting_at', null) == null
+            && data().deleting_at == request.time && data().deleting_by == me())
         // A new manager joins through an invite: counter +1, only while fewer than 2.
         || (signedIn() && !exists(memberPath(gid, me()))
             && changed().hasOnly(['manager_count'])
@@ -136,6 +147,8 @@ service cloud.firestore {
             && changed().hasOnly(['manager_count'])
             && data().manager_count == resource.data.manager_count - 1
             && !existsAfter(memberPath(gid, me()))));
+
+      allow delete: if wiping(gid);
     }
 
     // ---------- invite codes (managers only) ----------
@@ -143,6 +156,7 @@ service cloud.firestore {
       allow read: if isManager(gid);
       allow create, update: if isManagerAfter(gid)
         && data().keys().hasOnly(['manager_invite_code', 'helper_invite_code']);
+      allow delete: if wiping(gid);
     }
 
     // ---------- join receipts: the code someone used, kept away from helpers ----------
@@ -211,6 +225,8 @@ service cloud.firestore {
         || (isManager(gid) && resource.data.role == 'helper')
         // The old place of someone who just moved to this browser with a transfer link.
         || (mid != me() && !exists(memberPath(gid, me())) && movedFrom(mid))
+        // Deleting the whole care team.
+        || wiping(gid)
       );
 
       function movedFrom(oldUid) {
@@ -230,6 +246,7 @@ service cloud.firestore {
         && data().group_id == gid
         && data().display_name is string && data().display_name.size() >= 1 && data().display_name.size() <= 30
         && (!('color' in data()) || data().color == null || (data().color is int && data().color >= 0 && data().color <= 5));
+      allow delete: if wiping(gid);
     }
 
     // ---------- medications ----------
@@ -274,7 +291,8 @@ service cloud.firestore {
         && (request.method == 'create'
             ? (!('last_change' in data()) || data().last_change == null)
             : (!changed().hasAny(['last_change']) || validPlanChange(data().last_change)));
-      // No delete: archive instead so old records keep their medicine.
+      // No single delete: archive instead so old records keep their medicine. Only with the whole team.
+      allow delete: if wiping(gid);
     }
 
     // ---------- dose events ----------
@@ -342,7 +360,8 @@ service cloud.firestore {
         || (isMember(gid) && resource.data.caregiver_id == me()
           && changed().hasOnly(['received_at']) && data().received_at == request.time);
 
-      allow delete: if false;
+      // Never one by one; only when the whole care team is deleted.
+      allow delete: if wiping(gid);
     }
 
     // ---------- school handoff ----------
@@ -403,7 +422,7 @@ service cloud.firestore {
           && changed().hasOnly(['removed'])
           && data().removed is bool);
 
-      allow delete: if false;
+      allow delete: if wiping(gid);
     }
 
     // ---------- stickers ----------

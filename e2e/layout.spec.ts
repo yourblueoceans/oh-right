@@ -46,6 +46,7 @@ test('small phones and large text: no sideways scroll, confirm buttons stay on s
   await page.getByTestId('med-interval').fill('8');
   await page.getByTestId('med-max').fill('3');
   await page.getByTestId('med-save').click();
+  await page.getByTestId('save-later').click();
   const card = page.getByTestId(`med-card-${LONG_MED}`);
   await card.getByTestId('log-dose').click();
   await page.getByTestId('mark-given').click();
@@ -104,6 +105,7 @@ test('confirm sheet: Escape closes it and focus goes back to the button that ope
   await page.getByTestId('med-schedule-scheduled').check();
   await page.getByTestId('med-interval').fill('8');
   await page.getByTestId('med-save').click();
+  await page.getByTestId('save-later').click();
 
   const open = page.getByTestId('med-card-Amoxicillin').getByTestId('log-dose');
   await open.focus();

@@ -17,6 +17,7 @@ async function startTeam(browser: Browser) {
   await mom.getByTestId('med-schedule-scheduled').check();
   await mom.getByTestId('med-interval').fill('8');
   await mom.getByTestId('med-save').click();
+  await mom.getByTestId('save-later').click();
   await mom.getByTestId('med-card-Amoxicillin').getByTestId('log-dose').click();
   await mom.getByTestId('mark-given').click();
   await expect(mom.getByTestId('med-card-Amoxicillin').locator('.done-mark')).toBeVisible();

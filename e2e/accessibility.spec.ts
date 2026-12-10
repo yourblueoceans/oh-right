@@ -35,6 +35,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByTestId('med-interval').fill('8');
     await axe(page, 'setup-med');
     await page.getByTestId('med-save').click();
+    await page.getByTestId('save-later').click();
     await page.getByTestId('med-card-Amoxicillin').getByTestId('log-dose').click();
     await page.getByTestId('mark-given').click();
     await expect(page.getByTestId('timeline-item')).toHaveCount(1);

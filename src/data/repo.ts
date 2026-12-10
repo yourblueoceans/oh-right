@@ -2,7 +2,20 @@
  * Data access layer. Screens only call these functions, so the backend could be swapped
  * (spec: recordDose / undoDose / subscribeGroup behind a repository).
  */
-import { onAuthStateChanged, signInAnonymously, type User } from 'firebase/auth';
+import {
+  EmailAuthProvider,
+  GoogleAuthProvider,
+  linkWithCredential,
+  linkWithPopup,
+  onAuthStateChanged,
+  sendPasswordResetEmail,
+  signInAnonymously,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
+  type User,
+} from 'firebase/auth';
 import {
   Timestamp,
   collection,
@@ -1198,7 +1211,23 @@ export async function deleteCareTeam(gid: string): Promise<void> {
  * are its only manager), their profile, this browser's copy and its sign-in. Doses they logged
  * belong to the child's record and stay with the team, under the name they gave.
  */
+let wiping = false;
+/** True while Delete my data runs: the app shows "Deleting…" instead of a first screen that could be tapped too soon. */
+export function isWiping(): boolean {
+  return wiping;
+}
+
 export async function deleteMyData(args: { gid: string | null; role: Role | null; onlyManager: boolean }): Promise<void> {
+  wiping = true;
+  try {
+    await deleteMyDataNow(args);
+  } catch (e) {
+    wiping = false;
+    throw e;
+  }
+}
+
+async function deleteMyDataNow(args: { gid: string | null; role: Role | null; onlyManager: boolean }): Promise<void> {
   const uid = myUid();
   const { gid, role, onlyManager } = args;
   if (gid && role) {
@@ -1210,10 +1239,13 @@ export async function deleteMyData(args: { gid: string | null; role: Role | null
     }
   }
   await deleteDoc(caregiverRef(uid));
+  const saved = accountInfo().saved;
   try {
     await auth.currentUser?.delete();
   } catch (e) {
-    // An old sign-in may need a fresh one to delete itself; signing out still forgets it here.
+    // A saved account was confirmed just before, so this should not fail. If it does, say so:
+    // the account and its email would still be stored.
+    if (saved) throw e;
     console.error(e);
     await auth.signOut();
   }
@@ -1225,4 +1257,93 @@ export async function deleteMyData(args: { gid: string | null; role: Role | null
   }
   localStorage.clear();
   sessionStorage.clear();
+}
+
+// ---------------------------------------------------------------- saved accounts
+// Everyone starts with an anonymous sign-in for this browser. Saving the account links that same
+// sign-in (same uid, same records) to Google or to an email and password, so it can be opened
+// again on another phone or browser. Email-link sign-in is not used: the free plan sends 5 a day.
+
+export interface AccountInfo {
+  saved: boolean;
+  email: string | null;
+  provider: 'google' | 'password' | null;
+}
+
+export function accountInfo(): AccountInfo {
+  const u = auth.currentUser;
+  const p = u?.providerData.find((d) => d.providerId === 'google.com' || d.providerId === 'password');
+  return {
+    saved: !!u && !u.isAnonymous && !!p,
+    email: p?.email ?? u?.email ?? null,
+    provider: p?.providerId === 'google.com' ? 'google' : p ? 'password' : null,
+  };
+}
+
+function google() {
+  const p = new GoogleAuthProvider();
+  p.setCustomParameters({ prompt: 'select_account' });
+  return p;
+}
+
+export async function saveWithGoogle(): Promise<void> {
+  await linkWithPopup(auth.currentUser!, google());
+}
+
+export async function saveWithEmail(email: string, password: string): Promise<void> {
+  await linkWithCredential(auth.currentUser!, EmailAuthProvider.credential(email, password));
+}
+
+/** Open a saved account on this browser. The page reloads afterwards to start from that account. */
+export async function signInSavedGoogle(): Promise<void> {
+  await signInWithPopup(auth, google());
+}
+
+export async function signInSavedEmail(email: string, password: string): Promise<void> {
+  await signInWithEmailAndPassword(auth, email, password);
+}
+
+/** Firebase deletes a saved account only after a recent sign-in: ask again (Google window or password). */
+export async function confirmIdentity(password: string): Promise<void> {
+  const u = auth.currentUser!;
+  const info = accountInfo();
+  if (info.provider === 'google') await reauthenticateWithPopup(u, google());
+  else if (info.provider === 'password' && info.email)
+    await reauthenticateWithCredential(u, EmailAuthProvider.credential(info.email, password));
+}
+
+export async function sendPasswordReset(email: string): Promise<void> {
+  await sendPasswordResetEmail(auth, email);
+}
+
+/** One sentence for each sign-in failure a parent can do something about. */
+export function accountError(e: unknown): string {
+  const code = (e as { code?: string })?.code ?? '';
+  switch (code) {
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return '';
+    case 'auth/popup-blocked':
+      return 'The sign-in window was blocked. Allow pop-ups for this site, then try again.';
+    case 'auth/credential-already-in-use':
+    case 'auth/email-already-in-use':
+    case 'auth/provider-already-linked':
+      return 'That account is already saved with Oh Right!. Use Sign in on the first screen instead.';
+    case 'auth/invalid-email':
+      return 'That email address doesn’t look right. Check it and try again.';
+    case 'auth/weak-password':
+      return 'Use a password of at least 8 characters.';
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'The email or password is wrong. Check them, or reset the password.';
+    case 'auth/too-many-requests':
+      return 'Too many tries. Wait a few minutes, then try again.';
+    case 'auth/operation-not-allowed':
+      return 'This way of signing in isn’t switched on yet. Try the other one.';
+    case 'auth/network-request-failed':
+      return 'No connection. Check your internet, then try again.';
+    default:
+      return `That didn’t work. Try again in a moment. (${code || 'unknown'})`;
+  }
 }

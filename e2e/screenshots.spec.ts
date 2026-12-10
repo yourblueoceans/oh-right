@@ -27,6 +27,7 @@ test(`capture ${scheme}`, async ({ browser }) => {
   await page.getByTestId('med-max').fill('3');
   await shot('3-medform');
   await page.getByTestId('med-save').click();
+  await page.getByTestId('save-later').click();
   await page.getByTestId('tab-medicines').click();
   await page.getByTestId('add-med').click();
   await page.getByTestId('med-name').fill("Children's Tylenol");
@@ -70,6 +71,7 @@ test('demo video', async ({ browser }) => {
   await mom.getByTestId('med-schedule-scheduled').check();
   await mom.getByTestId('med-interval').fill('8');
   await mom.getByTestId('med-save').click();
+  await mom.getByTestId('save-later').click();
   await mom.getByTestId('tab-team').click();
   const link = await mom.getByTestId('manager-invite').inputValue();
   await mom.getByTestId('tab-today').click();

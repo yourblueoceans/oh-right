@@ -30,6 +30,7 @@ async function createGroupWithAmox(page: Page, name: string) {
   await page.getByTestId('med-interval').fill('8');
   await page.getByTestId('med-max').fill('3');
   await page.getByTestId('med-save').click();
+  await page.getByTestId('save-later').click();
   await expect(page.getByTestId('med-card-Amoxicillin')).toBeVisible();
 }
 

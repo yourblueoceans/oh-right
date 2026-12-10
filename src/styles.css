@@ -1884,3 +1884,14 @@ input[type='month'] { min-width: 0; max-width: 100%; display: block; }
 .delete-panel p { margin: 0 0 8px; }
 .delete-panel p:last-child { margin-bottom: 0; }
 .delete-panel a { color: var(--brand); font-weight: 600; display: inline-flex; align-items: center; min-height: 48px; }
+/* saved account */
+.account-panel { display: flex; flex-direction: column; gap: 12px; }
+.account-panel .tips { margin: 0; }
+.account-form { display: flex; flex-direction: column; gap: 12px; }
+.account-form .field { margin: 0; }
+.account-form .link-btn { align-self: flex-start; min-height: 48px; }
+.account-or { margin: 4px 0 0; }
+.welcome-signin { align-self: center; min-height: 48px; }
+.save-notice { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.save-notice > span { flex: 1; min-width: 12em; }
+.save-notice .link-btn { color: var(--notice-ink); text-decoration: underline; min-height: 48px; }

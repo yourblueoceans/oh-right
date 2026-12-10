@@ -53,14 +53,15 @@ export const PRIVACY: Policy = {
       ],
       after: [
         'What the app creates: a random sign-in ID for each browser, the time each record reached our server, whether a dose came from a button, a sticker or a QR code, and invite and sticker codes.',
+        'If you save your account: your email address, and with Google, the name and picture on your Google account. Your care team doesn’t see your email.',
         'When you send feedback, we also keep your browser type and screen width so we can fix layout problems.',
-        'We don’t collect your email, phone number, location, contacts, photos or payment details.',
+        'We don’t collect your phone number, location, contacts, photos or payment details.',
       ],
     },
     {
       h: 'How we use it',
       p: [
-        'Only to run Oh Right!: to show records to your care team, keep phones in step, show the reminders you set up, and fix problems you report.',
+        'Only to run Oh Right!: to show records to your care team, keep phones in step, let you sign in again, show the reminders you set up, and fix problems you report.',
         'We don’t use it to build profiles, train AI models or advertise.',
       ],
     },
@@ -100,7 +101,7 @@ export const PRIVACY: Policy = {
       list: [
         'See and change: everything you entered shows in the app, and you can edit names, medicines and plans there.',
         'Leave: Team › Leave this care team removes you from it.',
-        'Delete my data: Team › Delete my data removes your name, your place in the care team, this phone’s copy and your sign-in. Doses you logged are part of the child’s record and stay in the team’s log under the name you gave.',
+        'Delete my data: Team › Delete my data removes your name, your place in the care team, this phone’s copy and your account, with its email. Doses you logged are part of the child’s record and stay in the team’s log under the name you gave.',
         'Delete the care team: a manager can delete it with every child, medicine and dose record, for everyone. If you are the only manager, Delete my data does this too.',
         `Or email ${CONTACT_EMAIL} and we’ll do it for you within 45${NB}days. Feedback notes you sent can only be deleted this way.`,
       ],

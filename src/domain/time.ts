@@ -84,5 +84,7 @@ export function dailyTimeOn(dayMs: number, hhmm: string, offsetDays = 0): number
 
 /** "08:00" → "8:00 AM". */
 export function formatDailyTime(hhmm: string): string {
-  return formatClock(dailyTimeOn(Date.now(), hhmm));
+  // From the hour and minute alone: tied to today's date, 2:30 would read 3:30 on a spring-forward day.
+  const t = parseDailyTime(hhmm) ?? { h: 0, m: 0 };
+  return `${t.h % 12 || 12}:${String(t.m).padStart(2, '0')} ${t.h < 12 ? 'AM' : 'PM'}`;
 }

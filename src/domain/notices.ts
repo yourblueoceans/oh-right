@@ -258,7 +258,10 @@ export function upNext(meds: Medication[], events: DoseEvent[], nowMs: number): 
     if (daily) {
       // Not given yesterday or today: stopped or forgotten, so it doesn't sit at the top for days.
       const last = lastDose(events, med.id)!;
-      if (last.givenAtMs < startOfLocalDay(nowMs) - DAY_MS) continue;
+      // The previous local midnight by the calendar, not -24 h: a day can be 23 or 25 hours.
+      const y = new Date(startOfLocalDay(nowMs));
+      y.setDate(y.getDate() - 1);
+      if (last.givenAtMs < y.getTime()) continue;
     } else if (at <= nowMs - med.interval_hours! * 3_600_000) continue;
     out.push({ med, at, due: at <= nowMs });
   }

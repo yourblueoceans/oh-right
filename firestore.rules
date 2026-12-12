@@ -287,6 +287,9 @@ service cloud.firestore {
         // Emergency medicines: how many are there, and when they were counted (uses after it count down).
         && (!('on_hand' in data()) || data().on_hand == null || (data().on_hand is int && data().on_hand >= 0 && data().on_hand <= 50))
         && (!('on_hand_at' in data()) || data().on_hand_at == null || data().on_hand_at is timestamp)
+        // Once-a-day medicines: the usual clock time, "08:00".
+        && (!('daily_at' in data()) || data().daily_at == null
+            || (data().daily_at is string && data().daily_at.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
         // "Changed by ..." can only name the person making the change, at the time of the change.
         && (request.method == 'create'
             ? (!('last_change' in data()) || data().last_change == null)

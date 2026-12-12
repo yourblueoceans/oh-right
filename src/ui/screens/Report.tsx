@@ -2,10 +2,10 @@ import { purposeText } from '../../domain/use';
 import { HowItWorksButton } from '../components/HowItWorks';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { DoseEvent } from '../../domain/types';
-import { dedupeEvents } from '../../domain/notices';
+import { dedupeEvents, isDaily } from '../../domain/notices';
 import { buildReport, type MedReport } from '../../domain/report';
 import { planDiffs } from '../../domain/plan';
-import { formatClock, startOfLocalDay } from '../../domain/time';
+import { formatClock, formatDailyTime, startOfLocalDay } from '../../domain/time';
 import { MAX_REPORT_RECORDS, TIME_CHANGE_WINDOW_MS, fetchDoses, restoreDose, undoDose } from '../../data/repo';
 import { clock } from '../../data/clock';
 import type { AppCtx } from '../App';
@@ -30,9 +30,10 @@ const hours = (h: number) => `${Math.round(h * 10) / 10} h`;
 function planLine(r: MedReport): string {
   const m = r.med;
   const parts = [`${m.dose_amount} ${m.dose_unit}`];
+  if (isDaily(m)) parts.push(`once a day at ${formatDailyTime(m.daily_at!)}`);
   if (m.interval_hours != null) parts.push(`every ${m.interval_hours} h`);
   if (m.max_doses_per_day != null) parts.push(`up to ${m.max_doses_per_day} in 24 h`);
-  if (m.schedule === 'scheduled') parts.push('at set times');
+  if (m.schedule === 'scheduled' && !isDaily(m)) parts.push('at set times');
   if (m.schedule === 'as_needed') parts.push('only when needed');
   return parts.join(' · ');
 }
@@ -700,7 +701,7 @@ function MedSummary({ ctx, rep }: { ctx: AppCtx; rep: MedReport }) {
 
         {rep.given.length > 0 && rep.days.length <= 14 && <DoseTimes ctx={ctx} rep={rep} />}
         {rep.med.schedule === 'scheduled' && rep.med.interval_hours != null && rep.given.length > 1 && <GapChart rep={rep} />}
-        {rep.med.schedule !== 'scheduled' && rep.days.length <= 31 && rep.given.length > 0 && <DayChart rep={rep} />}
+        {(rep.med.schedule !== 'scheduled' || isDaily(rep.med)) && rep.days.length <= 31 && rep.given.length > 0 && <DayChart rep={rep} />}
 
         {longest && (
           <p className="report-gap" data-testid="report-gap">

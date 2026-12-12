@@ -1,3 +1,5 @@
+import { isDaily } from '../../domain/notices';
+import { formatDailyTime } from '../../domain/time';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import type { AppCtx } from '../App';
@@ -147,6 +149,9 @@ function GuideMed({ m, kid }: { m: Medication; kid: number }) {
         </span>
       </div>
       <div className="facts-row guide-facts">
+        {isDaily(m) && (
+          <span className="fact"><Icon name="interval" />Once a day, <span className="nw">{formatDailyTime(m.daily_at!)}</span></span>
+        )}
         {m.interval_hours != null && !m.emergency && (
           <span className="fact"><Icon name="interval" />Every {m.interval_hours}{' '}h</span>
         )}

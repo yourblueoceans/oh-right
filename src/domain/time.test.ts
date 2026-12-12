@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { effectiveOffset, elapsedParts, formatAgo, formatClock, formatDuration, joinNames, startOfLocalDay } from './time';
+import { effectiveOffset, elapsedParts, formatAgo, formatClock, formatDuration, formatDailyTime, joinNames, startOfLocalDay } from './time';
 import { parseSource } from './ids';
 
 describe('time', () => {
@@ -51,5 +51,15 @@ describe('elapsedParts', () => {
     expect(joinNames(['You'])).toBe('You');
     expect(joinNames(['You', 'Dad'])).toBe('You and Dad');
     expect(joinNames(['You', 'Dad', 'Grandma'])).toBe('You, Dad and Grandma');
+  });
+});
+
+describe('formatDailyTime', () => {
+  it('reads the saved clock time as is', () => {
+    expect(formatDailyTime('08:00')).toBe('8:00 AM');
+    expect(formatDailyTime('00:05')).toBe('12:05 AM');
+    expect(formatDailyTime('12:30')).toBe('12:30 PM');
+    expect(formatDailyTime('02:30')).toBe('2:30 AM');
+    expect(formatDailyTime('21:45')).toBe('9:45 PM');
   });
 });

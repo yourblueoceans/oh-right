@@ -1,5 +1,5 @@
 import { INGREDIENTS, type DoseEvent, type Medication, type NoticeKind } from './types';
-import { startOfLocalDay, formatAgo, formatClock, formatDuration } from './time';
+import { startOfLocalDay, formatAgo, formatClock, formatDailyTime, formatDuration, dailyTimeOn, parseDailyTime } from './time';
 
 /** Technical window for "two people pressed at nearly the same time". Not a dosing rule. */
 export const ALSO_LOGGED_WINDOW_MS = 5 * 60_000;
@@ -17,6 +17,11 @@ function activeFor(events: DoseEvent[], medicationId: string): DoseEvent[] {
   return events
     .filter((e) => e.medication_id === medicationId && e.status === 'given')
     .sort((a, b) => b.givenAtMs - a.givenAtMs);
+}
+
+/** A once-a-day medicine with its clock time set. Emergency and "only when needed" ones never are. */
+export function isDaily(med: Pick<Medication, 'daily_at' | 'emergency' | 'schedule'>): boolean {
+  return !med.emergency && med.schedule === 'scheduled' && !!parseDailyTime(med.daily_at);
 }
 
 export function lastDose(events: DoseEvent[], medicationId: string): DoseEvent | null {
@@ -99,7 +104,22 @@ export function computeNotices(args: {
     });
   }
 
-  if (med.interval_hours != null && med.interval_hours > 0) {
+  if (isDaily(med)) {
+    // Once a day: the question is "given today?", not "how many hours since?". A dose a little
+    // earlier than yesterday's never warns; a second one on the same day does.
+    const sameDay = active.find((e) => startOfLocalDay(e.givenAtMs) === startOfLocalDay(at));
+    if (sameDay) {
+      const plan = `Your plan: once a day at ${formatDailyTime(med.daily_at!)}.`;
+      notices.push({
+        kind: 'too_soon',
+        text: earlier
+          ? `A dose is already logged that day, at ${formatClock(sameDay.givenAtMs)}. ${plan}`
+          : recentOther && sameDay.id === recentOther.id
+            ? plan
+            : `Already given today, at ${formatClock(sameDay.givenAtMs)}. ${plan}`,
+      });
+    }
+  } else if (med.interval_hours != null && med.interval_hours > 0) {
     const gap = med.interval_hours * 3_600_000;
     const plan = `Your plan: every ${med.interval_hours} ${med.interval_hours === 1 ? 'hour' : 'hours'}.`;
     // The nearest dose on either side: an earlier time can also land just before a later dose.
@@ -184,9 +204,15 @@ export function concurrentNotice(events: DoseEvent[], medicationId: string, myId
 }
 
 /** "Next per your plan" time for the medicine card, or null when no interval is set. */
-export function nextPerPlan(med: Medication, events: DoseEvent[]): number | null {
-  if (med.interval_hours == null) return null;
+export function nextPerPlan(med: Medication, events: DoseEvent[], nowMs = Date.now()): number | null {
   const last = lastDose(events, med.id);
+  if (isDaily(med)) {
+    if (!last) return null;
+    // Given today: tomorrow at the usual time. Not yet today: today's time, even once it has passed.
+    const givenToday = last.givenAtMs >= startOfLocalDay(nowMs);
+    return dailyTimeOn(nowMs, med.daily_at!, givenToday ? 1 : 0);
+  }
+  if (med.interval_hours == null) return null;
   if (!last) return null;
   return last.givenAtMs + med.interval_hours * 3_600_000;
 }
@@ -224,10 +250,19 @@ export interface UpNext {
 export function upNext(meds: Medication[], events: DoseEvent[], nowMs: number): UpNext[] {
   const out: UpNext[] = [];
   for (const med of meds) {
-    if (med.archived || med.emergency || med.schedule === 'as_needed' || med.interval_hours == null) continue;
-    const at = nextPerPlan(med, events);
+    if (med.archived || med.emergency || med.schedule === 'as_needed') continue;
+    const daily = isDaily(med);
+    if (!daily && med.interval_hours == null) continue;
+    const at = nextPerPlan(med, events, nowMs);
     if (at == null) continue;
-    if (at <= nowMs - med.interval_hours * 3_600_000) continue;
+    if (daily) {
+      // Not given yesterday or today: stopped or forgotten, so it doesn't sit at the top for days.
+      const last = lastDose(events, med.id)!;
+      // The previous local midnight by the calendar, not -24 h: a day can be 23 or 25 hours.
+      const y = new Date(startOfLocalDay(nowMs));
+      y.setDate(y.getDate() - 1);
+      if (last.givenAtMs < y.getTime()) continue;
+    } else if (at <= nowMs - med.interval_hours! * 3_600_000) continue;
     out.push({ med, at, due: at <= nowMs });
   }
   return out.sort((a, b) => (a.due === b.due ? a.at - b.at : a.due ? -1 : 1));

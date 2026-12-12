@@ -49,6 +49,7 @@ import { newDoseId, newInviteCode, newStickerId, newTransferCode } from '../doma
 import { clock } from './clock';
 import { outboxDrop, outboxEntries, outboxPut, type OutboxEntry } from './outbox';
 import { planDiffs } from '../domain/plan';
+import { parseDailyTime } from '../domain/time';
 import type {
   CareGroup,
   Caregiver,
@@ -487,6 +488,8 @@ export interface MedicationInput {
    * count was taken. Left out by the form, whose count is "what's there now", so it starts fresh.
    */
   on_hand_at_ms?: number | null;
+  /** Once-a-day medicines: the usual clock time, "08:00". Null for everything else. */
+  daily_at: string | null;
 }
 
 /** A medicine as the form would send it, so a change can be put back exactly as it was. */
@@ -510,6 +513,7 @@ export function medInput(m: Medication): MedicationInput {
     ingredient: m.ingredient,
     on_hand: m.on_hand,
     on_hand_at_ms: m.on_hand_at_ms,
+    daily_at: m.daily_at,
   };
 }
 
@@ -561,6 +565,7 @@ export async function saveMedication(
               max_doses_per_day: prev.max_doses_per_day,
               schedule: prev.schedule,
               emergency: prev.emergency,
+              daily_at: prev.daily_at,
             },
           },
         }
@@ -891,6 +896,7 @@ function toPlanChange(c: DocumentData | null | undefined): PlanChange | null {
       max_doses_per_day: c.from.max_doses_per_day ?? null,
       ...('schedule' in c.from ? { schedule: c.from.schedule ?? null } : {}),
       ...(typeof c.from.emergency === 'boolean' ? { emergency: c.from.emergency } : {}),
+      daily_at: parseDailyTime(c.from.daily_at) ? c.from.daily_at : null,
     },
   };
 }
@@ -1050,6 +1056,7 @@ export function subscribeGroup(
           ingredient: d.ingredient === 'acetaminophen' || d.ingredient === 'ibuprofen' ? d.ingredient : null,
           on_hand: Number.isInteger(d.on_hand) ? d.on_hand : null,
           on_hand_at_ms: m.data({ serverTimestamps: 'estimate' }).on_hand_at?.toMillis?.() ?? null,
+          daily_at: parseDailyTime(d.daily_at) ? d.daily_at : null,
         };
       });
       // A steady order (by name) so cards don't swap places between phones or visits.

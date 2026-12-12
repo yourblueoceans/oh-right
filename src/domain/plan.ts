@@ -1,4 +1,5 @@
 import type { DoseUnit, ScheduleKind } from './types';
+import { formatDailyTime } from './time';
 
 /** The parts of a medicine's plan that change what a caregiver gives. */
 export interface PlanFields {
@@ -11,6 +12,8 @@ export interface PlanFields {
   schedule?: ScheduleKind | null;
   /** Older saved changes have no emergency flag recorded: then it isn't compared. */
   emergency?: boolean;
+  /** Older saved changes have no daily time recorded: read as "not once a day". */
+  daily_at?: string | null;
 }
 
 export interface PlanDiff {
@@ -20,6 +23,7 @@ export interface PlanDiff {
 }
 
 const every = (h: number | null) => (h == null ? 'not set' : `every ${h} h`);
+const often = (f: PlanFields) => (f.daily_at ? `once a day at ${formatDailyTime(f.daily_at)}` : every(f.interval_hours));
 const how = (k: ScheduleKind | null | undefined) => (k === 'scheduled' ? 'at set times' : k === 'as_needed' ? 'only when needed' : 'not set');
 const upTo = (n: number | null) => (n == null ? 'not set' : `up to ${n} in 24 h`);
 
@@ -28,8 +32,7 @@ export function planDiffs(before: PlanFields, after: PlanFields): PlanDiff[] {
   if (before.name !== after.name) out.push({ what: 'Name', from: before.name, to: after.name });
   if (before.dose_amount !== after.dose_amount || before.dose_unit !== after.dose_unit)
     out.push({ what: 'Dose', from: `${before.dose_amount} ${before.dose_unit}`, to: `${after.dose_amount} ${after.dose_unit}` });
-  if (before.interval_hours !== after.interval_hours)
-    out.push({ what: 'Schedule', from: every(before.interval_hours), to: every(after.interval_hours) });
+  if (often(before) !== often(after)) out.push({ what: 'Schedule', from: often(before), to: often(after) });
   // "For emergencies" is a way of giving too: it decides which group the card sits in.
   const em = before.emergency !== undefined && after.emergency !== undefined && before.emergency !== after.emergency;
   const sch = before.schedule !== undefined && after.schedule !== undefined && (before.schedule ?? null) !== (after.schedule ?? null);

@@ -16,6 +16,11 @@ describe('calendar reminder file', () => {
     expect(s.split('BEGIN:VEVENT')).toHaveLength(2);
     expect(s.endsWith('END:VCALENDAR\r\n')).toBe(true);
   });
+  it('a daily reminder repeats at the phone’s own clock time', () => {
+    const s = buildIcs({ uid: 'd', startMs: new Date(2026, 11, 13, 8).getTime(), title: 'Zyrtec', description: '', rrule: 'FREQ=DAILY' }, 0);
+    expect(s).toContain('DTSTART:20261213T080000\r\n');
+    expect(s).toContain('RRULE:FREQ=DAILY\r\n');
+  });
   it('folds long lines', () => {
     const s = buildIcs({ uid: 'x', startMs: 0, title: 'T'.repeat(200), description: '' }, 0);
     for (const line of s.split('\r\n')) expect(line.length).toBeLessThanOrEqual(75);

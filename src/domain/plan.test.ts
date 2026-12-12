@@ -14,6 +14,12 @@ describe('planDiffs', () => {
       { what: '24-hour limit', from: 'not set', to: 'up to 3 in 24 h' },
     ]);
   });
+  it('moving to once a day says the time', () => {
+    expect(planDiffs(base, { ...base, interval_hours: null, daily_at: '08:00' })).toEqual([
+      { what: 'Schedule', from: 'every 8 h', to: 'once a day at 8:00 AM' },
+    ]);
+    expect(planDiffs({ ...base, interval_hours: null, daily_at: '08:00' }, { ...base, interval_hours: null, daily_at: '08:00' })).toEqual([]);
+  });
   it('changing how it is given is a plan change', () => {
     expect(planDiffs({ ...base, schedule: 'scheduled' }, { ...base, schedule: 'as_needed' })).toEqual([
       { what: 'How to give', from: 'at set times', to: 'only when needed' },

@@ -65,3 +65,26 @@ export function joinNames(names: string[]): string {
   if (names.length <= 1) return names[0] ?? '';
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
+
+/** "08:00" as a 24-hour clock time, or null when it isn't one. */
+export function parseDailyTime(s: unknown): { h: number; m: number } | null {
+  if (typeof s !== 'string') return null;
+  const t = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(s);
+  return t ? { h: Number(t[1]), m: Number(t[2]) } : null;
+}
+
+/** That clock time on the local day containing `dayMs`, `offsetDays` later. */
+export function dailyTimeOn(dayMs: number, hhmm: string, offsetDays = 0): number {
+  const t = parseDailyTime(hhmm) ?? { h: 0, m: 0 };
+  const d = new Date(dayMs);
+  d.setDate(d.getDate() + offsetDays);
+  d.setHours(t.h, t.m, 0, 0);
+  return d.getTime();
+}
+
+/** "08:00" → "8:00 AM". */
+export function formatDailyTime(hhmm: string): string {
+  // From the hour and minute alone: tied to today's date, 2:30 would read 3:30 on a spring-forward day.
+  const t = parseDailyTime(hhmm) ?? { h: 0, m: 0 };
+  return `${t.h % 12 || 12}:${String(t.m).padStart(2, '0')} ${t.h < 12 ? 'AM' : 'PM'}`;
+}

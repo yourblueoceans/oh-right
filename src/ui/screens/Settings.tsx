@@ -1,3 +1,4 @@
+import { formatDailyTime } from '../../domain/time';
 import type React from 'react';
 import { HowItWorksButton } from '../components/HowItWorks';
 import { useEffect, useState } from 'react';
@@ -29,7 +30,7 @@ import {
 } from '../../data/repo';
 import { clock } from '../../data/clock';
 import { MAX_MANAGERS } from '../../config';
-import { p95 } from '../../domain/notices';
+import { isDaily, p95 } from '../../domain/notices';
 import { onHandLeft, readiness } from '../../domain/ready';
 import { purposeText } from '../../domain/use';
 import type { Medication, Sticker } from '../../domain/types';
@@ -717,6 +718,9 @@ export function Medicines({ ctx, after }: { ctx: AppCtx; after?: (patientId: str
                       <span className="med-row-text">
                         {/* Facts as picture plus value, so a sitter reading English as a second language doesn't parse a sentence. */}
                         <span className="facts-row med-facts">
+                          {isDaily(m) && (
+                            <span className="fact"><Icon name="interval" />Once a day, <span className="nw">{formatDailyTime(m.daily_at!)}</span></span>
+                          )}
                           {m.interval_hours != null && !m.emergency && (
                             <span className="fact"><Icon name="interval" />Every {m.interval_hours}{'\u00a0'}h</span>
                           )}

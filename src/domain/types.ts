@@ -75,6 +75,7 @@ export interface PlanChange {
     max_doses_per_day: number | null;
     schedule?: ScheduleKind | null;
     emergency?: boolean;
+    daily_at?: string | null;
   };
 }
 
@@ -108,6 +109,12 @@ export interface Medication {
   on_hand: number | null;
   /** When that count was saved (server time, ms). Uses logged after it are taken off the count. */
   on_hand_at_ms: number | null;
+  /**
+   * Once-a-day medicines (vitamins, a daily allergy or asthma medicine): the clock time the parent
+   * gives it, "08:00". Null for everything else. The card then answers "given today?", not "how
+   * many hours since?", so a dose a little early or late never reads as "too soon".
+   */
+  daily_at: string | null;
 }
 
 export interface Sticker {

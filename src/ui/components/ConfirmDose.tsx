@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { prefersReducedMotion } from '../router';
 import type { DoseSource, Medication } from '../../domain/types';
-import { computeNotices, lastDose } from '../../domain/notices';
+import { computeNotices, isDaily, lastDose } from '../../domain/notices';
 import { formatAgo, formatClock } from '../../domain/time';
 import { clock } from '../../data/clock';
 import { DOSE_NOTE_MAX, isPermissionDenied, recordDose, undoDose } from '../../data/repo';
@@ -224,7 +224,7 @@ export function ConfirmDose({
             </button>
           </p>
         )}
-        {med.interval_hours == null && med.max_doses_per_day == null && (
+        {med.interval_hours == null && med.max_doses_per_day == null && !isDaily(med) && (
           <p className="facts-row">
             <span className="fact"><Icon name="pending" />No schedule set</span>
           </p>

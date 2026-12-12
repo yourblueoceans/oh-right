@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { parseExpiry } from '../../domain/ready';
+import { parseDailyTime } from '../../domain/time';
 import { Icon } from './Icon';
 import { DOSE_UNITS, INGREDIENTS, MED_FORMS, type DoseUnit, type Ingredient, type MedForm, type Medication, type Patient } from '../../domain/types';
 import { fieldsFor, MED_USES, PURPOSE_MAX, PURPOSES, useOf, type MedUse } from '../../domain/use';
@@ -8,6 +9,11 @@ import { Field } from './Common';
 
 export const PLAN_GUIDANCE =
   "Enter the dose and schedule exactly as your doctor, pharmacist, or the label tells you. Oh Right! doesn't suggest doses.";
+
+const OFTEN: Array<{ key: 'hours' | 'daily'; label: string; eg: string; icon: 'interval' | 'today' }> = [
+  { key: 'hours', label: 'Every few hours', eg: 'Like an antibiotic, 3 times a day.', icon: 'interval' },
+  { key: 'daily', label: 'Once a day', eg: 'Like a daily allergy or asthma medicine.', icon: 'today' },
+];
 
 function parseOptNumber(s: string): number | null | 'bad' {
   const t = s.trim();
@@ -48,9 +54,13 @@ export function MedicationForm({
   const [interval, setInterval] = useState(initial?.interval_hours != null ? String(initial.interval_hours) : '');
   const [maxDay, setMaxDay] = useState(initial?.max_doses_per_day != null ? String(initial.max_doses_per_day) : '');
   const [note, setNote] = useState(initial?.plan_note ?? '');
+  // On a schedule: every few hours (an antibiotic), or once a day at a set time (a daily medicine).
+  const [often, setOften] = useState<'hours' | 'daily'>(initial?.daily_at ? 'daily' : 'hours');
+  const [dailyAt, setDailyAt] = useState(initial?.daily_at ?? '');
   // First question: how is it given? It decides which of the fields below are asked.
   const [use, setUse] = useState<MedUse | null>(initial ? useOf(initial) : null);
   const emergency = use === 'emergency';
+  const daily = use === 'scheduled' && often === 'daily';
   const [purpose, setPurpose] = useState(initial?.purpose ?? '');
   const [ingredient, setIngredient] = useState<Ingredient | null>(initial?.ingredient ?? null);
   // A purpose that isn't one of the chips was typed: open the box with it in.
@@ -74,11 +84,12 @@ export function MedicationForm({
     if (!form) return setError('Choose what kind of medicine it is.');
     if (!(amt > 0)) return setError('Enter the dose amount.');
     if (!unit) return setError('Choose a unit.');
-    if (!emergency && iv === 'bad') return setError(`"${gapLabel}" must be a number, or leave it empty.`);
+    if (daily && !parseDailyTime(dailyAt)) return setError('Enter the time it is given each day.');
+    if (!emergency && !daily && iv === 'bad') return setError(`"${gapLabel}" must be a number, or leave it empty.`);
     if (expires.trim() && !parseExpiry(expires)) return setError('Enter the expiry month as it is printed on the box, or leave it empty.');
     const count = onHand.trim() === '' ? null : Number(onHand);
     if (emergency && count != null && !(Number.isInteger(count) && count >= 0 && count <= 50)) return setError('"How many are there" must be a whole number, or leave it empty.');
-    if (!emergency && (mx === 'bad' || (mx != null && !Number.isInteger(mx)))) return setError('"Most in 24 hours" must be a whole number, or leave it empty.');
+    if (!emergency && !daily && (mx === 'bad' || (mx != null && !Number.isInteger(mx)))) return setError('"Most in 24 hours" must be a whole number, or leave it empty.');
     setBusy(true);
     try {
       await onSubmit({
@@ -87,8 +98,10 @@ export function MedicationForm({
         dose_amount: amt,
         dose_unit: unit,
         // An emergency medicine has no schedule, so nothing warns "too soon" on a second pen.
-        interval_hours: emergency || iv === 'bad' ? null : iv,
-        max_doses_per_day: emergency || mx === 'bad' ? null : mx,
+        // Once a day goes by the clock, not by hours since: no interval or 24-hour count with it.
+        interval_hours: emergency || daily || iv === 'bad' ? null : iv,
+        max_doses_per_day: emergency || daily || mx === 'bad' ? null : mx,
+        daily_at: daily ? dailyAt : null,
         plan_note: note.trim(),
         form,
         strength: strength.trim(),
@@ -309,7 +322,36 @@ export function MedicationForm({
           )}
         </div>
       )}
-      {!emergency && (
+      {use === 'scheduled' && (
+        <fieldset className="seg-field">
+          <legend>How often?</legend>
+          <div className="uses" role="radiogroup">
+            {OFTEN.map((o) => (
+              <label key={o.key} className={`seg-opt ${often === o.key ? 'on' : ''}`}>
+                <input
+                  type="radio"
+                  name="often"
+                  value={o.key}
+                  checked={often === o.key}
+                  onChange={() => setOften(o.key)}
+                  data-testid={`med-often-${o.key}`}
+                />
+                <span className="seg-label">
+                  <Icon name={o.icon} />
+                  {o.label}
+                </span>
+                <span className="seg-eg">{o.eg}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {daily && (
+        <Field label="Time each day" hint="The time it is usually given. The card shows if it was given today.">
+          <input type="time" value={dailyAt} onChange={(e) => setDailyAt(e.target.value)} data-testid="med-daily-at" />
+        </Field>
+      )}
+      {!emergency && !daily && (
         <div className="row">
           <Field label={gapLabel} hint="Optional">
             <input inputMode="decimal" value={interval} onChange={(e) => setInterval(e.target.value)} data-testid="med-interval" />

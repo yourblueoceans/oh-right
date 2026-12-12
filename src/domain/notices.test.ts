@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeNotices, concurrentNotice, dedupeEvents, doseNumberIn24h, dosesIn24h, dosesOnDay, dosesToday, nextPerPlan, p95, upNext } from './notices';
+import { computeNotices, concurrentNotice, dedupeEvents, doseNumberIn24h, dosesIn24h, dosesOnDay, dosesToday, isDaily, nextPerPlan, p95, upNext } from './notices';
 import type { DoseEvent, Medication } from './types';
 
 const H = 3_600_000;
@@ -10,6 +10,7 @@ const NOW = new Date(2026, 10, 26, 15, 0, 0).getTime();
 const amox: Medication = {
   on_hand: null,
   on_hand_at_ms: null,
+  daily_at: null,
   id: 'amox',
   patient_id: 'mia',
   name: 'Amoxicillin',
@@ -313,5 +314,53 @@ describe('same_ingredient', () => {
     const events = [ev({ medication_id: 'cold', medication_name: 'Cold & Cough', givenAtMs: NOW - 1 * H, caregiver_name: 'Sam' })];
     const r = computeNotices({ medication: tylenol, events, nowMs: NOW, myId: 'me', enteredAmount: 5, givenAtMs: NOW - 3 * H, medications: meds });
     expect(r[0].text).toBe('Cold & Cough also has acetaminophen. Sam gave it at 2:00 PM.');
+  });
+});
+
+describe('once a day (tester 12-10)', () => {
+  // A daily allergy medicine given at 8 AM. NOW is 3 PM.
+  const zyr: Medication = { ...amox, id: 'zyr', name: 'Zyrtec', dose_amount: 5, dose_unit: 'mL', interval_hours: null, max_doses_per_day: null, daily_at: '08:00' };
+  const at = (dayOffset: number, h: number, m = 0) => {
+    const d = new Date(NOW);
+    d.setDate(d.getDate() + dayOffset);
+    d.setHours(h, m, 0, 0);
+    return d.getTime();
+  };
+  const z = (t: number, who = 'Sam') => ev({ medication_id: 'zyr', medication_name: 'Zyrtec', givenAtMs: t, caregiver_name: who, caregiver_id: who });
+
+  it('is only on a schedule, never for emergencies or as needed', () => {
+    expect(isDaily(zyr)).toBe(true);
+    expect(isDaily({ ...zyr, emergency: true })).toBe(false);
+    expect(isDaily({ ...zyr, schedule: 'as_needed' })).toBe(false);
+    expect(isDaily({ ...zyr, daily_at: null })).toBe(false);
+    expect(isDaily({ ...zyr, daily_at: '8am' })).toBe(false);
+  });
+
+  it('next is tomorrow once given today, today until then', () => {
+    expect(nextPerPlan(zyr, [z(at(0, 8, 5))], NOW)).toBe(at(1, 8));
+    expect(nextPerPlan(zyr, [z(at(-1, 8, 30))], NOW)).toBe(at(0, 8));
+    expect(nextPerPlan(zyr, [], NOW)).toBeNull();
+  });
+
+  it('a dose a little earlier than yesterday’s is not "too soon"', () => {
+    const r = computeNotices({ medication: zyr, events: [z(at(-1, 8, 30))], nowMs: at(0, 7, 50), myId: 'me', enteredAmount: 5 });
+    expect(r).toEqual([]);
+  });
+
+  it('a second dose on the same day is said once, as a fact', () => {
+    const r = computeNotices({ medication: zyr, events: [z(at(0, 8, 2))], nowMs: NOW, myId: 'me', enteredAmount: 5 });
+    expect(kinds(r)).toEqual(['too_soon']);
+    expect(r[0].text).toBe('Already given today, at 8:02 AM. Your plan: once a day at 8:00 AM.');
+  });
+
+  it('for an earlier time, looks at that day', () => {
+    const r = computeNotices({ medication: zyr, events: [z(at(-1, 9))], nowMs: NOW, myId: 'me', enteredAmount: 5, givenAtMs: at(-1, 20) });
+    expect(r[0].text).toBe('A dose is already logged that day, at 9:00 AM. Your plan: once a day at 8:00 AM.');
+  });
+
+  it('shows in up next until it has been missed for a whole day', () => {
+    expect(upNext([zyr], [z(at(-1, 8))], NOW)).toEqual([{ med: zyr, at: at(0, 8), due: true }]);
+    expect(upNext([zyr], [z(at(0, 8))], NOW)).toEqual([{ med: zyr, at: at(1, 8), due: false }]);
+    expect(upNext([zyr], [z(at(-3, 8))], NOW)).toEqual([]);
   });
 });

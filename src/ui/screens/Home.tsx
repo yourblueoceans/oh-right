@@ -3,8 +3,8 @@ import { HowItWorksButton } from '../components/HowItWorks';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { DoseEvent, Medication } from '../../domain/types';
 import { ingredientLabel } from '../../domain/types';
-import { concurrentNotice, dedupeEvents, dosesIn24h, dosesToday, lastDose, nextPerPlan, upNext } from '../../domain/notices';
-import { elapsedParts, formatAgo, formatClock, isSameLocalDay, startOfLocalDay } from '../../domain/time';
+import { concurrentNotice, dedupeEvents, dosesIn24h, dosesToday, isDaily, lastDose, nextPerPlan, upNext } from '../../domain/notices';
+import { elapsedParts, formatAgo, formatClock, formatDailyTime, isSameLocalDay, startOfLocalDay } from '../../domain/time';
 import { TIME_CHANGE_WINDOW_MS, medInput, restoreDose, saveMedication, undoDose } from '../../data/repo';
 import { ChangeDoseTime } from '../components/ChangeDoseTime';
 import type { AppCtx } from '../App';
@@ -494,9 +494,10 @@ function MedCard({
   // The child's color tints the printed strip, so whose medicine it is reads before the name.
   const kidIndex = childIndex(ctx.snap.patients, med.patient_id);
   const isNew = !!last && look.prevSeenMs > 0 && last.caregiver_id !== ctx.user.uid && last.givenAtMs > look.prevSeenMs;
-  const next = nextPerPlan(med, doses);
+  const next = nextPerPlan(med, doses, now);
   const together = concurrentNotice(doses, med.id, ctx.user.uid, now);
-  const noPlan = med.interval_hours == null && med.max_doses_per_day == null;
+  const daily = isDaily(med);
+  const noPlan = med.interval_hours == null && med.max_doses_per_day == null && !daily;
   const asNeeded = med.schedule === 'as_needed';
   // Share of the parent's own interval that has passed. A fact about their plan, not advice.
   const today = dosesToday(doses, med.id, now);
@@ -509,9 +510,17 @@ function MedCard({
   // The plan time passing while you look is the one moment worth a flash; after that it stays still.
   const dueTurned = turnedDue(med.id, due);
   const shownCount = med.max_doses_per_day != null ? in24 : today;
-  const gapShare = last && med.interval_hours ? Math.min(1, Math.max(0, (now - last.givenAtMs) / (med.interval_hours * 3_600_000))) : null;
+  const gapShare =
+    last && daily && next
+      ? Math.min(1, Math.max(0, (now - last.givenAtMs) / Math.max(1, next - last.givenAtMs)))
+      : last && med.interval_hours
+        ? Math.min(1, Math.max(0, (now - last.givenAtMs) / (med.interval_hours * 3_600_000)))
+        : null;
+  // Once a day answers "given today?" in words as well as the check: "Not yet today" when it wasn't.
   const planLine = [
-    med.max_doses_per_day != null ? `${in24} of ${med.max_doses_per_day} in 24\u00a0h` : today > 0 ? `${today} today` : null,
+    daily
+      ? today === 1 ? 'Given today' : today > 1 ? `${today} today` : 'Not yet today'
+      : med.max_doses_per_day != null ? `${in24} of ${med.max_doses_per_day} in 24\u00a0h` : today > 0 ? `${today} today` : null,
   ].filter(Boolean);
 
   return (
@@ -726,11 +735,17 @@ function MedDetails({
   useSheetDismiss(sheetRef, close);
   const patient = ctx.snap.patients.find((p) => p.id === med.patient_id);
   const last = lastDose(doses, med.id);
-  const next = nextPerPlan(med, doses);
-  const noPlan = med.interval_hours == null && med.max_doses_per_day == null;
+  const next = nextPerPlan(med, doses, now);
+  const daily = isDaily(med);
+  const noPlan = med.interval_hours == null && med.max_doses_per_day == null && !daily;
   const asNeeded = med.schedule === 'as_needed';
   const due = !asNeeded && !!next && next <= now;
-  const share = last && med.interval_hours ? Math.min(1, (now - last.givenAtMs) / (med.interval_hours * 3_600_000)) : null;
+  const share =
+    last && daily && next
+      ? Math.min(1, Math.max(0, (now - last.givenAtMs) / Math.max(1, next - last.givenAtMs)))
+      : last && med.interval_hours
+        ? Math.min(1, (now - last.givenAtMs) / (med.interval_hours * 3_600_000))
+        : null;
   const kid = childIndex(ctx.snap.patients, med.patient_id);
   const kidBadge = ctx.snap.patients.length > 1 && patient ? <ChildBadge name={patient.display_name} index={kid} /> : null;
   return (
@@ -786,6 +801,12 @@ function MedDetails({
           {noPlan && !med.emergency && (
             <li className="info-row" data-testid="details-plan"><span className="info-ic"><Icon name={asNeeded ? 'asNeeded' : 'pending'} /></span><span className="info-v">{asNeeded ? 'Only when needed' : 'No schedule set'}</span></li>
           )}
+          {daily && (
+            <li className="info-row" data-testid="details-plan">
+              <span className="info-ic"><Icon name="interval" /></span>
+              <span className="info-v">Once a day, <span className="nw">{formatDailyTime(med.daily_at!)}</span></span>
+            </li>
+          )}
           {med.interval_hours != null && (
             <li className="info-row" data-testid="details-plan">
               <span className="info-ic"><Icon name={asNeeded ? 'tooSoon' : 'interval'} /></span>
@@ -815,7 +836,7 @@ function MedDetails({
         {med.schedule === 'scheduled' && last && next && next > now && (
           <button className="remind" onClick={() => addReminder(ctx, med, last, next)} data-testid="remind-me">
             <BellIcon />
-            Remind me at {clockWithDay(next, now)}
+            {daily ? `Remind me daily at ${formatDailyTime(med.daily_at!)}` : `Remind me at ${clockWithDay(next, now)}`}
           </button>
         )}
         <div className="sheet-actions">
@@ -861,13 +882,18 @@ function BellIcon() {
  */
 function addReminder(ctx: AppCtx, med: Medication, last: DoseEvent, at: number) {
   const child = ctx.snap.patients.find((p) => p.id === med.patient_id)?.display_name ?? '';
+  // Once a day rings every day at that time (one calendar entry, not one per dose).
+  const daily = isDaily(med);
   const ics = buildIcs(
     {
-      uid: `${last.id}-${med.id}`,
+      uid: daily ? `daily-${med.id}-${med.daily_at}` : `${last.id}-${med.id}`,
       startMs: at,
       title: `Plan time: ${med.name}${child ? ` for ${child}` : ''}`,
-      description: `Your plan: every ${med.interval_hours} h. Last logged at ${formatClock(last.givenAtMs)} by ${last.caregiver_name}. Before giving, open Oh Right! to check nobody gave it since.`,
+      description: daily
+        ? `Your plan: once a day at ${formatDailyTime(med.daily_at!)}. Before giving, open Oh Right! to check nobody gave it today.`
+        : `Your plan: every ${med.interval_hours} h. Last logged at ${formatClock(last.givenAtMs)} by ${last.caregiver_name}. Before giving, open Oh Right! to check nobody gave it since.`,
       url: `${location.origin}/home`,
+      ...(daily ? { rrule: 'FREQ=DAILY' } : {}),
     },
     Date.now(),
   );
@@ -879,7 +905,7 @@ function addReminder(ctx: AppCtx, med: Medication, last: DoseEvent, at: number) 
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  ctx.showToast({ key: Date.now(), text: `Open the file to add it to your calendar. It rings at ${formatClock(at)}.` });
+  ctx.showToast({ key: Date.now(), text: `Open the file to add it to your calendar. It rings ${daily ? 'every day ' : ''}at ${formatClock(at)}.` });
 }
 
 /** Whether each card's plan time had passed when last drawn, so only the moment it passes is marked. */

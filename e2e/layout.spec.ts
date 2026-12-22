@@ -20,6 +20,23 @@ async function horizontalOverflow(page: Page): Promise<number> {
   return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 }
 
+/** History's range buttons: every label inside its own button, on one line, 48px to tap. */
+async function rangeProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('[data-testid^="range-"]')].flatMap((b) => {
+      const text = document.createRange();
+      text.selectNodeContents(b);
+      const t = text.getBoundingClientRect();
+      const r = b.getBoundingClientRect();
+      const out: string[] = [];
+      if (t.left < r.left || t.right > r.right) out.push(`${b.textContent}: ${t.width.toFixed(0)}px label in a ${r.width.toFixed(0)}px button`);
+      if (text.getClientRects().length > 1) out.push(`${b.textContent}: label split over lines`);
+      if (r.height < 48) out.push(`${b.textContent}: ${r.height.toFixed(0)}px tall`);
+      return out;
+    }),
+  );
+}
+
 async function onScreen(page: Page, testId: string) {
   const box = await page.getByTestId(testId).boundingBox();
   const vh = page.viewportSize()!.height;
@@ -80,6 +97,14 @@ test('small phones and large text: no sideways scroll, confirm buttons stay on s
       await expect(page.getByTestId('report-day').first()).toBeVisible();
       await setTextScale(page, k);
       expect(await horizontalOverflow(page), `report, ${tag}`).toBeLessThanOrEqual(0);
+      for (const big of [k, 2]) {
+        await setTextScale(page, big);
+        // Each choice too: the picked label is bolder, so wider.
+        for (const key of ['7', '14', '30', 'all']) {
+          await page.getByTestId(`range-${key}`).click();
+          expect(await rangeProblems(page), `range ${key}, ${size.width}px at ${big * 100}% text`).toEqual([]);
+        }
+      }
 
       await page.goto('/settings');
       await expect(page.getByTestId('members')).toBeVisible();

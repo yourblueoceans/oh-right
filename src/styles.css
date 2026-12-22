@@ -373,8 +373,6 @@ p.expiry-summary:not(.notice) .ic { color: var(--brand); }
 /* ---------- history & report ---------- */
 .report-controls { display: grid; gap: 8px; margin: 4px 0 16px; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-.chips-range { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.chips-range .chip-btn { padding: 8px 4px; }
 .chip-btn {
   min-height: 40px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface);
   color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
@@ -1842,7 +1840,7 @@ input, select, textarea { border-radius: 12px; border-color: var(--line); }
   background: var(--track); border-radius: 16px;
 }
 .chips-range .chip-btn {
-  min-height: 44px; padding: 8px 4px; border: 0; border-radius: 12px; background: transparent;
+  min-height: 48px; padding: 8px 4px; border: 0; border-radius: 12px; background: transparent;
   white-space: nowrap; font-size: 0.95rem; color: var(--text);
 }
 .chips-range .chip-btn.on { background: var(--surface); color: var(--text); font-weight: 800; box-shadow: 0 1px 3px rgba(17, 26, 22, 0.12); }
@@ -1850,6 +1848,9 @@ input, select, textarea { border-radius: 12px; border-color: var(--line); }
   :root { --seg-on: #3d4844; }
   .chips-range .chip-btn.on { background: var(--seg-on); box-shadow: none; }
 }
+/* Large text on a small phone: two rows of two, before a label outgrows its button. */
+.report-controls { container-type: inline-size; }
+@container (max-width: 16.5rem) { .chips-range { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (forced-colors: active) { .chips-range .chip-btn.on { outline: 3px solid Highlight; outline-offset: -3px; } }
 /* Who gave it: their circle sits at the start of the name line under the medicine, so the medicine gets the row's width. */
 .timeline .tl-what { position: relative; display: block; }
